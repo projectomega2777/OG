@@ -4,6 +4,7 @@ import {type Pen,rect,disk,grade,line,glow,gold,night,cyan,ice} from './paint.ts
 import type {Game} from './game.ts'
 import {G,hazard,pit} from './physics.ts'
 import {asset} from './assets.ts'
+import {armored} from './enemies.ts'
 function tile(c:Pen,x:number,y:number,w:number,fragile=false){
   rect(c,x,y,w,12,night);rect(c,x,y,w,2,fragile?'#fc6e61':'#d8b9bb')
   rect(c,x+1,y+2,w-2,4,fragile?'#a64c47':'#665475')
@@ -46,6 +47,8 @@ export class Render{
     shade.addColorStop(0,'#090a1cf5');shade.addColorStop(.38,'#110d26e8');shade.addColorStop(.7,'#170f30a3');shade.addColorStop(1,'#0c092300')
     rect(c,0,0,576,324,shade)
     rect(c,0,261,576,63,grade(c,261,324,'#0e0b1a00','#090816d9'))
+    const title=asset('ui/title')
+    if(title)c.drawImage(title,0,0,576,324)
   }
   play(g:Game,q:number,motion:boolean){
     const c=this.c,{p,t,stage:s,cam}=g
@@ -101,10 +104,29 @@ export class Render{
       if(o.heal){rect(c,o.x-5,y-2,10,4,color);rect(c,o.x-2,y-5,4,10,color)}
       else for(let n=-4;n<=4;n++)rect(c,o.x-Math.floor((5-Math.abs(n))*.72),y+n,Math.floor((5-Math.abs(n))*.72)*2+1,1,n<0?ice:color)
     }
+    if(s.defense||s.id==='sentinel'){
+      rect(c,148,66,2,189,cyan);glow(c,149,218,40,'#69fff874')
+      rect(c,3,133,128,47,night);rect(c,11,117,73,18,'#665573')
+      rect(c,25,122,50,6,cyan);rect(c,78,145,47,15,'#695275')
+      rect(c,10,145,57,7,gold);rect(c,16,178,8,40,night);rect(c,97,178,8,40,night)
+    }
+    if(s.collapse){
+      rect(c,g.edge-620,0,620,324,'#250f28ed')
+      for(let j=0;j<324;j+=7)rect(c,g.edge-3,j,6+Math.sin(t*16+j)*4,8,'#ff7554')
+    }
     const exit=s.width-38
-    if(!s.defense&&(!s.tasks||s.escort)){
+    if(!s.defense&&!s.relic&&s.id!=='sentinel'&&(!s.tasks||s.escort)){
       rect(c,exit-8,G-62,19,62,'#1a1633');rect(c,exit,G-60,3,60,cyan)
       for(let n=0;n<2;n++){line(c,exit-19+n*7,218,exit-14+n*7,223,cyan,2);line(c,exit-19+n*7,228,exit-14+n*7,223,cyan,2)}
+    }
+    if(s.id==='intercept'||s.id==='jump'||s.id==='alarm'){
+      const x=s.width-143
+      rect(c,x-42,153,127,39,night);rect(c,x-68,159,38,20,'#615073')
+      rect(c,x-42,154,109,6,'#978899');rect(c,x-38,160,4,30,gold)
+      for(let n=0;n<32;n++)rect(c,x+68+n,154+n*.75,1,36-n*.77,night)
+      rect(c,x+20,162,49,9,cyan);rect(c,x-16,164,28,25,'#383053')
+      rect(c,x-8,169,14,20,gold);line(c,x-7,191,x-39,251,'#655778',6)
+      for(let n=0;n<2;n++)glow(c,x+60-n*68,195,30,'#73eaf492')
     }
     for(const [who,x] of s.cast||[])person(c,who,x,G,p.x>x?1:-1,t)
     s.tasks?.forEach(([x,_,who,h],idx)=>{
@@ -120,23 +142,52 @@ export class Render{
         glow(c,x,y-49,15,'#ffb74575')
       }
     })
-    if(s.id==='promise'){rect(c,839,247,15,9,'#995453');rect(c,845,236,2,11,'#79c77a');rect(c,841,236,5,4,'#9fe5aa');rect(c,846,233,6,4,'#7aca91')}
-    if(s.escort&&g.task)person(c,'Survivor',g.escortX,G-(pit(s,g.escortX)?44:0),p.dir,t,Math.abs(p.vx)>5?t*10:0)
+    if(s.place==='garden'){rect(c,839,247,15,9,'#995453');rect(c,845,236,2,11,'#79c77a');rect(c,841,236,5,4,'#9fe5aa');rect(c,846,233,6,4,'#7aca91')}
+    if(s.relic){
+      glow(c,147,210,62,'#7b47ffc9')
+      for(let j=-17;j<=17;j++){
+        const w=10-Math.abs(j)*.57
+        rect(c,147-w,210+j,w,1,cyan);rect(c,147,210+j,w,1,'#9769fa')
+      }
+    }
+    if(s.escort)for(let k=0;k<g.task;k++){
+      const x=Math.max(12,g.escortX-k*22)
+      person(c,s.tasks?.[k][2]||'Survivor',x,G-(pit(s,x)?44:0),p.dir,t,Math.abs(p.vx)>5?t*10+k:0)
+    }
     for(const e of g.foes){
       if(e.x<cam-50||e.x>cam+626)continue
-      robot(c,e,t)
+      if(e.shift>0)glow(c,e.x,e.y-30,60,'#c78bffaf')
+      else robot(c,e,t)
+      if(armored(e)&&!e.shift){
+        for(let a=0;a<72;a++)rect(c,e.x+Math.cos(a*Math.PI/36)*40,e.y-34+Math.sin(a*Math.PI/36)*43,2,2,a%3?gold:ice)
+      }
+      if(e.role==='sentinel'&&e.warning>0&&e.step%3===0){
+        for(let a=24;a<=250;a+=18)rect(c,e.x+e.dir*a,G-10,10,2,gold)
+      }
       if(e.warning>0&&e.role==='sentinel'&&e.step%3===2)for(let j=1-e.phase;j<e.phase;j++)rect(c,e.target+j*84-19,0,38,G,'#ff80583f')
     }
     for(const a of g.strikes){rect(c,a.x-18,0,36,G,'#ff5c4982');rect(c,a.x-5,0,10,G,ice)}
+    if(p.on)disk(c,p.x,p.y,13,'#110d235e',.16)
     if(p.inv<=0||Math.floor(t*17)%3){
       if(p.dash){rect(c,p.x-p.dir*46,p.y-22,p.dir*46,12,'#79f8fc79');rect(c,p.x-p.dir*54,p.y-17,p.dir*54,2,cyan)}
       person(c,'NICRIS',p.x,p.y,p.dir,t,p.on&&Math.abs(p.vx)>3?p.run:0,!p.on,p.shot>0?p.aim:undefined)
+      if(p.shot>.116){
+        const x=p.x+22*Math.cos(p.aim),y=p.y-17+22*Math.sin(p.aim)
+        glow(c,x,y,14,'#82fff9ba');rect(c,x-2,y-2,4,4,ice)
+      }
     }
     if(p.swing>.23)for(let j=0;j<50;j++){
       const a=j*.086-2.15,r=53-(.48-p.swing)*56
       rect(c,p.x+p.dir*Math.cos(a)*r,p.y-15+Math.sin(a)*r*.71,4,3,j%3?cyan:ice)
     }
-    if(g.pulse>0){glow(c,p.x,p.y,415,'#956fff9a');for(let n=0;n<240;n++)rect(c,p.x+Math.cos(n*.026)*(1-g.pulse*2)*320,p.y-16+Math.sin(n*.026)*(1-g.pulse*2)*260,5,5,cyan)}
+    if(g.pulse>0){
+      const img=asset('fx/relic')
+      if(img)c.drawImage(img,Math.floor((.52-g.pulse)*8/.52)*128,0,128,128,p.x-300,p.y-316,600,600)
+      else{
+        glow(c,p.x,p.y,415,'#956fff9a')
+        for(let n=0;n<240;n++)rect(c,p.x+Math.cos(n*.026)*(1-g.pulse*2)*320,p.y-16+Math.sin(n*.026)*(1-g.pulse*2)*260,5,5,cyan)
+      }
+    }
     for(const b of g.bolts){
       glow(c,b.x,b.y,12,b.good?'#3bfffd7d':'#ff5b278a')
       if(b.good)line(c,b.x,b.y,b.x-b.vx*.026,b.y-b.vy*.026,cyan,2)
@@ -144,7 +195,26 @@ export class Render{
       rect(c,b.x-1,b.y-1,3,3,ice)
     }
     if(q)for(const v of g.sparks)rect(c,v.x,v.y,2,2,v.c)
+    if(q&&!s.defense)for(let x=Math.floor(cam*1.13/280)*280;x<=cam*1.13+618;x+=280){
+      const xx=x-Math.round(cam*.13)
+      if(s.place==='garden'||s.place==='colony')bush(c,xx,322,70,28,x+2)
+      else{
+        rect(c,xx,290,26,36,'#0f0b1d')
+        rect(c,xx-7,290,39,6,'#282139');rect(c,xx-5,291,35,1,'#443959')
+        rect(c,xx+2,299,6,2,gold)
+      }
+    }
     c.restore()
     if(p.hit>0)rect(c,0,0,576,324,'#ff54432a')
+    if(g.awakening>0&&g.awakening<.52){
+      rect(c,0,0,576,324,grade(c,0,324,'#0b071e','#3d0d51','#ee967a'))
+      for(let i=0;i<201;i++)if(i>g.awakening*405)rect(c,i*147%576,i*41%176,1,1,ice)
+      for(let i=0;i<48;i++){
+        const top=80+(i*57%119)
+        rect(c,i*13,top,17,260,night)
+        rect(c,i*13+7,top-18,3,24,night)
+        rect(c,i*13+1,top+8,8,2,'#fb786b')
+      }
+    }
   }
 }

@@ -1,4 +1,5 @@
 import type {Stage} from './data.ts'
+import {reinforcements} from './missions.ts'
 import type {Run} from './save.ts'
 import {move,player,type Input} from './player.ts'
 import {combat,type Bolt} from './combat.ts'
@@ -9,6 +10,8 @@ export class Game{
   stage:Stage;run:Run;sound:Sound
   p=player(100);t=0;cam=0;shake=0;pulse=0;energy=100
   task=0;points=0;kills=0;rescued=0;escortX=0;gate=100
+  wave=0;awakening=0
+  get edge(){return this.stage.collapse?Math.max(-100,(this.t-3.5)*this.stage.width/(this.timeLeft+this.t-3)):-100}
   status:'active'|'lost'|'won'='active';reason='';assist=false
   foes;boxes;rails;orbs
   bolts:Bolt[]=[];strikes:{x:number,t:number}[]=[]
@@ -43,12 +46,26 @@ export class Game{
   step(dt:number,i:Input){
     if(this.status!=='active')return
     const s=this.stage,p=this.p
+    if(s.relic){
+      if(this.awakening>0){
+        this.awakening+=dt
+        if(this.awakening>.53)this.status='won'
+      }else if(i.press.has('burst')){
+        this.awakening=.01;this.foes=[];this.sound('burst');this.points+=500
+      }
+      return
+    }
     this.t+=dt;this.shake=Math.max(0,this.shake-dt*22);this.pulse=Math.max(0,this.pulse-dt)
     this.energy=Math.min(100,this.energy+dt*3.6)
     for(const r of this.rails)if(r.timer>0){r.timer+=dt;if(r.timer>3.2)r.timer=0}
     move(this,i,dt)
     this.cam+=(clamp(p.x-218+p.dir*26,0,s.width-W)-this.cam)*Math.min(1,dt*6.5)
     enemies(this,dt);combat(this,i,dt)
+    if(this.edge>p.x)this.fail('Caught in the collapse')
+    if(!this.foes.length&&s.reinforce?.[this.wave]){
+      this.foes=reinforcements(s.reinforce[this.wave++]).map(makeEnemy)
+      this.fx(this.foes[0].x,G-25,'#ffaa75',14)
+    }
     for(const a of this.strikes){
       a.t-=dt
       if(a.t<=0&&Math.abs(p.x-a.x)<26)this.hurt(19,1)
@@ -69,6 +86,7 @@ export class Game{
     if(this.ready&&i.press.has('act')){
       this.sound('get');this.task++;this.points+=150;this.fx(p.x,p.y-18,'#79fff6',19)
       if(s.escort){this.escortX=p.x;this.rescued++}
+      if(s.rescue&&this.task<=s.rescue)this.rescued++
     }
     if(s.escort&&this.task){
       const gap=p.x-this.escortX

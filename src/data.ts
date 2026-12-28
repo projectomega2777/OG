@@ -1,3 +1,4 @@
+import {missions} from './missions.ts'
 export type Place = 'garden'|'academy'|'command'|'docks'|'lab'|'colony'|'ruins'|'vault'|'port'
 export type Role='rusher'|'scout'|'guard'|'sentinel'|'target'|'turret'
 export type Spawn=[number, Role, number?]
@@ -11,6 +12,7 @@ export interface Stage {
   pits?:Point[]; hazards?:[number,'beam'|'vent'|'arc'][]; shards?:Point[];
   tasks?:Task[]; escort?:boolean; seconds?:number; clear?:boolean; defense?:number;
   reward?:string; packet?:number; upgrade?:boolean; relic?:boolean; collapse?:boolean
+  reinforce?:string[]; rescue?:number
 }
 export const places:Record<Place,string>={
   garden:'Aven   /   Estate garden', academy:'Aven   /   Training ring', command:'Aven   /   Observatory',
@@ -38,4 +40,5 @@ export const chapter:Stage[]=[
     hazards:[[1063,'vent']],shards:[[314,85],[813,86],[1496,90]],outro:['02.7'],upgrade:true},
   {id:'brief',place:'command',title:'Four worlds',goal:'Report to Commander Ivara',width:836,
     tasks:[[646,'Briefing','Ivara']],outro:['03','C02'],reward:medals[0],cast:[['Rook',465],['Ivara',646]]},
+  ...missions(medals)
 ]

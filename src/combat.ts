@@ -1,11 +1,20 @@
 import type {Game} from './game.ts'
 import type {Input} from './player.ts'
-import {mid,shielding,type Enemy} from './enemies.ts'
+import {armored,mid,shielding,type Enemy} from './enemies.ts'
 import {G} from './physics.ts'
 export interface Bolt {x:number;y:number;vx:number;vy:number;good:boolean;damage:number;life:number}
 function hit(g:Game,e:Enemy,dmg:number){
-  if(e.hp<=0)return
+  if(e.hp<=0||e.shift>0)return
+  if(armored(e)&&dmg!==4&&dmg<10){
+    g.fx(e.x,mid(e),'#ffc568',3)
+    return
+  }
   e.hp-=dmg;e.flash=.088
+  if(e.role==='sentinel'&&e.phase<3&&e.hp<=78-26*e.phase){
+    e.hp=78-26*e.phase
+    e.phase++;e.shift=.46;e.warning=e.charge=0
+    g.shake=4;g.fx(e.x,mid(e),'#bf97ff',25);g.sound('burst')
+  }
   g.fx(e.x,mid(e),e.hp<=0?'#ff9569':'#fff2cf',e.hp<=0?22:4)
   if(e.hp<=0){
     g.sound('break');g.shake=3;g.points+=100;g.kills++
@@ -22,7 +31,8 @@ export function combat(g:Game,i:Input,dt:number){
   if(i.press.has('strike')&&!p.swing){
     p.swing=.48;g.sound('blade')
     for(const e of g.foes)if(Math.abs(e.x-p.x)<63&&Math.abs(mid(e)-p.y+16)<48){
-      e.charge=0;e.open=1.3;hit(g,e,5)
+      if(e.role!=='sentinel')e.charge=0
+      e.open=1.3;hit(g,e,e.role==='sentinel'?3:5)
     }
   }
   if((i.held.has('fire')||i.press.has('fire')||i.mouse)&&!p.shot&&!p.dash&&p.swing<.24){

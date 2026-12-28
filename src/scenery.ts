@@ -21,7 +21,8 @@ function sky(place:Place){
     rect(c,x,y,1,1,i%3?'#ffedd289':'#ffffff')
     if(!(i%19)){rect(c,x-2,y,5,1,'#fff6df68');rect(c,x,y-2,1,5,'#fff6df68');glow(c,x,y,8,'#b690ff99')}
   }
-  const px=place==='garden'?377:366,py=91,R=place==='garden'?62:39
+  const icy=place==='lab'||place==='vault',outer=place==='ruins'||place==='colony'
+  const px=icy?185:outer?427:place==='garden'?377:366,py=outer?119:91,R=place==='garden'?62:outer?71:icy?49:39
   glow(c,px,py,129,'#e592ffaa')
   const ring=(front:boolean)=>{
     for(let i=-155;i<156;i++)for(const j of [-2,0,1,2,5,6,7,8,9,10,14]){
@@ -31,14 +32,14 @@ function sky(place:Place){
   }
   const rings=place==='garden'||place==='academy'||place==='command'
   if(rings)ring(false)
-  const grad=grade(c,py-R,py+R,'#ffe6bf','#fdb39f','#e884a6','#ac69a3')
+  const grad=icy?grade(c,py-R,py+R,'#dbfff7','#67e5fe','#527ac6'):outer?grade(c,py-R,py+R,'#fff4c9','#ffe074','#fe7055'):grade(c,py-R,py+R,'#ffe6bf','#fdb39f','#e884a6','#ac69a3')
   for(let j=-R;j<=R;j++){
     const l=Math.round(Math.sqrt(R*R-j*j))
     rect(c,px-l,py+j,l*2+1,1,grad)
     if(r()<.32)rect(c,px-l,py+j,2*l+1,1,r()<.5?'#fff7c537':'#ab558428')
     const w= Math.round(Math.sqrt(Math.max(0,(R+2)**2-(j-14)**2)))
     const from=Math.max(-l,Math.min(l+1,-w-20)),to=Math.min(l,w-20)
-    if(to>from)rect(c,px+from,py+j,to-from,1,'#733d9360')
+    if(to>from&&!outer)rect(c,px+from,py+j,to-from,1,icy?'#1329839a':'#733d9360')
     if(j<10)rect(c,px+l,py+j,1,1,'#ffebc4')
   }
   if(rings)ring(true)
@@ -50,6 +51,18 @@ function sky(place:Place){
     }
   }
   glow(c,270,200,110,'#ffe0909d')
+  if(outer){
+    for(let j=0;j<2;j++)for(let i=0;i<576;i++){
+      const peak=166+j*26+Math.sin(i*.021)*21+Math.sin(i*.052)*7+r(4)
+      rect(c,i,peak,1,146,j?'#61284b':'#a4425b')
+      rect(c,i,peak,1,3,'#ffc18390')
+    }
+    if(place==='ruins')for(let i=0;i<7;i++){
+      const x=102+i*84,y=50+r(54)
+      for(let k=0;k<10;k++)rect(c,x+k*5,y+k*3,6,2,'#ffcf906c')
+      glow(c,x+48,y+28,11,'#ff8a50aa')
+    }
+  }
   return c.canvas
 }
 function tower(c:Pen,x:number,y:number,w:number,place:Place,far:boolean){
@@ -57,7 +70,18 @@ function tower(c:Pen,x:number,y:number,w:number,place:Place,far:boolean){
   const spire=['garden','academy','command'].includes(place)
   rect(c,x,y,w,324-y,wall);rect(c,x+w*.56,y,w*.44,324-y,shadow)
   rect(c,x,y,2,324-y,rim);rect(c,x+4,y,1,324-y,rim)
-  if(spire||place==='colony'||place==='ruins'){
+  if(place==='colony'||place==='ruins'){
+    for(let j=0;j<18;j++){
+      rect(c,x-6+j,y-j,w+13-j*1.6,1,wall)
+      rect(c,x-6+j,y-j,3,1,'#ee8d69')
+    }
+    rect(c,x+10,y-35,2,26,shadow)
+    if(place==='colony')rect(c,x+11,y-35,13,7,gold)
+    else if(!far){
+      for(let n=0;n<9;n++)disk(c,x+12+n*4,y-17-n*6,n+4,'#43223883')
+      glow(c,x+15,y-15,38,'#ff5535c9')
+    }
+  }else if(spire){
     const cx=Math.round(x+w/2),rad=Math.floor(w*.46)
     for(let j=0;j<=rad;j++){
       const l=Math.round(Math.sqrt(rad*rad-j*j))
@@ -74,6 +98,11 @@ function tower(c:Pen,x:number,y:number,w:number,place:Place,far:boolean){
     if(place==='docks'||place==='port'){
       rect(c,x+5,y-41,6,51,wall);rect(c,x-14,y-34,69,4,wall)
       line(c,x+7,y-50,x+51,y-34,wall);rect(c,x+46,y-32,1,33,wall);rect(c,x+39,y,15,9,wall)
+      rect(c,x+7,y-51,2,2,gold)
+      if(!far){
+        line(c,x+51,y-34,x+82,y-18,'#eaa26444',2)
+        rect(c,x+6,y-40,1,38,'#ffc498');rect(c,x+40,y,13,2,'#e89462')
+      }
     }
     if(place==='lab'||place==='vault'){
       for(let j=0;j<4;j++)rect(c,x-j*2,y-26+j*6,w+j*4,4,wall)
@@ -136,7 +165,21 @@ function architecture(place:Place){
   const c=pen(1152)
   for(let x=2;x<1152;x+=288){
     const wall='#211832',trim='#523965'
-    if(!['ruins','colony','garden'].includes(place)){
+    if(['docks','port'].includes(place)){
+      for(let k=0;k<2;k++){
+        const y=34+k*31
+        for(let i=0;i<288;i++)rect(c,x+i,y+Math.sin(i/288*Math.PI)*35,1,2,wall)
+      }
+      rect(c,x,0,11,256,wall);rect(c,x+3,0,2,251,trim)
+      for(let j=10;j<=250;j+=28){
+        line(c,x+7,j,x+27,j+24,wall,3);line(c,x+7,j+24,x+27,j,wall,3)
+        rect(c,x+26,j,4,28,wall)
+      }
+      rect(c,x,0,288,17,wall);rect(c,x+5,64,4,12,gold);glow(c,x+7,68,21,'#ffad5d75')
+      rect(c,x+177,0,2,103,wall);rect(c,x+205,0,2,103,wall)
+      rect(c,x+159,95,62,29,wall);rect(c,x+161,95,58,2,trim)
+      for(let j=166;j<220;j+=7)rect(c,x+j,101,3,19,trim)
+    }else if(!['ruins','colony','garden'].includes(place)){
       rect(c,x-14,0,32,256,wall);rect(c,x+14,0,3,256,trim)
       for(let i=0;i<72;i++){
         const h=8+Math.floor(i*i/84)
@@ -181,7 +224,21 @@ export class Scenery {
         }
       }
     }
-    if(!title)rect(c,0,0,576,324,'#160f3450')
+    if(!title){
+      rect(c,0,0,576,324,'#160f343b')
+      if(quality===2){
+        if(place==='docks')for(let n=0;n<74;n++){
+          const x=(n*53+5760-t*45%576-cam*.38)%576,y=(n*79+t*148)%255
+          line(c,x,y,x-2,y+7,'#abe4ff55')
+        }
+        if(place==='lab'||place==='command'||place==='vault')for(let n=0;n<3;n++){
+          const x=112+n*288-Math.round(cam*.68)%288
+          for(let y=0;y<227;y+=2)rect(c,x-y*.35,y,65+y*.32,2,'#a2ebff0d')
+          rect(c,x,11,65,2,'#abe7ff98')
+        }
+        if(place==='ruins'||place==='port')for(let n=0;n<5;n++)glow(c,70+n*119,229+Math.sin(n+t*4)*7,50,'#ff723f6e')
+      }
+    }
     if(quality>0)for(let n=0;n<quality*28;n++){
       const x=(n*53+Math.sin(t+n)*11+t*7+5760-cam*.91)%576,y=289-(n*97+t*(6+n%11))%255
       rect(c,x,y,n%3?1:2,1,n%4?'#ffde94c4':'#b7fff7db')

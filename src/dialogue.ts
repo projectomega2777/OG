@@ -14,5 +14,6 @@ for (const row of script.split(/\r?\n/)) {
 export function lines(key?:string):Line[] {
   if(!key)return []
   const [id,first,last]=key.split('.')
-  return scenes[id].slice(Number(first||1)-1,last?Number(last):undefined)
+  // "05" is an entire scene, "05.5" a single line and "05.6.9" an inclusive range.
+  return scenes[id].slice(Number(first||1)-1,first?Number(last||first):undefined)
 }

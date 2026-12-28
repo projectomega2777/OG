@@ -12,7 +12,8 @@ import type {Input} from './player.ts'
 const overlay=document.querySelector<HTMLElement>('#overlay')!,info=document.querySelector<HTMLElement>('#hud')!
 const render=new Render(),sound=new Audio(),cinema=new Cinema()
 const input:Input={held:new Set(),press:new Set()}
-let opts:Settings={...defaults,...read('settings',{} )},save=checkpoint(),run:Run=fresh(),g:Game
+let opts:Settings={...structuredClone(defaults),...read('settings',{} )},save=checkpoint(),run:Run=fresh(),g:Game
+if(!opts.keys||actions.some(a=>!/^(Key[A-Z]|Digit\d|ShiftLeft|Space)$/.test(opts.keys[a])))opts.keys={...defaults.keys}
 let mode='title',parent='title',bind:Action|undefined,notice='',timer=0,idx=0,dialogue:Line[]=[],after=()=>{},sceneTime=0
 function apply(){
   sound.gain=opts.muted?0:opts.volume/100
@@ -22,6 +23,7 @@ function apply(){
 function clear(){input.held.clear();input.press.clear();delete input.mouse}
 function show(state:string,html=''){
   if(state!=='play'||mode!=='play')clear()
+  document.querySelector<HTMLElement>('#game')!.dataset.mode=state
   mode=state;overlay.innerHTML=html;info.innerHTML='';timer=0
 }
 function home(){show('title',title(save,opts))}
@@ -43,12 +45,20 @@ function beat(b:Beat|undefined,next:()=>void){
 }
 function talk(){
   const l=dialogue[idx]
+  const lineNo=Number(l.id.split('.')[1])
   const worlds=['Aven','Neris','Thalos','Veyra']
   const map=l.id.startsWith('03.')||l.id.startsWith('12.')
-  const gone=l.id.startsWith('12.')&&idx>=2
+  const gone=l.id.startsWith('12.')&&lineNo>=3
   show('talk',`${map?'<div class="map">'+worlds.map((w,i)=>'<div '+(gone&&i===3?'style="visibility:hidden"':'')+'><i></i>'+w+'</div>').join('')+(gone?'<span class="status">BOUNDARY 01: NO RECORD</span>':'')+'</div>':''}
   <section class="talk"><canvas width="64" height="64"></canvas><div><div class="row"><h3>${l.name}</h3><small>${idx+1} / ${dialogue.length}</small></div>
   <p></p><div class="row">${btn('skip',cap('Q')+' Skip scene')}${btn('advance',cap('Enter')+' Next ›')}</div></div></section>`)
+  const status=overlay.querySelector<HTMLElement>('.status')
+  if(status){
+    if(lineNo<6)status.textContent='VEYRA   /   ENTRY NOT FOUND'
+    if(lineNo>=10)status.textContent='DISTRESS TRANSMISSION   /   NICRIS VALE'
+    if(lineNo===12)status.textContent='NICRIS VALE   /   TIMESTAMP PRECEDES BIRTH'
+  }
+  if(map&&!gone)overlay.querySelector('.map')!.insertAdjacentHTML('beforeend','<span class="status">VEYRA   /   BOUNDARY 01</span>')
   portrait(overlay.querySelector('canvas')!,l.name);sceneTime=0
   type()
 }
@@ -80,27 +90,33 @@ function progress(){
   if(s.packet)run.packets=s.packet
   if(s.reward)run.medals.push(s.reward)
   if(s.relic)run.relic=true
-  notice=s.reward?'◆ '+s.reward:s.packet?'Evidence archived':s.upgrade?'Module equipped':''
+  notice=s.reward?'◆ '+s.reward:s.packet?'Evidence archived':s.upgrade?'Module equipped':s.relic?'Null Relic linked':''
   if(next){run.stage=next.id;store();load()}
   else{
     run.done=true;store()
     const k=run.hard?'best-hard':'best'
     const best=Math.max(read<number>(k,0),run.score);write(k,best)
-    show('complete',panel('◆   '+(s.reward||'Evacuation complete'),'Chapter complete',
+    show('complete',panel('◆   Evacuation complete','Chapter complete',
       `<p>Score ${run.score}   /   Best ${best}   /   ${clock(run.elapsed)}<br>Rescues ${run.saved} · Evidence ${run.packets}/3 · Retries ${run.deaths}</p>
+      <div class="grid">${run.medals.map(m=>'<b>◆ '+m+'</b>').join('')}</div>
       <h3>To be continued</h3>${btn('replay','Replay chapter',true)}${btn('hard','Challenge   /   Faster enemies, tighter escapes')}${btn('home','Title screen')}`))
   }
 }
 function back(){
   if(mode==='pause')show('play')
+  else if(mode==='confirm')home()
+  else if(parent==='lost'&&mode==='settings')defeat()
   else if(mode==='credits')show('guide',guide(opts))
   else if(parent==='pause')pause()
   else if(parent==='play')show('play')
   else home()
 }
+function defeat(){
+  show('lost',panel('Signal lost',g.reason,'<p>'+g.stage.goal+'</p>'+btn('retry','Retry checkpoint',true)+btn('settings','Settings')+btn('home','Title screen')))
+}
 function doAction(id:string){
   sound.unlock();sound.play('ui')
-  if(id==='start'){if(save?.done)doAction('replay');else start(save??fresh())}
+  if(id==='start'){if(save?.done)show('confirm',panel('OG   /   Chapter 01','Replay chapter',btn('replay','Standard',true)+btn('hard','Challenge   /   Faster enemies, tighter escapes')+btn('home','Back')));else start(save??fresh())}
   else if(id==='new')show('confirm',panel('OG','New game?','<p>Starting over replaces this chapter’s checkpoint. Settings and best scores stay.</p>'+btn('home','Cancel')+btn('replay','Start over',true)))
   else if(id==='replay'||id==='hard')start(fresh(id==='hard'))
   else if(id==='home')home()
@@ -188,7 +204,7 @@ function tick(now:number){
   if(mode==='play'){
     g.assist=opts.assist;acc+=dt
     while(acc>=1/120){g.step(1/120,input);input.press.clear();acc-=1/120}
-    if(g.status==='lost')show('lost',panel('Signal lost',g.reason,'<p>'+g.stage.goal+'</p>'+btn('retry','Retry checkpoint',true)+btn('settings','Settings')+btn('home','Title screen')))
+    if(g.status==='lost')defeat()
     else if(g.status==='won')won()
     else if((timer-=dt)<=0){
       const h=hud(g,opts,notice)
@@ -203,6 +219,7 @@ function tick(now:number){
 // A read-only probe for the browser regression driver. No input or save shortcuts.
 if(location.search.includes('qa=1'))Object.defineProperty(window,'ogRead',{get:()=>({
   mode,frames,id:g?.stage.id,p:g?.p&&{...g.p},target:g?.target,ready:g?.ready,task:g?.task,
-  kills:g?.kills,foes:g?.foes.map(e=>({...e})),pits:g?.stage.pits,t:g?.t,run:structuredClone(run),line:dialogue[idx]?.id
+  kills:g?.kills,foes:g?.foes.map(e=>({...e})),pits:g?.stage.pits,t:g?.t,run:structuredClone(run),line:dialogue[idx]?.id,
+  height:g?.next?.[3],wave:g?.wave,energy:g?.energy
 })})
 apply();home();requestAnimationFrame(tick)

@@ -1,4 +1,4 @@
-import {chapter} from './data.ts'
+import {chapter,medals} from './data.ts'
 export const defaultKeys={left:'KeyA',right:'KeyD',jump:'Space',dash:'ShiftLeft',fire:'KeyJ',strike:'KeyK',act:'KeyE',burst:'KeyF'}
 export type Action=keyof typeof defaultKeys
 export const labels:Record<Action,string>={left:'Move left',right:'Move right',jump:'Jump',dash:'Dash',fire:'Fire',strike:'Blade / parry',act:'Interact',burst:'Null Relic'}
@@ -21,7 +21,9 @@ export function write(key:string,value:unknown){
 }
 export function checkpoint():Run|null{
   const r=read<Run|null>('run',null)
-  return r?.version===1&&chapter.some(s=>s.id===r.stage)&&Array.isArray(r.medals)?r:null
+  return r?.version===1&&chapter.some(s=>s.id===r.stage)&&Array.isArray(r.medals)
+    &&r.medals.every(m=>medals.includes(m))
+    &&[r.score,r.packets,r.elapsed,r.kills,r.saved,r.deaths].every(Number.isFinite)?r:null
 }
 export function clock(time:number){
   return [Math.floor(time/60),Math.floor(time%60)].map(i=>String(i).padStart(2,'0')).join(':')

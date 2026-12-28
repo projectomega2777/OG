@@ -64,13 +64,13 @@ export function journal(r:Run,g:Game){
 const bar=(amount:number,second=false)=>'<div class="track '+(second?'amber':'')+'"><i style="width:'+Math.round(100*Math.max(0,Math.min(1,amount)))+'%"></i></div>'
 export function hud(g:Game,o:Settings,notice:string){
   const {stage:s,p,run:r}=g,boss=g.foes.find(e=>e.role==='sentinel')
-  const extra=s.seconds?clock(Math.ceil(g.timeLeft)):s.escort&&g.task?'Escort '+Math.ceil(g.gate)+'%':s.defense?'Gate '+Math.ceil(g.gate)+'%':''
-  const goal=g.next?s.goal:s.escort?'Reach extraction':s.clear&&!g.foes.length?'Reach the exit':s.goal
+  const extra=[s.seconds?clock(Math.ceil(g.timeLeft)):'',s.escort&&g.task?'Escort '+Math.ceil(g.gate)+'%':s.defense?'Gate '+Math.ceil(g.gate)+'%':''].filter(Boolean).join('  /  ')
+  const goal=g.next?s.goal+((s.tasks?.length||0)>1?' · '+g.task+'/'+s.tasks!.length:''):s.escort?'Reach extraction':s.clear&&!g.foes.length?'Reach the exit':s.goal
   return `<div class="health"><div class="row"><small>NICRIS</small><small>${p.hp} / ${p.max}</small></div>
-  ${bar(p.hp/p.max)}${bar(1-p.cool/.86,true)}${r.relic?'<small class="gold">Relic ['+key(o.keys.burst)+'] '+Math.floor(g.energy)+'%</small>':''}</div>
+  ${bar(p.hp/p.max)}${bar(1-p.cool/(r.upgrade==='flux'?.48:.86),true)}${r.relic?'<small class="gold">Relic ['+key(o.keys.burst)+'] '+Math.floor(g.energy)+'%</small>':''}</div>
   <div class="goal"><small>${places[s.place]}</small>${g.target<p.x-48?'◀ ':''}${goal}${s.clear?' · '+g.foes.length:''}${g.target>p.x+48?' ▶':''}</div>
   ${boss?'<div class="meter">Sentinel &nbsp; / &nbsp; Phase '+boss.phase+bar(boss.hp/boss.max,true)+'</div>':extra?'<div class="meter">'+extra+'</div>':''}
   ${g.ready?'<div class="action">'+cap(o.keys.act)+' '+g.next![1]+'</div>':''}
-  ${notice&&g.t<3?'<div class="notice">'+notice+'</div>':''}
+  ${notice&&g.t<3?'<div class="notice">'+notice+'</div>':s.defense?'<div class="notice">Approach '+(g.wave+1)+' / 3</div>':!persistent?'<div class="notice">Saving unavailable</div>':''}
   <div class="tip">${s.tip&&g.t<10?hint(s.tip,o):cap('Esc')+' Pause &nbsp; '+cap('Tab')+' Mission log &nbsp; • &nbsp; '+String(r.score+g.points).padStart(6,'0')}</div>`
 }

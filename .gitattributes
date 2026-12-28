@@ -1,0 +1,2 @@
+# Ship the font authors' license files byte for byte.
+public/licenses/*.txt -text -whitespace

@@ -20,7 +20,7 @@ export function move(g:Game,i:Input,dt:number){
       p.vy=-396;p.coyote=p.buffer=0;p.on=false;g.fx(p.x,p.y,'#c1b4ed',6);g.sound('jump')
     }
     if(!i.held.has('jump')&&p.vy< -145)p.vy+=dt*1310
-    p.vy=Math.min(492,p.vy+dt*910)
+    p.vy=Math.min(492,p.vy+dt*(g.stage.place==='lab'?680:910))
     if(i.press.has('dash')&&p.air&&!p.cool){
       p.dash=.155;p.cool=g.run.upgrade==='flux'?.48:.86;p.inv=Math.max(p.inv,.24)
       p.air=false;g.sound('dash')
