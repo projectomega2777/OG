@@ -1,0 +1,13 @@
+# Cast Bible — supporting characters (provisional)
+Use the Story Bible continuity. Do not rewrite major canon without creator approval. Keep the multiverse and relic cost secret in demo dialogue.
+
+Lina Vale — NICRIS's younger adult sister, observatory gardener and amateur radio technician. Curious, teasing, practical; gives him a personal reason to return. Violet scarf, copper hair clip, slate garden apron. Wants to see a rare flower bloom. She notices the sky signal before adults. Never a helpless prop; in the finale she questions his obsession.
+Rook Serrin — NICRIS's childhood friend, working-class pilot and field medic. Loyalty with boundaries; jokes under pressure, cares for ordinary survivors. Grey flight jacket, amber tool strap, asymmetrical goggles. Dislikes noble speeches. Supports escape missions and later challenges NICRIS's moral choices.
+Iris — AI inside NICRIS's envoy wrist terminal. Calm, succinct, measured; celebrates mission results and calculates resource efficiency. Small cyan/purple prism icon, no human face. Its recovery database counts information captured, not living beings saved; this is a slow-burn revelation. Do not make it an omniscient villain.
+Commander Ivara Renn — senior Aven defense commander. Strategic, firm, carries an unexplained scar and antique boundary badge. Initially credible; recognizes the relic and hides a prior incident. Not confirmed as villain. Wants to protect Aven, fears repeating an old catastrophe.
+Professor Sol Marr — Thalos researcher. Nervous but perceptive, silver hair and lilac visor; studies transit inconsistencies. Gives grounded clues about signal mismatches, not multiverse exposition.
+Sera Dune — Veyra port mechanic and refugee. Fixes engines, capable under pressure. First witnesses recognize NICRIS's face; her old recording is impossible to date. She has independent survival goals.
+The Sentinel — masked non-human leader of an invasion detachment. Distinct silhouette and luminous markings. Never a caricature. It recognizes the relic and asks NICRIS to stop carrying it. Its identity and motives are not revealed until the main campaign.
+House steward Jan — warm everyday supporting character, caregiver/estate operator. Discusses NICRIS's responsibilities; no need for a large model.
+World-specific NPCs: Neris dock operator, Thalos technician, Veyra engineer, evacuation guard, radio dispatchers. Give each 2–4 functional lines; keep them visually distinct and easy to animate.
+Each character requires a unique portrait silhouette, 16:9 storyboard framing for cutscenes, readable pixel sprite and dialogue nameplate. Do not generate images in this chat; use separate asset workflow. Names/design details are draft.
