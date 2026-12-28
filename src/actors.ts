@@ -1,0 +1,109 @@
+import {type Pen,rect,line,disk,glow,gold,cyan,ice,night} from './paint.ts'
+import {type Enemy,shielding,mid} from './enemies.ts'
+import {asset} from './assets.ts'
+const styles:Record<string,string[]>={
+  NICRIS:['#303049','#8e66fe','#211930','#b87058'],
+  Lina:['#525472','#c394ff','#a14e42','#d68b62'],Jan:['#474365','#ffbb76','#e9d7c5','#a26047'],
+  Rook:['#545065','#ffc05a','#412331','#b67557'],Ivara:['#383652','#fdb870','#514057','#b4765b'],
+  Sol:['#c9ccdc','#ad8cf8','#f4ede1','#b9765d'],Sera:['#924135','#f19e64','#311b26','#8b4d39'],
+  Survivor:['#564564','#85daca','#e4a386','#9c604a'],'Dock operator':['#956050','#ffcd91','#594363','#bb7454']
+}
+export const slug=(s:string)=>s.toLowerCase().replaceAll(' ','-')
+export function person(c:Pen,name:string,x:number,y:number,dir:number,t:number,run=0,air=false,aim?:number,back=false){
+  const [coat,trim,hair,skin]=styles[name]||styles.Survivor
+  c.save();c.translate(Math.round(x),Math.round(y));c.scale(dir,1)
+  const pic=asset('sprites/characters/'+slug(name))
+  if(pic){
+    const f=aim!==undefined?6:air?5:run?1+Math.floor(run*1.4)%4:0
+    c.drawImage(pic,pic.width>=64*(f+1)?64*f:0,0,64,64,-18,-36,36,36);c.restore();return
+  }
+  const b=(x:number,y:number,w:number,h:number,color:string)=>rect(c,x,y,w,h,color)
+  const stride=air?4:Math.round(Math.sin(run)*5)
+  for(const a of [-1,1]){
+    const dx=stride*a
+    line(c,a*2-2,-11,dx+a*3-2,-4,night,4)
+    b(dx+a*3-2,-4,5,4,night);b(dx+a*3-2,-4,4,1,'#695574')
+  }
+  c.translate(0,Math.round(Math.sin(t*3)*.64))
+  if(name==='NICRIS'||name==='Lina'){
+    for(let a=0;a<14;a++){
+      const yy=-24+Math.floor(a*(run?.18:.47)+Math.sin(t*4+a*.32)*1.3)
+      b(-6-a,yy,1,6-a%2,'#513599');b(-6-a,yy,1,2,trim)
+    }
+  }
+  b(-6,-22,12,14,night);b(-5,-22,9,11,coat);b(-6,-15,12,2,'#856167')
+  b(0,-15,3,2,gold);b(4,-21,1,6,'#cbc7d4')
+  b(-5,-33,10,3,hair);b(-6,-31,13,8,hair)
+  b(-4,-30,11,7,skin);b(-4,-26,4,2,'#974d47');b(5,-24,3,1,skin)
+  b(4,-28,2,2,night);b(5,-28,1,1,'#ffdf9f')
+  b(-6,-32,13,4,hair);b(-4,-34,7,3,hair);b(-7,-30,5,7,hair);b(-4,-31,6,3,hair)
+  b(-5,-33,8,1,'#ffffff37');b(-7,-31,2,2,'#ffffff36')
+  if(name==='NICRIS'){
+    b(1,-33,3,2,'#cec3d1');b(3,-31,2,2,ice);b(-8,-29,5,2,hair)
+  }else if(name==='Rook'||name==='Sol'){b(-5,-29,12,3,night);b(1,-29,5,2,trim)}
+  else if(name==='Lina'||name==='Ivara'){b(-9,-30,5,10,hair);b(-8,-31,3,2,gold)}
+  else if(name==='Sera'||name==='Dock operator'){b(-7,-33,14,3,gold);b(2,-31,7,2,trim)}
+  if(back){b(-6,-30,10,6,hair);b(-4,-32,7,1,'#60445a')}
+  b(-6,-23,13,3,trim);b(-7,-22,10,2,'#56349b')
+  b(-7,-20,6,9,night);b(-7,-21,6,3,'#d7cbdb');b(-6,-18,4,6,coat)
+  b(-6,-14,4,2,cyan);b(-6,-12,4,3,skin)
+  if(back){
+    b(-5,-21,9,12,coat);b(-5,-20,8,2,'#696480')
+    b(-4,-20,6,1,trim);b(-2,-19,2,5,trim);b(-2,-18,2,2,cyan)
+  }
+  if(aim!==undefined){
+    c.translate(1,-17);c.rotate(dir===1?aim:Math.PI-aim)
+    b(0,-2,11,5,coat);b(7,-4,14,6,night);b(9,-4,10,2,'#a89ebc')
+    b(13,-2,9,2,cyan);b(5,-2,2,5,cyan)
+  }
+  c.restore()
+}
+export function robot(c:Pen,e:Enemy,t:number){
+  const {role:r,warning,flash,dir}=e
+  const boss=r==='sentinel',col=flash?ice:warning?gold:'#ff5f69',shell=flash?'#ffe3d8':'#462440'
+  c.save();c.translate(Math.round(e.x),Math.round(mid(e)));c.scale(dir,1)
+  if(boss)c.scale(2,2)
+  const pic=asset('sprites/enemies/'+r)
+  if(pic)c.drawImage(pic,-18,-20,36,36)
+  else if(r==='target'){
+    disk(c,0,0,13,night);disk(c,0,0,11,col);disk(c,0,0,8,night);disk(c,0,0,4,col)
+  }else if(r==='scout'||r==='turret'){
+    for(const d of [-1,1]){
+      rect(c,d*14-4,-8,8,15,night);rect(c,d*14-3,-7,6,3,col)
+      rect(c,d*14-2,8,4,Math.sin(t*23)*2+5,gold)
+    }
+    disk(c,0,0,11,shell,.83);disk(c,0,0,8,night,.8);disk(c,0,0,4,col)
+  }else{
+    for(const d of [-1,1]){
+      rect(c,d*5-3,4,11,6,night);rect(c,d*5-3,4,6,11,night);rect(c,d*6-2,6,5,3,shell)
+      rect(c,d*9-4,-6,8,11,night);rect(c,d*9-4,-6,8,3,col)
+      if(boss){
+        line(c,3*d,-8,10*d,-20,'#d9ccbf',3)
+        line(c,10*d,-6,17*d,9,'#793c66',4);rect(c,d*15,1,2,7,col)
+      }
+    }
+    rect(c,-8,-7,16,15,shell);rect(c,-7,-15,15,10,boss?'#d4c6c9':night)
+    rect(c,-5,-12,14,5,night);rect(c,1,-11,8,2,col);rect(c,-2,-5,4,8,col)
+    if(warning>0&&boss){rect(c,-1,-28,2,6,gold);rect(c,-1,-21,2,2,ice)}
+    if(shielding(e)){rect(c,12,-17,5,32,'#cd5c36');rect(c,15,-15,3,29,gold)}
+  }
+  if(warning>0){rect(c,-1,-28,2,6,gold);rect(c,-1,-21,2,2,ice);glow(c,0,-7,22,'#ff74577c')}
+  c.restore()
+  if(!boss&&e.hp<e.max){rect(c,e.x-11,mid(e)-21,22,2,night);rect(c,e.x-11,mid(e)-21,22*e.hp/e.max,2,'#ff8c71')}
+}
+export function portrait(canvas:HTMLCanvasElement,name:string){
+  const c=canvas.getContext('2d')!;c.imageSmoothingEnabled=false
+  const img=asset('portraits/'+slug(name))
+  if(img)c.drawImage(img,0,0,64,64)
+  else if(['Iris','Radio'].includes(name)){
+    for(let n=-20;n<=20;n++){
+      const h=(20-Math.abs(n))*(name==='Radio'?.2+Math.abs(Math.sin(n)):.9)
+      rect(c,n+32,32-h,1,2*h,n<0?cyan:'#815dea')
+    }
+    glow(c,32,32,26,'#98fff777')
+  }else if(name==='Sentinel'){
+    c.translate(32,51);c.scale(1.5,1.5);robot(c,{x:0,y:32,role:'sentinel',dir:1} as Enemy,0)
+  }else{
+    c.scale(3,3);person(c,name,11,37,1,0)
+  }
+}
