@@ -1,6 +1,8 @@
 // Original elevated 2.5D pixel geometry cached per map.
 // Aven sits perched atop a terraced mountain cliff above misty valleys.
 import {type Pen,pen,rect,line,disk,grade,glow,rand,gold,cyan,night,ice} from './paint.ts'
+import {specimenTree,residence,flowers,polygon} from './illustration.ts'
+import {groundCover,flagstones,riverGorge} from './terrain.ts'
 import type {World,Prop} from './world.ts'
 const themes={
   aven:['#243d48','#2e5352','#203647','#48745c','#34304b','#756b8c','#9384a0','#5f5579'],
@@ -20,7 +22,7 @@ export function ellipse(c:Pen,x:number,y:number,r:number,color:string,aspect=.67
   for(let i=0;i<r*7;i++)rect(c,x+r*Math.cos(i/r),y+aspect*r*Math.sin(i/r),thick,thick,color)
 }
 function paving(c:Pen,m:World){
-  const r=rand(768),palette=themes[m.region],mask=pen(m.w,m.h)
+  const mask=pen(m.w,m.h)
   mask.strokeStyle='#fff';mask.lineCap='round';mask.lineJoin='round'
   for(const road of m.roads){
     mask.beginPath();mask.lineWidth=road.width
@@ -31,28 +33,7 @@ function paving(c:Pen,m:World){
     mask.fillStyle='#fff';mask.beginPath()
     mask.ellipse(x,y,x>1200?184:115,x>1200?135:85,0,0,7);mask.fill()
   }
-  const pixels=mask.getImageData(0,0,m.w,m.h).data
-  function paved(x:number,y:number){
-    if(x<0||y<0||x>=m.w||y>=m.h)return false
-    return pixels[(x+y*m.w)*4+3]>130
-  }
-  for(let y=0;y<m.h;y+=6)for(let x=(y%12?5:0);x<m.w;x+=11){
-    const road=paved(x,y)
-    if(!road){
-      if(paved(x+11,y)||paved(x-11,y)||paved(x,y-6)||paved(x,y+6)){
-        rect(c,x-5,y-3,11,6,'#242138')
-        rect(c,x-4,y-2,10,4,'#5a506d')
-        if(r()<.28)rect(c,x-4,y-2,4,1,'#7d7392')
-        if(m.region==='aven'&&r()<.16)rect(c,x-2,y+2,4,2,'#365f4f')
-      }
-      continue
-    }
-    rect(c,x-5,y-3,11,6,'#262039')
-    rect(c,x-5,y-3,10,5,r()<.4?palette[7]:palette[5])
-    rect(c,x-5,y-3,8,1,r()<.55?palette[6]:palette[5])
-    if(r()<.12)rect(c,x-4,y-2,3,2,'#39264c4a')
-    if(r()<.04)rect(c,x+2,y+1,2,1,'#8d84a1')
-  }
+  flagstones(c,mask,m)
   // Tactical chevrons for Aven field training range and Proving Ground arena.
   if(m.region==='aven'){
     for(const [x,y] of m.rings){
@@ -77,24 +58,37 @@ function paving(c:Pen,m:World){
 function water(c:Pen,m:World){
   const r=rand(77)
   for(const {left:a,right:b,crossings} of m.waters){
-    rect(c,a,0,b-a,m.h,'#142f4b')
-    for(let j=0;j<m.h;j+=3){
-      rect(c,a,j,b-a,3,j%6?'#1b4664':'#173f5b')
-      for(let n=0;n<5;n++)rect(c,a+r(b-a-18),j+r(2),3+r(18),1,r()<.72?'#2c6782':'#4897a6')
+    const width=b-a
+    for(let x=0;x<width;x++){
+      const d=Math.min(x,width-x)/width
+      const colors=['#537c79','#4c7878','#487982','#427384','#3b6a7a','#356377','#335c73']
+      rect(c,a+x,0,1,m.h,colors[Math.min(6,Math.floor(d*19))])
     }
-    // Natural bank embankments with wet masonry stones, foam lines and reeds.
+    for(let y=0;y<m.h;y+=2){
+      const turn=Math.sin(y*.056)+Math.sin(y*.017)*2
+      for(let n=0;n<4;n++){
+        const x=a+2+r(width-13),length=2+r(8),shade=n%2?'#97bdba70':'#324d6663'
+        line(c,x,y,x+length,y+Math.round(turn*.32),shade)
+      }
+      for(const side of [-1,1]){
+        const bank=side===1?a:b,x=bank+side*(5+turn*1.4+r(3))
+        rect(c,x,y,side*(2+r(12)),1,'#2e514e65')
+        if(y%6===0)rect(c,x+side*10,y,4,1,'#d2d3af6b')
+      }
+    }
     for(const x of [a,b]){
       const d=x===a?1:-1
-      rect(c,x,0,d*10,m.h,'#0d223999')
-      rect(c,x+d*6,0,d*2,m.h,'#90e1dd44')
-      for(let y=0;y<m.h;y+=11){
-        rect(c,x-5,y,11,11,night);rect(c,x-4,y,9,9,'#494560');rect(c,x-5,y,4,10,'#887b97')
-        if(r()<.24){
-          disk(c,x+d*13,y,7,'#224a5e',.5)
-          disk(c,x+d*13,y-2,6,'#49a68f',.52)
-          rect(c,x+d*13,y-3,3,2,r()<.5?'#ffd5bd':'#ef88ad')
+      for(let y=0;y<m.h;){
+        const h=5+Math.floor(r(10)),w=4+r(5)
+        polygon(c,'#53535b',[[x-d*4,y],[x+d*w,y+2],[x+d*(w-1),y+h],[x-d*4,y+h+1]])
+        line(c,x-d*4,y,x+d*(w-2),y+1,'#b7a89a');rect(c,x-d*3,y+2,3,h-3,'#8c8883')
+        if(r()<.34){
+          for(let k=0;k<4;k++){
+            const rx=x+d*(3+r(4)),l=3+r(5)
+            line(c,rx,y+h,rx+d*(k-2),y+h-l,'#71966c');rect(c,rx+d*(k-2),y+h-l,1,2,'#bab78b')
+          }
         }
-        if(r()<.22)rect(c,x+d*16,y+r(5),2,4,'#3e7a62')
+        y+=h
       }
     }
     // Three distinct bridge styles across crossings.
@@ -123,9 +117,25 @@ function water(c:Pen,m:World){
           if(idx===0){rect(c,x+10,yy-9,10,5,'#4f3443');rect(c,x+11,yy-11,8,3,'#e06b8e')}
         }
       }
-      // Soft underwater reflection below south parapet.
-      rect(c,a,y+44,b-a,7,'#0c1a3066')
-      for(let x=a+8;x<b-8;x+=26)rect(c,x,y+46,4,8,'#ffc5722b')
+      const span=b-a,mid=(a+b)/2
+      for(let x=a-8;x<b+8;x++){
+        const f=Math.min(1,Math.abs((x-mid)/(span*.5))),drop=4+Math.pow(f,2.8)*16
+        rect(c,x,y+40,1,drop,'#524c60');rect(c,x,y+40+drop,1,2,'#b8a69b')
+        if((x-a)%9===0)rect(c,x,y+42,1,drop-2,'#9b898a')
+        if(x%3===0)rect(c,x,y+54+drop+(x%5),2,2,'#284d6160')
+      }
+      for(const k of [-1,1]){
+        const yy=y+k*40
+        for(let x=a-10;x<b+10;x+=13){
+          line(c,x,yy-5,x+6,yy-12,'#61525a',2);line(c,x+6,yy-12,x+12,yy-5,'#917c71',2)
+          rect(c,x+5,yy-12,3,2,'#d5b387')
+        }
+        rect(c,a-12,yy-14,b-a+24,2,'#5c4c57');rect(c,a-12,yy-15,b-a+24,1,'#d8b388')
+        for(const x of [a-9,b+7]){
+          rect(c,x-3,yy-18,6,19,'#746672');rect(c,x-2,yy-17,2,16,'#c5b4a1')
+          disk(c,x,yy-20,4,'#8b7566');disk(c,x-1,yy-21,2,'#efd0a1')
+        }
+      }
     }
   }
 }
@@ -320,30 +330,30 @@ export function landscape(m:World){
     rect(c,278,266,20,3,cyan);rect(c,284,270,8,3,cyan)
     return c.canvas
   }
-  // Organic grass/soil/moss patches
-  for(let i=0;i<3300;i++){
-    const x=r(m.w),y=r(m.h)
-    disk(c,x,y,r(32)+4,p[Math.floor(r(3))],.64)
-  }
-  for(let i=0;i<43000;i++){
-    const x=r(m.w),y=r(m.h)
-    rect(c,x,y,1+r(4),1+r(2),r()<.45?p[3]:p[2])
-    if(i%6===0){rect(c,x,y-2,1,3,p[3]);rect(c,x+2,y-1,1,2,p[3])}
-    if(i%36===0){
-      rect(c,x+1,y-2,2,2,i%3===0?'#df719b':i%2?'#c697ff':'#ffc78e')
-      rect(c,x+4,y,1,2,'#fabdd0')
-    }
-  }
-  // Lush petal carpets around Aven's garden and West orchard.
+  groundCover(c,m)
+  paving(c,m);water(c,m)
+  // The estate family's small compass rose is set flush into the entry walk.
   if(m.region==='aven'){
-    for(const [gx,gy,rad] of [[660,313,125],[139,351,95],[531,297,75]]){
-      for(let i=0;i<90;i++){
-        const a=r(6.28),d=r(rad),px=gx+Math.cos(a)*d,py=gy+Math.sin(a)*d*.7
-        rect(c,px,py,2,1,i%3===0?'#e6739d':i%3===1?'#c99dff':'#ffd08e')
+    for(const x of [369,419])for(let y=252;y<327;y+=6){
+      rect(c,x,y,1,5,'#d5bda2');rect(c,x+1,y,1,5,'#76676e')
+    }
+    const x=394,y=308
+    disk(c,x,y,21,'#82777e',.7);ellipse(c,x,y,21,'#d6bfa1',.7)
+    ellipse(c,x,y,17,'#b6a794',.7)
+    for(let i=0;i<8;i++){
+      const a=i*Math.PI/4,n=i%2?11:18,u=Math.cos(a),v=Math.sin(a)
+      polygon(c,'#c8b89e',[[x,y],[x+u*n,y+v*n*.7],[x-v*3,y+u*2]])
+      polygon(c,'#726772',[[x,y],[x+v*3,y-u*2],[x+u*n,y+v*n*.7]])
+    }
+    for(const side of [-1,1]){
+      // Curved beds of low alpine ground cover grow along the path; all are walkable.
+      for(let j=0;j<135;j++){
+        const f=r(),bx=x+side*(34+23*f+Math.sin(f*3.1)*11)+r(6),by=252+f*60+r(3)
+        disk(c,bx,by,2+r(1.8),'#4c665a',.58);rect(c,bx-1,by-1,3,1,'#9aa67d')
+        if(j%4===0)rect(c,bx-1,by-2,2,2,j%3?'#e4b896':'#ba9cae')
       }
     }
   }
-  paving(c,m);water(c,m)
   if(m.region==='aven')for(const f of m.finds)landmark(c,f.x,f.y,f.label)
   // Soft contact shadows & warm window spill ovals beneath houses.
   for(const o of m.props){
@@ -359,140 +369,46 @@ export function landscape(m:World){
     }
     if(o.kind==='tree'||o.kind==='pine')disk(c,x+10,y-2,29,'#15122f60',.49)
   }
-  clifftopEdges(c,m)
+  clifftopEdges(c,m);riverGorge(c,m)
   return c.canvas
-}
-const grove=[
- ['#182438','#204044','#2e6360','#418675','#78bc8c'],
- ['#261938','#4f2859','#8d487d','#c86e96','#ffabc1'],
- ['#211c41','#353164','#514a88','#826ab5','#b89ee6'],
- ['#20233c','#2c4d4a','#40785e','#6ea872','#b7d48e']
-]
-function crown(c:Pen,o:Prop){
-  const r=rand(o.seed),p=grove[o.kind==='pine'?0:Math.floor(r(4))],height=28+r(14)
-  rect(c,-5,-height,10,height,'#211833');rect(c,-3,-height,3,height,'#6b4550')
-  line(c,0,-11,14,-26,'#302039',4);line(c,-1,-8,-14,-25,'#302039',4)
-  if(o.kind==='pine'){
-    for(let k=0;k<4;k++)for(let j=0;j<19;j++){
-      const w=(21-j)*(1-k*.13)
-      rect(c,-w,-14-j-k*11,w*2,1,p[j<3?0:1])
-      rect(c,-w,-14-j-k*11,w,1,p[j<3?1:2])
-      rect(c,-w,-14-j-k*11,r(7),1,p[3])
-    }
-    return
-  }
-  for(let k=0;k<10;k++){
-    const x=k<4?(k-1.5)*12:r(31)-17,y=-height+4-Math.floor(k/4)*11-r(6)
-    const size=10+r(6)
-    disk(c,x,y,size+1,p[0],.89);disk(c,x,y-3,size,p[1],.87)
-    disk(c,x-2,y-6,size*.88,p[2],.79)
-    for(let j=0;j<21;j++){
-      const dx=r(2)-1,dy=r(1.5)-1.1
-      if(dx*dx+dy*dy>1)continue
-      rect(c,x+dx*size-3,y+dy*size-6,2+r(4),2+r(3),p[dy<-.6&&dx<.5?4:dy<-.2?3:2])
-    }
-  }
 }
 function lantern(c:Pen,x:number,y:number){
   rect(c,x-5,y-16,10,15,night);rect(c,x-4,y-14,8,11,'#eb833d')
   rect(c,x-2,y-13,4,8,'#ffffc3');rect(c,x-6,y-17,12,3,'#453055')
   rect(c,x-2,y-20,4,3,gold);glow(c,x,y-9,24,'#ff9d4182')
 }
-function dome(c:Pen,x:number,y:number,r:number){
-  for(let j=0;j<=r;j++){
-    const w=Math.sqrt(r*r-j*j)
-    rect(c,x-w,y-j,2*w,1,j<6?'#18334d':j<r*.4?'#265274':j<r*.75?'#397f96':'#64bdd0')
-    rect(c,x-w,y-j,3,1,gold);rect(c,x-w*.55,y-j,2,1,'#9ec7b0')
-    rect(c,x+w*.58,y-j,2,1,'#172843');rect(c,x,y-j,2,1,'#f1ae80')
-    if(j%11===0)rect(c,x-w,y-j,2*w,1,'#9efff766')
-  }
-  rect(c,x-r-3,y-2,r*2+6,6,night);rect(c,x-r-4,y-3,r*2+8,2,gold)
-  rect(c,x-1,y-r-14,3,15,night);disk(c,x,y-r-14,3,cyan);glow(c,x,y-r-14,17,'#5ef9ff9c')
-}
-function house(c:Pen,o:Prop){
-  const w=o.w,h=w/2,elite=w>=135,obs=o.label==='Observatory'
-  const roof=o.label==='Command'||o.label==='Watchtower'?'#2b546b':elite?'#46416d':o.label==='Iris Row'||o.label==='Courier House'?'#36556d':o.label==='Market Hall'?'#7c4e3d':o.label==='Cliff Bakery'?'#8e4e4a':o.label==='South Lodge'?'#684378':'#82445e'
-  rect(c,-h,-87,w,88,night);rect(c,-h+3,-65,w-6,61,'#514363')
-  for(let x=-h+4;x<h-4;x+=16)for(let y=-43;y<-5;y+=8){
-    rect(c,x,y,13,6,((x+y)%3)?'#61526d':'#584964')
-  }
-  // Climbing garden ivy on estate and residences.
-  if(o.label==='Vale Estate'||o.label==='Lantern House'){
-    for(let iy=-44;iy<-8;iy+=4){
-      rect(c,-h+6,iy,5,4,'#2f6351');rect(c,-h+7,iy+1,2,2,'#6ea872')
-      if(iy%8===0)rect(c,-h+8,iy+1,2,2,'#e06b8e')
-    }
-  }
-  rect(c,-h,-7,w,5,'#897388')
-  for(const s of [-1,1]){
-    for(let n=0;n<(elite?2:1);n++){
-      const x=s*(29+n*22)
-      rect(c,x-7,-37,15,27,night);rect(c,x-5,-35,11,22,'#bd645e')
-      rect(c,x-4,-32,9,17,gold);rect(c,x,-34,1,21,'#574052');rect(c,x-5,-26,11,2,'#7b4654')
-      rect(c,x-8,-13,17,3,'#b09499');glow(c,x,-24,25,'#ffb34549')
-    }
-    rect(c,s*(h-7)-4,-56,9,55,'#2b2546')
-    rect(c,s*(h-7)-2,-54,4,52,'#a68685')
-  }
-  // Recessed cyan-transom doorway indicating enterable building.
-  rect(c,-15,-34,30,35,night);rect(c,-12,-32,24,31,'#885467')
-  rect(c,-9,-30,18,29,'#221b38');rect(c,-9,-30,18,3,cyan);rect(c,-9,-26,2,24,'#4f969e')
-  rect(c,4,-14,2,4,gold);rect(c,-13,-1,26,2,gold)
-  for(let j=0;j<47;j++){
-    const y=-49-j,l=h+7-j*.51
-    rect(c,-l,y,l*2,1,j%6===1?'#211c3b':j%6===2?'#a4748a':roof)
-    for(let x=-l+4;x<l-3;x+=9)rect(c,x+j%2,y,1,1,'#292443')
-    rect(c,-l,y,3,1,'#f6bc85');rect(c,l-3,y,3,1,'#816282')
-  }
-  rect(c,-h-8,-51,w+16,5,'#291d3e');rect(c,-h-9,-52,w+18,2,'#d39977')
-  rect(c,-h+12,-98,w-24,5,'#2d2447');rect(c,-h+11,-99,w-22,2,'#ffc987')
-  if(elite){
-    for(const s of [-1,1]){
-      const x=s*(h-14)
-      rect(c,x-16,-85,32,78,'#312847');rect(c,x-13,-81,25,70,'#736282')
-      rect(c,x-8,-73,15,45,night);rect(c,x-5,-69,9,37,'#467b94')
-      rect(c,x-3,-67,3,33,cyan);rect(c,x-8,-51,15,2,gold)
-      dome(c,x,-81,18)
-    }
-    if(o.label==='Command'){
-      rect(c,-30,-115,60,39,night);rect(c,-27,-110,54,28,'#4b7288')
-      for(let i=-2;i<=2;i++)rect(c,i*9-2,-105,5,16,cyan)
-      for(let s=-1;s<=1;s+=2){rect(c,s*23,-139,2,25,night);disk(c,s*23,-139,2,gold)}
-    }else dome(c,0,-84,obs?47:37)
-  }else{
-    rect(c,h-31,-109,14,32,'#362741');rect(c,h-34,-110,20,5,'#b47777')
-    rect(c,h-29,-104,3,27,'#99647a')
-  }
-  for(let j=0;j<=28;j++){
-    rect(c,-30+j,-35-j,61-j*2,1,'#312446')
-    rect(c,-30+j,-35-j,3,1,gold);rect(c,27-j,-35-j,3,1,'#bb8a86')
-  }
-  disk(c,0,-46,6,'#9c8688');disk(c,0,-46,4,cyan);glow(c,0,-46,17,'#4dc5fc87')
-  lantern(c,-18,-11);lantern(c,18,-11)
-}
 export function object(c:Pen,o:Prop){
   const r=rand(o.seed),w=o.w,h=o.h
   switch(o.kind){
-    case 'tree':case 'pine':crown(c,o);break
-    case 'house':house(c,o);break
+    case 'tree':case 'pine':specimenTree(c,o);break
+    case 'house':residence(c,o);break
     case 'lamp':
       rect(c,-4,-5,8,6,night);rect(c,-2,-27,4,25,night);rect(c,-1,-26,1,24,'#ca9177');lantern(c,0,-22);break
-    case 'fountain':
-      for(let j=0;j<7;j++)disk(c,0,-h/2-j,w*.59,j<2?night:'#9789a7',.55)
-      disk(c,0,-h/2-7,w*.51,'#234863',.55);disk(c,0,-h/2-6,w*.46,'#36afbe',.55)
-      ellipse(c,0,-h/2-6,18,cyan,.52)
-      rect(c,-6,-49,12,25,'#454564');rect(c,-4,-49,3,25,'#9dc9c4')
-      disk(c,0,-48,14,night,.47);disk(c,0,-50,13,cyan,.45)
-      for(let y=-12;y<=12;y++)rect(c,-(12-Math.abs(y))/2,-67+y,12-Math.abs(y),1,y<0?ice:cyan)
-      glow(c,0,-65,29,'#59fffc80');break
-    case 'flower':
-      rect(c,-w/2,-h,w,h,night);rect(c,-w/2,-h-3,w,h,'#5b405c')
-      for(let i=0;i<w*1.4;i++){
-        const x=r(w-5)-w/2,y=-r(h)-8
-        rect(c,x,y,5,7,i%2?'#305660':'#5c9576')
-        rect(c,x,y,4,3,i%4===0?gold:i%4===1?'#e06b8e':i%4===2?'#c394ff':'#f59b78')
-        rect(c,x,y,2,1,'#ffe4ea')
-      }break
+    case 'fountain':{
+      const y=-h*.46,radius=w*.56
+      for(let i=0;i<8;i++)disk(c,0,y-i,radius,['#454152','#6e6777','#867d87','#aaa1a0','#d1bdab','#918689','#e0cdb2','#706b78'][i],.5)
+      disk(c,0,y-8,radius-5,'#467481',.5);disk(c,0,y-9,radius-8,'#729899',.45)
+      for(let j=0;j<32;j++){
+        const a=j*Math.PI/16,u=Math.cos(a),v=Math.sin(a)*.5
+        line(c,u*(radius-4),y-8+v*(radius-4),u*radius,y-8+v*radius,'#706572')
+        const rx=(r()+r()-1)*(radius-9)
+        rect(c,rx,y-8+(r()+r()-1)*(radius*.29),2+r(5),1,'#b8d2c480')
+      }
+      disk(c,0,y-10,12,'#514c5e',.48);disk(c,0,y-13,10,'#c9b396',.5)
+      polygon(c,'#7b685f',[[-7,y-15],[-4,y-24],[-4,y-39],[0,y-47],[4,y-39],[4,y-23],[7,y-15]])
+      line(c,-3,y-36,-3,y-16,'#e3c896',2)
+      for(let k=-1;k<=1;k+=2){
+        line(c,0,y-26,k*10,y-32,'#856651',3);line(c,k*10,y-32,k*12,y-43,'#bd986c',2)
+        for(let j=0;j<17;j++){
+          const f=j/16
+          rect(c,k*(12+f*16),y-43-10*f+44*f*f,1,1+j/12,'#d6e8de')
+        }
+        ellipse(c,k*27,y-10,6,'#c4ded3',.4)
+      }
+      ellipse(c,0,y-46,9,'#b69569',.71,2);ellipse(c,0,y-46,4,'#e5c795',1.5)
+      disk(c,0,y-46,2,'#85d8cf');break
+    }
+    case 'flower':flowers(c,o);break
     case 'stall': {
       const aw=o.label==='teal'?'#368393':o.label==='rose'?'#b8587b':o.label==='violet'?'#7450a6':'#c97b3f'
       const st=o.label==='teal'?'#86f8ed':o.label==='rose'?'#ffc3d6':o.label==='violet'?'#d2b6ff':'#ffda88'
@@ -505,10 +421,17 @@ export function object(c:Pen,o:Prop){
       }
       // Corner timber poles
       for(const s of [-1,1])rect(c,s*(w/2-3)-2,-h-22,4,h+22,'#4d313d')
-      // Striped angled fabric awning
-      for(let i=0;i<w+6;i+=6)rect(c,-w/2-3+i,-h-22,6,18,(Math.floor(i/6)%2)?aw:st)
-      rect(c,-w/2-3,-h-22,w+6,2,night)
-      rect(c,-w/2-3,-h-5,w+6,3,night)
+      for(let x=-w/2-3;x<w/2+3;x++){
+        const f=(x+w/2+3)/8,fold=Math.sin(f*Math.PI),sag=Math.round(3*Math.sin((x+w/2)/w*Math.PI)),y=-h-24+sag
+        rect(c,x,y,1,18+sag,Math.floor(f)%3?aw:st)
+        rect(c,x,y+3,1,3,'#ffe3ae38');rect(c,x,y+9+sag,1,5,'#432f4329')
+        rect(c,x,y+17+sag,1,3+Math.abs(fold)*3,Math.floor(f)%3?aw:st)
+        if(fold>.8)rect(c,x,y+1,1,15,'#ffe4c337')
+      }
+      for(let j=0;j<32;j++){
+        const x=r(w-12)-w/2+5,y=-10-r(5)
+        disk(c,x,y,2,j%3?'#c58452':'#899865',.8);rect(c,x-1,y-1,1,1,'#eeb68b')
+      }
       lantern(c,-w/2+6,-h-2)
       break
     }

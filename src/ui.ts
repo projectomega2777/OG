@@ -83,7 +83,7 @@ export function designLab(o:Settings){
 }
 
 export function armory(r:Run,o:Settings){
-  const s=t(o.lang)
+  const s=t(o.lang),stats=o.lang==='hi'?['क्षति','दूरी','पलटवार','मिसे']:['Damage','Reach','Parry','ms']
   return panel(s.armoryTag,s.armoryTitle,`<p>${s.armoryTip}</p><div class="armory-grid">`+
     bladeKeys.map((k,i)=>{
       const spec=blades[k]
@@ -92,7 +92,7 @@ export function armory(r:Run,o:Settings){
       return `<div class="blade-card ${eq?'equipped':unlocked?'':'locked'}">
         <div class="row"><h3>${i+1}. ${bladeNames[o.lang][k]}</h3><small>${eq?s.bladeEquipped:unlocked?'':s.locked}</small></div>
         <p>${bladeDesc[o.lang][k]}</p>
-        <p><small>DMG ${spec.damage} · RNG ${spec.reach} · PRY ${Math.round(spec.reflect*1000)}ms</small></p>
+        <p><small>${stats[0]} ${spec.damage} · ${stats[1]} ${spec.reach} · ${stats[2]} ${Math.round(spec.reflect*1000)} ${stats[3]}</small></p>
         ${btn('equip-'+k,eq?s.bladeEquipped:unlocked?s.equip:s.locked,eq,!unlocked||eq)}
       </div>`
     }).join('')+
@@ -106,7 +106,7 @@ export function journal(r:Run,g:Game,lang:Lang){
     <div><h3>${s.achievements}</h3>${medals.map(m=>r.medals.includes(m)?'<li class="gold">◆ '+locMedal(lang,m)+'</li>':'<li class="dim">◇ '+locMedal(lang,m)+'</li>').join('')}</div></div>
     <h3>${s.dailyTitle} (${ds.completed}/${ds.total})</h3>
     <div class="grid"><li class="${ds.gardenDone?'gold':'dim'}">${ds.gardenDone?'◆':'◇'} ${s.dailyGarden} (${ds.wateredCount}/${ds.totalPlots})</li>
-    <li class="${ds.parcelDone?'gold':'dim'}">${ds.parcelDone?'◆':'◇'} ${s.dailyParcel}${ds.parcelDone?' ('+ds.parcelState+')':''}</li>
+    <li class="${ds.parcelDone?'gold':'dim'}">${ds.parcelDone?'◆':'◇'} ${s.dailyParcel}${ds.parcelDone?' ('+(ds.parcelState==='bram'?(lang==='hi'?'ब्राम':'Bram'):(lang==='hi'?'ताला':'Tala'))+')':''}</li>
     <li class="${ds.observed?'gold':'dim'}">${ds.observed?'◆':'◇'} ${s.dailyObserve}</li>
     <li class="${ds.watchtowerChecked?'gold':'dim'}">${ds.watchtowerChecked?'◆':'◇'} ${s.dailyWatch}</li></div>
     ${ds.supplies.length?`<p>${ds.supplies.map(k=>'◆ '+(s.supplyNames[k]||k)).join(' · ')}</p>`:''}
@@ -138,6 +138,10 @@ const weaponIcons:Record<WeaponSlot,string>={
   tonfa:'M2 4h11v2H6v5H4V6H2ZM7 8h7v2h-5v4H7Z',
   pike:'M13 1h2v3l-2 2-1-1L3 14H2v-1L11 4 10 3Z'
 }
+const engraving:Record<WeaponSlot,string>={
+  sidearm:'M3 7h7v1H3zm1 3h1v2H4z',pulse:'M8 8l5-5v1L9 9z',
+  sabre:'M7 10l6-7-1 4-4 4z',tonfa:'M3 4h8v1H3zm5 4h5v1H8z',pike:'M12 4l2-2v2l-1 1z'
+}
 export function hotbar(r:Run,lang:Lang){
   return weaponSlots.map((slot,i)=>{
     const unlocked=slot==='sidearm'||r.unlockedBlades.includes(slot)
@@ -146,7 +150,7 @@ export function hotbar(r:Run,lang:Lang){
     const lockMsg=slot==='sidearm'?'':weaponLockHint[lang][slot]
     const title=unlocked?`${i+1}. ${name}`:`${name} — ${lockMsg}`
     return `<button type="button" data-slot="${slot}" class="${active?'active':''}${unlocked?'':' locked'}" aria-label="${title}" title="${title}" aria-pressed="${active}">`+
-      `<kbd>${i+1}</kbd><svg viewBox="0 0 16 16" aria-hidden="true" shape-rendering="crispEdges"><path d="${weaponIcons[slot]}"/></svg>`+
+      `<kbd>${i+1}</kbd><svg viewBox="0 0 16 16" aria-hidden="true" shape-rendering="crispEdges"><path d="${weaponIcons[slot]}"/><path fill="#b58f68" d="${engraving[slot]}"/></svg>`+
       (unlocked?'':'<span class="lock">◆</span>')+'</button>'
   }).join('')
 }

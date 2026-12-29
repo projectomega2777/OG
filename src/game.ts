@@ -27,6 +27,7 @@ export class Game{
   foes:Enemy[]=[];boxes:{x:number,y:number,hp:number}[]=[];orbs:Pt[]=[]
   bolts:Bolt[]=[];strikes:{x:number,y:number,t:number}[]=[]
   sparks:{x:number,y:number,vx:number,vy:number,c:string,t:number}[]=[]
+  gesture:'water'|'interact'|'pickup'='interact';gestureEnd=0
   slashFx:SlashFx[]=[];parryFx:ParryFx[]=[]
   constructor(stage:Stage,run:Run,sound:(id:string)=>void,camera=new Camera()){
     this.stage=stage;this.run=run;this.sound=sound
@@ -118,6 +119,8 @@ export class Game{
   }
   info(text:string){this.message=text;this.until=this.t+3.3}
   interact(a:Focus){
+    this.gesture=a.action==='water'?'water':a.action==='parcel-pick'||a.action==='find'?'pickup':'interact'
+    this.gestureEnd=this.t+.72
     const s=this.stage
     if(a.action==='water'){
       this.sound('water')

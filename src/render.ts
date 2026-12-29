@@ -1,6 +1,8 @@
 import {type Pen,pen,rect,line,disk,glow,gold,night,cyan,ice,grade} from './paint.ts'
 import {landscape,object,ellipse} from './scenery.ts'
 import {type World,type Prop,outside} from './world.ts'
+import {polygon,type Point} from './illustration.ts'
+import type {Motion} from './costume.ts'
 import {walker,robot,seedling} from './actors.ts'
 import {armored} from './enemies.ts'
 import {blades} from './equipment.ts'
@@ -33,10 +35,10 @@ function drawSlash(c:Pen,s:SlashFx,pitch:number){
   c.save();c.globalAlpha=alpha
   if(s.blade==='pike'){
     const len=s.r*(.55+.45*Math.sin(p*Math.PI))
-    const ex=s.x+Math.cos(s.a)*len,ey=s.y-10+Math.sin(s.a)*len*pitch
-    line(c,s.x,s.y-10,ex,ey,spec.trail,5)
-    line(c,s.x,s.y-10,ex,ey,col,3)
-    line(c,s.x,s.y-10,ex,ey,ice,1)
+    const ex=s.x+Math.cos(s.a)*len,ey=s.y*pitch-14+Math.sin(s.a)*len*pitch
+    line(c,s.x,s.y*pitch-14,ex,ey,spec.trail,5)
+    line(c,s.x,s.y*pitch-14,ex,ey,col,3)
+    line(c,s.x,s.y*pitch-14,ex,ey,ice,1)
     glow(c,ex,ey,14,col+'99')
   }else if(s.blade==='tonfa'){
     const r=s.r*(.62+.32*p)
@@ -44,36 +46,60 @@ function drawSlash(c:Pen,s:SlashFx,pitch:number){
       const a0=s.a+offset*1.2-1.1,a1=a0+2.2
       for(let k=0;k<18;k++){
         const aa=a0+(a1-a0)*k/18
-        rect(c,s.x+Math.cos(aa)*r-1,s.y-10+Math.sin(aa)*r*pitch-1,3,3,k>12?ice:col)
+        rect(c,s.x+Math.cos(aa)*r-1,s.y*pitch-14+Math.sin(aa)*r*pitch-1,3,3,k>12?ice:col)
       }
     }
   }else{
     const sweep=spec.arc*(s.step===3?1.18:1)
     const flip=s.step===2?-1:1
     const start=s.a-sweep*.5*flip,end=start+sweep*(.3+.7*p)*flip
-    const steps=22
-    for(let k=0;k<=steps;k++){
-      const aa=start+(end-start)*k/steps
-      const rad=s.r*(.74+.22*Math.sin(k/steps*Math.PI))
-      const px=s.x+Math.cos(aa)*rad,py=s.y-10+Math.sin(aa)*rad*pitch
-      rect(c,px-2,py-2,4,4,k<steps*.5?spec.trail:col)
-      if(k>steps*.75)rect(c,px-1,py-1,2,2,ice)
+    const outer:Point[]=[],inner:Point[]=[]
+    for(let k=0;k<=18;k++){
+      const f=k/18,aa=start+(end-start)*f,rad=s.r*(.74+.22*Math.sin(f*Math.PI)),width=(s.blade==='sabre'?4:7)*Math.sin(f*Math.PI)
+      outer.push([s.x+Math.cos(aa)*rad,s.y*pitch-14+Math.sin(aa)*rad*pitch])
+      inner.unshift([s.x+Math.cos(aa)*(rad-width),s.y*pitch-14+Math.sin(aa)*(rad-width)*pitch])
     }
+    polygon(c,col+'ab',[...outer,...inner])
+    for(let i=1;i<outer.length;i++)line(c,...outer[i-1],...outer[i],i>12?ice:spec.trail)
   }
   c.restore()
 }
 const shapes=new WeakMap<Prop,HTMLCanvasElement>()
 const ground=new WeakMap<World,HTMLCanvasElement>()
-function drawProp(c:Pen,o:Prop){
-  const art=asset('tiles/'+o.kind)
-  if(art){c.drawImage(art,Math.round(o.x-art.width/2),o.y-art.height);return}
+function propImage(o:Prop){
+
+  const variant=o.label.toLowerCase().replaceAll(' ','-')
+  const art=(variant&&asset('tiles/'+o.kind+'-'+variant))||asset('tiles/'+o.kind)
+  if(art)return {img:art,pad:0}
   let img=shapes.get(o)
   if(!img){
     const off=pen(Math.max(108,o.w+48),o.kind==='house'?186:112)
     off.translate(off.canvas.width/2,off.canvas.height-6);object(off,o)
     img=off.canvas;shapes.set(o,img)
   }
-  c.drawImage(img,Math.round(o.x-img.width/2),o.y-img.height+6)
+  return {img,pad:6}
+}
+const silhouettes=new WeakMap<HTMLCanvasElement|HTMLImageElement,HTMLCanvasElement>()
+function castShadow(c:Pen,o:Prop,y:number,light:number){
+  const {img,pad}=propImage(o)
+  let shape=silhouettes.get(img)
+  if(!shape){
+    const off=pen(img.width,img.height);off.drawImage(img,0,0)
+    off.globalCompositeOperation='source-in';off.fillStyle='#302d43';off.fillRect(0,0,img.width,img.height)
+    shape=off.canvas;silhouettes.set(img,shape)
+  }
+  c.save();c.translate(o.x,y);c.transform(1,0,-.39+light*.21,-.21,0,0)
+  c.globalAlpha=.31-light*.13;c.drawImage(shape,-Math.round(img.width/2),-img.height+pad);c.restore()
+}
+function drawProp(c:Pen,o:Prop,t:number){
+  const {img,pad}=propImage(o)
+  const left=Math.round(o.x-img.width/2),top=o.y-img.height+pad
+  const breeze=t&&Math.abs(Math.sin(t*.85+o.seed))>.77?Math.sign(Math.sin(t*.85+o.seed)):0
+  if(breeze&&(o.kind==='tree'||o.kind==='pine')){
+    const cut=img.height-40
+    c.drawImage(img,0,0,img.width,cut,left+breeze,top,img.width,cut)
+    c.drawImage(img,0,cut,img.width,img.height-cut,left,top+cut,img.width,img.height-cut)
+  }else c.drawImage(img,left,top)
 }
 // Keep the player and nearby combatants legible behind broad canopies and rooflines.
 export function obscures(o:Prop,p:Pt,pitch:number){
@@ -193,13 +219,13 @@ export class Render{
       if(!m.room&&q){
         // South cliff waterfall animated streaks & billowing mist puffs
         for(let i=0;i<6;i++){
-          const fx=b.left+6+(i*(b.right-b.left-12))/5
-          const fy=row(m.h-24)+((a*26+i*11)%row(24))
+          const fx=b.left+(b.right-b.left)*(.29+i*.076)
+          const fy=row(m.h-140)+((a*43+i*17)%row(100))
           rect(c,fx,fy,3,6,'#d8fffb99')
         }
         for(let i=0;i<3;i++){
           const mx=b.left+20+i*32+Math.sin(a*.9+i)*8
-          glow(c,mx,row(m.h-8),26,'#c2f4f833')
+          glow(c,mx,row(m.h-32),20,'#c2f4f833')
         }
       }
     }
@@ -216,10 +242,11 @@ export class Render{
     const add=(y:number,draw:()=>void)=>list.push({y,draw})
     const objects=m.props.filter(nearby)
     for(const o of objects){
+      if(!m.room&&['house','tree','pine','lamp','fountain','stall'].includes(o.kind))castShadow(c,o,row(o.y),this.curGrade.starAlpha)
       add(o.y,()=>{
         if(obscures(o,p,pitch))c.globalAlpha=.30
         else if(g&&(g.foes.some(e=>obscures(o,e,pitch))||g.escort&&obscures(o,g.escort,pitch)))c.globalAlpha=.46
-        drawProp(c,o);c.globalAlpha=1
+        drawProp(c,o,motion&&q?a:0);c.globalAlpha=1
       })
     }
     // Lina's potted unopened seedling & interactive daily garden plots (dry → lush!).
@@ -316,9 +343,11 @@ export class Render{
       actors.push({...g.center,label:g.stage.actor,line:''})
     }
     for(const o of actors)if(nearby(o)){
-      const lp=g?liveNpcPos(o,a,p,g.foes.length>0):o
+      const lp=g?liveNpcPos(o,t,p,g.foes.length>0):o
+      const earlier=g?liveNpcPos(o,t-.15,p,g.foes.length>0):o
+      const walking=lp.x!==earlier.x||lp.y!==earlier.y
       add(lp.y,()=>{
-        walker(c,o.label,lp.x,lp.y,distance(lp,p)<93?Math.atan2(p.y-lp.y,p.x-lp.x):1.4,a)
+        walker(c,o.label,lp.x,lp.y,walking?Math.atan2(lp.y-earlier.y,lp.x-earlier.x):distance(lp,p)<93?Math.atan2(p.y-lp.y,p.x-lp.x):1.4,a,walking?t*5:0)
         if(g&&o.line.startsWith('nb:')&&!g.run.seenScenes.includes(o.line)&&!g.foes.length){
           marker(c,lp.x,lp.y-42,a,'#6ef0d8')
         }
@@ -400,7 +429,16 @@ export class Render{
       const v=g.p
       if(v.inv>0&&Math.floor(t*14)%2)c.globalAlpha=.56
       const facing=Math.atan2(Math.sin(v.dir)*pitch,Math.cos(v.dir))
-      walker(c,'NICRIS',p.x,p.y,facing,a,v.run,v.shot>0,g.run.loadout)
+      const blade=g.run.loadout.blade
+      let action:Motion|undefined
+      const anim=(pose:Motion['pose'],progress:number)=>({pose,phase:clamp(Math.floor(progress*8),0,7),blade})
+      if(v.hit)action=anim('hit',1-v.hit/.2)
+      else if(v.dodge)action=anim(v.dodge>.09?'sprint':'dodge',1-v.dodge/.17)
+      else if(g.parryFx.length)action=anim('parry',1-g.parryFx[0].t/.26)
+      else if(v.swing)action=anim('strike',1-v.swing/blades[blade].cooldown)
+      else if(v.shot)action=anim('recoil',1-v.shot/.19)
+      else if(g.gestureEnd>t)action=anim(g.gesture,1-(g.gestureEnd-t)/.72)
+      walker(c,'NICRIS',p.x,p.y,facing,a,v.run,v.shot>0,g.run.loadout,action)
       c.globalAlpha=1
       if(g.pulse>0){
         const pic=asset('fx/relic'),r=(.52-g.pulse)*310
@@ -444,7 +482,7 @@ export class Render{
           rect(c,bx+Math.sin(a+j)*5,row(by),2,1,j%2?'#eb7da5cc':'#d4a6ffbb')
         }
       }
-      if(q>1)for(let k=0;k<4;k++)glow(c,px+w*(k+.5)/4+Math.sin(a*.2+k)*21,top+20+Math.sin(k+a*.15)*60,163,'#b6bef424')
+
     }
     if(g){
       if(q)for(const s of g.sparks)rect(c,s.x,row(s.y),2,2,s.c)
@@ -463,19 +501,18 @@ export class Render{
       }
     }
     c.restore()
-    // Dynamic Aven time-of-day lighting grade (morning sunbeams → day → sunset → starry night).
     if(!m.room&&g){
       const gr=this.curGrade
-      if(gr.tint[3]>0.01){
-        rect(c,0,0,w,h,`rgba(${Math.round(gr.tint[0])},${Math.round(gr.tint[1])},${Math.round(gr.tint[2])},${gr.tint[3].toFixed(3)})`)
-      }
-      if(q&&gr.rayAlpha>0.01){
-        c.save();c.globalAlpha=gr.rayAlpha;c.fillStyle=gr.rayColor
-        for(let i=0;i<3;i++){
-          const rx=((i*190+40+a*5)%w)-90
-          c.beginPath();c.moveTo(rx,0);c.lineTo(rx+74,0);c.lineTo(rx+190,h);c.lineTo(rx+112,h);c.closePath();c.fill()
-        }
-        c.restore()
+      c.save()
+      c.globalCompositeOperation='multiply'
+      rect(c,0,0,w,h,'rgba('+gr.tint.slice(0,3).map(Math.round).join(',')+','+gr.tint[3]+')')
+      c.restore()
+      // Lit pools are local to real lamps and doors. Preserve bright emissive sources.
+      if(q&&gr.lampAlpha>.22)for(const o of objects){
+        if(o.kind!=='lamp'&&o.kind!=='house')continue
+        c.save();c.globalAlpha=gr.lampAlpha;c.translate(o.x-px,row(o.y)-top)
+        c.scale(1,.6);glow(c,0,-3,o.kind==='lamp'?49:28,'#ffbf769c');c.restore()
+        if(o.kind==='lamp')rect(c,o.x-px-1,row(o.y)-top-29,3,4,'#ffe0ab')
       }
     }
     if(g?.p.hit)rect(c,0,0,w,h,'#ff51462c')

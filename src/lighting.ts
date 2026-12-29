@@ -15,7 +15,7 @@ export interface LightGrade {
 // Combat legibility stays high across every time of day.
 export const lightGrades:Record<TimePhase,LightGrade>={
   morning:{
-    tint:[255,214,146,0.13],
+    tint:[255,231,196,0.14],
     lampAlpha:0.18,
     rayAlpha:0.14,
     rayColor:'#ffe4a3',
@@ -23,7 +23,7 @@ export const lightGrades:Record<TimePhase,LightGrade>={
     starAlpha:0
   },
   day:{
-    tint:[166,226,245,0.06],
+    tint:[214,230,248,0.1],
     lampAlpha:0.08,
     rayAlpha:0.07,
     rayColor:'#dff8ff',
@@ -31,7 +31,7 @@ export const lightGrades:Record<TimePhase,LightGrade>={
     starAlpha:0
   },
   evening:{
-    tint:[242,132,102,0.16],
+    tint:[242,159,143,0.34],
     lampAlpha:0.34,
     rayAlpha:0.11,
     rayColor:'#ffa873',
@@ -39,8 +39,8 @@ export const lightGrades:Record<TimePhase,LightGrade>={
     starAlpha:0.25
   },
   night:{
-    tint:[22,18,52,0.22],
-    lampAlpha:0.52,
+    tint:[60,77,131,0.64],
+    lampAlpha:0.91,
     rayAlpha:0,
     rayColor:'#8292ff',
     shadowTint:'#0d0b2466',
