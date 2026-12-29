@@ -37,19 +37,23 @@ async function mode(name){
 }
 async function check(view){
   await page.waitForFunction(view=>{
-    const {cam,foes,room}=window.ogRead
+    const {cam,foes,room,render3d}=window.ogRead
+    if(view==='retro3d')return cam.mode==='retro3d'&&render3d.active
     const w=view==='exploration'?(room?576:768):(foes.length?512:448)
     return cam.mode===view&&cam.width===w&&document.querySelector('#world').width===w
   },view,{timeout:3000})
   assert.equal(await button.locator('span').innerText(),views[view])
   assert.ok((await button.getAttribute('aria-label')).includes(views[otherView(view)]))
-  assert.equal(await page.locator('#world').evaluate(c=>c.getContext('2d').imageSmoothingEnabled),false)
+  if(view!=='retro3d')assert.equal(await page.locator('#world').evaluate(c=>c.getContext('2d').imageSmoothingEnabled),false)
 }
 async function change(view,how='KeyC'){
   const before=await read()
-  if(before.cam.mode!==view){
+  for(let step=0;step<3;step++){
+    const cur=(await read()).cam.mode
+    if(cur===view)break
     if(how==='button')await button.click()
     else await key.press(how)
+    await page.waitForFunction(prev=>window.ogRead.cam.mode!==prev,cur,{timeout:2000})
   }
   await check(view)
   const after=await read()
@@ -80,7 +84,8 @@ try{
     page.waitForFunction(()=>window.ogRead.cam.width>448&&window.ogRead.cam.width<768),
     key.press('KeyC')
   ])
-  await check(second);await shot(second)
+  await change(second)
+  await change('retro3d','button');await shot('retro3d')
   await change(first,'button')
   const after=await read()
   assert.equal(after.p.x,before.p.x);assert.equal(after.p.y,before.p.y)
@@ -152,6 +157,8 @@ try{
 
   await key.press('Escape');await page.locator('[data-do=settings]').click()
   await page.locator('[data-do=key-camera]').click();await key.press('KeyV')
+  // Cycle twice in settings: cinematic -> retro3d -> exploration
+  await page.locator('[data-do=camera]').click()
   await page.locator('[data-do=camera]').click()
   await page.locator('[data-do=motion]').click()
   await key.press('Escape');await key.press('Escape');await check('exploration')
@@ -159,7 +166,7 @@ try{
   await change('cinematic','KeyV')
   for(const [width,height] of [[844,390],[960,900],[1920,1080]]){
     await page.setViewportSize({width,height})
-    for(const view of ['exploration','cinematic']){
+    for(const view of ['exploration','cinematic','retro3d']){
       await change(view,'KeyV')
       const b=await button.boundingBox(),tip=await page.locator('.tip').boundingBox()
       assert.ok(b.x>=tip.x+tip.width&&b.x+b.width<=width+.1&&b.y+b.height<=height+.1)

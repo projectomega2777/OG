@@ -1,6 +1,15 @@
 # OG · Development Progress
 
-29 December 2026 (IST) · **Active branch** `development/codex-aven-district` · [District handoff](HANDOFF.md) · [Expansion and renderer contract](docs/14-World-And-Rendering.md)
+29 December 2026 (IST) · **Active branch** `development/gemini-3d-20261229` · [Handoff](HANDOFF.md) · [Expansion and renderer contract](docs/14-World-And-Rendering.md)
+
+## Retro pixel-textured 3D mode · Gemini (Antigravity)
+
+Started from preserved Codex checkpoint `checkpoint/codex-aven-district-20261229` (`b6e012b`, tag `codex-aven-district-20261229`; original `development/codex-aven-district` untouched at `35eb035`). Mixed-tool ancestry; non-ChatGPT competition eligibility remains unconfirmed. No release, deploy, or push.
+
+- Implemented typed third view `'retro3d'` (`3D Third-Person` / `3D तीसरा व्यक्ति`) on top of the shared `Game` / `World` / `Camera` / `og.district.2` contract using separate WebGL `<canvas id="world3d">` with automatic Canvas 2D fallback and `webglcontextlost`/`restored` recovery.
+- Added `src/math3d.ts`, `src/textures3d.ts`, `src/mesh3d.ts`, `src/render3d.ts`, `tests/retro3d.test.mjs`, and `tests/retro3d.mjs`. Modified `index.html`, `src/style.css`, `src/camera.ts`, `src/player.ts`, `src/save.ts`, `src/i18n.ts`, `src/render.ts`, `src/main.ts`, `tests/aven.test.mjs`, `tests/camera.mjs`, `HANDOFF.md`, and `PROGRESS.md`.
+- Verified in Chrome `159.0.8154.113`: `build` (`2.32 s`, `352.20 kB` / `132.28 kB` gzip), `test` (`46/46`), `retro3d.mjs` (**60 FPS** Aven 3D opening, all checks PASS, `0` errors), `test:camera` (all 4 groups, 3-view cycling), `test:features`, `test:recovery`, `test:media`, `aven.mjs` (`12/12`, bridge FPS `61`), `area.mjs` (`6,358,080` preserved), `test:story` (`43/43` stages, `114/114` lines, `0` deaths, `57` mean FPS, score `36,005`).
+- Pending for DeepSeek / creator: `~5.5×` map expansion (`6.36M → 35M` per `docs/14-World-And-Rendering.md`), 20-enemy roster content pass, richer non-Aven 3D biome prop meshes, modes 4–6, spaceship flight, external media assets, and human/mobile playtesting.
 
 ## Aven district · Codex (GPT-6)
 
@@ -27,6 +36,9 @@ Started at clean `4c94ab8`, preserved locally on `checkpoint/pre-aven-district-2
 | `checkpoint/astra-visual-20261229` (`astra-visual-20261229`) | `4ac58dd` | **Astra / ChatGPT** | Preserved uncommitted visual pass + zip backup |
 | `development/antigravity-visual-20261229` (`antigravity-visual-v2-20261229`) | `2e664b7` | Antigravity (Gemini) continuing Astra `4ac58dd` | Compact heroic characters, clean portraits/enemies, all-planet visual overhaul |
 | `development/antigravity-visual-20261229` (`antigravity-polish-20261229`) | `4c94ab8` | **Antigravity** (Gemini) continuing `2e664b7` | Matte lighting/glow reduction, braid & eye polish, interior table fix, once-only local notes, stabilized `test:media` |
+| `development/codex-aven-district` | `35eb035` | Local Codex (GPT-6) | Preserved untouched district commit |
+| `checkpoint/codex-aven-district-20261229` (`codex-aven-district-20261229`) | `b6e012b` | Local Codex (uncommitted docs/test preserved) | Preserved 3 uncommitted Codex files + zip backup |
+| `development/gemini-3d-20261229` (`gemini-retro3d-v1-20261229`) | current HEAD | **Gemini (Antigravity)** continuing `b6e012b` | Retro pixel-textured 3D rear third-person mode on shared contract |
 
 ## Previous milestone coverage at 4c94ab8
 

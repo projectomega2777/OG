@@ -99,11 +99,13 @@ function apply(){
   sound.syncLevels()
   document.querySelector('#game')!.classList.toggle('large',opts.large)
   const shortcut=key(opts.keys.camera)
+  const nextV=otherView(opts.camera)
+  const badge:Record<typeof nextV,string>={exploration:'↔ 2D',cinematic:'↔ 2.5D',retro3d:'↔ 3D'}
   cameraButton.querySelector('span')!.textContent=locView(opts.lang,opts.camera,views[opts.camera])
-  cameraButton.querySelector('small')!.textContent=opts.camera==='exploration'?'↔ 2.5D':'↔ 2D'
+  cameraButton.querySelector('small')!.textContent=badge[nextV]
   cameraButton.querySelector('kbd')!.textContent=shortcut
-  cameraButton.title=s.switchTo+' '+locView(opts.lang,otherView(opts.camera),views[otherView(opts.camera)])+' ('+shortcut+')'
-  cameraButton.setAttribute('aria-label',s.cameraAria+', '+locView(opts.lang,opts.camera,views[opts.camera])+'. '+s.switchTo+' '+locView(opts.lang,otherView(opts.camera),views[otherView(opts.camera)]))
+  cameraButton.title=s.switchTo+' '+locView(opts.lang,nextV,views[nextV])+' ('+shortcut+')'
+  cameraButton.setAttribute('aria-label',s.cameraAria+', '+locView(opts.lang,opts.camera,views[opts.camera])+'. '+s.switchTo+' '+locView(opts.lang,nextV,views[nextV]))
   cameraButton.setAttribute('aria-keyshortcuts',shortcut)
   if(g){g.cam.mode=opts.camera;g.trailOn=opts.guideTrail;g.fractureFx=opts.fractureFx;g.fracture3d=opts.fracture3d}
   write('settings',opts)
@@ -112,6 +114,9 @@ function apply(){
 function switchCamera(){
   opts.camera=otherView(opts.camera)
   apply()
+  if(opts.camera==='retro3d'&&!render.is3DAvailable&&g){
+    g.info(opts.lang==='hi'?'3D उपलब्ध नहीं · 2D फ़ॉलबैक चालू':'3D unavailable · Canvas fallback active')
+  }
 }
 function toggleLang(){
   opts.lang=opts.lang==='en'?'hi':'en'
@@ -557,6 +562,9 @@ window.onkeydown=e=>{
     else if(a==='map')atlas()
     else if(a==='starmap')openStarMap('play')
     else if(a==='camera')cameraButton.click()
+    else if(code==='BracketLeft'&&g.cam.mode==='retro3d')g.cam.orbit(-0.35)
+    else if(code==='BracketRight'&&g.cam.mode==='retro3d')g.cam.orbit(0.35)
+    else if(code==='KeyR'&&g.cam.mode==='retro3d')g.cam.resetYaw()
     else if(/^Digit[1-5]$/.test(code)){
       const slot=weaponSlots[Number(code.slice(5))-1]
       if(slot)selectWeapon(slot)
@@ -577,19 +585,37 @@ window.onkeydown=e=>{
   }
 }
 window.onkeyup=e=>{const a=action(e.code);if(a)input.held.delete(a)}
+const gameEl=document.querySelector<HTMLElement>('#game')!
+let orbiting=false,orbitX=0
 function aim(e:PointerEvent){
-  const r=render.c.canvas.getBoundingClientRect()
+  const r=gameEl.getBoundingClientRect()
   input.mouse={x:(e.clientX-r.x)/r.width,y:(e.clientY-r.y)/r.height}
 }
-render.c.canvas.onpointerdown=e=>{if(mode==='play'){sound.unlock();aim(e)}}
-window.onpointermove=e=>{if(input.mouse)aim(e)}
-window.onpointerup=window.onpointercancel=()=>{delete input.mouse}
-window.onblur=()=>{clear();if(mode==='play')pause()}
+const onDown=(e:PointerEvent)=>{
+  if(mode!=='play')return
+  sound.unlock()
+  if(e.button===2&&g?.cam.mode==='retro3d'){orbiting=true;orbitX=e.clientX;return}
+  aim(e)
+}
+render.c.canvas.onpointerdown=onDown
+render.world3d.onpointerdown=onDown
+gameEl.oncontextmenu=e=>{if(mode==='play'&&g?.cam.mode==='retro3d')e.preventDefault()}
+window.onpointermove=e=>{
+  if(orbiting&&g?.cam.mode==='retro3d'){
+    g.cam.orbit((e.clientX-orbitX)*0.008)
+    orbitX=e.clientX
+    return
+  }
+  if(input.mouse)aim(e)
+}
+window.onpointerup=window.onpointercancel=()=>{orbiting=false;delete input.mouse}
+window.onblur=()=>{clear();orbiting=false;if(mode==='play')pause()}
 let prev=performance.now(),acc=0,lastHud='',frames=0
 function tick(now:number){
   const dt=Math.min(.1,(now-prev)/1000);prev=now;frames++
   if(mode==='play'||mode==='talk'||mode==='cinematic')run.elapsed+=dt
   if(mode==='cinematic'&&activeCin){
+    render.use3d(false)
     stepNeighborScene(dt)
     render.draw(g.m,cinCam,now/1000,opts.quality,g,opts.motion)
   }
@@ -603,6 +629,15 @@ function tick(now:number){
   if(mode==='play'){
     g.assist=opts.assist;g.trailOn=opts.guideTrail;g.fractureFx=opts.fractureFx;g.fracture3d=opts.fracture3d;acc+=dt
     g.cam.motion=opts.motion&&!reducedMotion.matches
+    // Camera-relative steering when exploring in 3D (keeps WASD identical to 2D/2.5D at default north yaw!)
+    if(g.cam.mode==='retro3d'){
+      const f=Number(input.held.has('up'))-Number(input.held.has('down'))
+      const s=Number(input.held.has('right'))-Number(input.held.has('left'))
+      if(f||s){
+        const cs=Math.cos(g.cam.yaw),sn=Math.sin(g.cam.yaw)
+        input.moveVec={x:f*cs-s*sn,y:f*sn+s*cs}
+      }else delete input.moveVec
+    }else delete input.moveVec
     const found=run.finds.length,waterCount=run.watered.length,parcelPrev=run.parcel,inspCount=run.inspected.length
     const hadBoss=g.foes.some(e=>e.boss),hadFoes=g.foes.length>0
     while(acc>=1/120){g.step(1/120,input);input.press.clear();acc-=1/120}
@@ -641,16 +676,25 @@ function tick(now:number){
   requestAnimationFrame(tick)
 }
 // Read-only probe for browser regression drivers. No input or save shortcuts.
-if(location.search.includes('qa=1'))Object.defineProperty(window,'ogRead',{get:()=>({
-  mode,frames,id:g?.stage.id,p:g?.p&&{...g.p},cam:g&&{...g.cam},target:g&&{...g.target},
-  path:g?.path.map(p=>[...p]),focus:g?.focus,zone:g?.stage.region,room:g?.m.room,bolts:g?.bolts.map(b=>({...b})),
-  foes:g?.foes.map(e=>({...e})),t:g?.t,run:structuredClone(run),line:dialogue[idx]?.id,energy:g?.energy,
-  lang:opts.lang,blade:run.loadout.blade,activeWeapon:run.activeWeapon,unlockedBlades:[...run.unlockedBlades],
-  trailOn:g?.trailOn,seenScenes:[...run.seenScenes],tasks:[...run.tasks],
-  tod:g?timeOfDay(g.stage.region,g.stage.id,run.board):'morning',
-  daily:dailySummary(run),
-  fracture:g&&{phase:g.fracture.phase,beat:g.fracture.beat,chain:g.fracture.chain,fx:g.fractureFx,d3:g.fracture3d},
-  starmap:{zoom:starmap.zoom,selected:starmap.selected,revealed:revealedPlanets(starmap.zoom+.06),unlocked:transitUnlocked(run)},
-  audio:{volume:opts.volume,musicVol:opts.musicVol,voiceVol:opts.voiceVol,muted:opts.muted,cue:sound.currentCue}
-})})
+if(location.search.includes('qa=1')){
+  Object.defineProperty(window,'ogRead',{get:()=>({
+    mode,frames,id:g?.stage.id,p:g?.p&&{...g.p},
+    cam:g&&{...g.cam,view3d:g.cam.view3d?{eye:[...g.cam.view3d.eye],target:[...g.cam.view3d.target],yaw:g.cam.view3d.yaw,pitch:g.cam.view3d.pitch,dist:g.cam.view3d.dist}:undefined},
+    render3d:{available:render.is3DAvailable,active:!render.world3d.hidden,w:render.world3d.width,h:render.world3d.height,frames:render.r3d.frameCount},
+    target:g&&{...g.target},
+    path:g?.path.map(p=>[...p]),focus:g?.focus,zone:g?.stage.region,room:g?.m.room,bolts:g?.bolts.map(b=>({...b})),
+    foes:g?.foes.map(e=>({...e})),t:g?.t,run:structuredClone(run),line:dialogue[idx]?.id,energy:g?.energy,
+    lang:opts.lang,blade:run.loadout.blade,activeWeapon:run.activeWeapon,unlockedBlades:[...run.unlockedBlades],
+    trailOn:g?.trailOn,seenScenes:[...run.seenScenes],tasks:[...run.tasks],
+    tod:g?timeOfDay(g.stage.region,g.stage.id,run.board):'morning',
+    daily:dailySummary(run),
+    fracture:g&&{phase:g.fracture.phase,beat:g.fracture.beat,chain:g.fracture.chain,fx:g.fractureFx,d3:g.fracture3d},
+    starmap:{zoom:starmap.zoom,selected:starmap.selected,revealed:revealedPlanets(starmap.zoom+.06),unlocked:transitUnlocked(run)},
+    audio:{volume:opts.volume,musicVol:opts.musicVol,voiceVol:opts.voiceVol,muted:opts.muted,cue:sound.currentCue}
+  })})
+  // Non-gameplay diagnostic trigger strictly for QA fallback / context-loss recovery tests.
+  Object.defineProperty(window,'ogTest3DFallback',{value:(drop:boolean)=>{
+    if(drop)render.r3d.forceContextLoss();else render.r3d.restoreContext()
+  }})
+}
 apply();home();requestAnimationFrame(tick)

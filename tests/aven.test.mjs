@@ -80,6 +80,15 @@ test('View registry preserves legacy preferences, inverts every transition frame
     const c=new Camera(mode),p={x:955,y:735}
     c.snap(p,world)
     const projection=projections[mode]
+    if(mode==='retro3d'){
+      for(const yaw of [-Math.PI/2,0,0.6,Math.PI]){
+        c.targetYaw=yaw;c.snap(p,world)
+        const s=projection.project(c,p,13)
+        const u=projection.unproject(c,s,13)
+        assert.ok(Math.hypot(u.x-p.x,u.y-p.y)<1e-3,'3d roundtrip yaw='+yaw)
+      }
+      continue
+    }
     const anchor=projection.project(c,p)
     const delta=projection.project(c,{x:p.x+24,y:p.y+24})
     const ratio=(delta.y-anchor.y)*c.height/((delta.x-anchor.x)*c.width)

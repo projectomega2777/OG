@@ -14,7 +14,7 @@ export const defaults={
 export type Settings=typeof defaults
 export function preferences(saved:Partial<Settings>):Settings{
   const opts={...structuredClone(defaults),...saved}
-  if(opts.camera!=='exploration'&&opts.camera!=='cinematic')opts.camera=defaults.camera
+  if(opts.camera!=='exploration'&&opts.camera!=='cinematic'&&opts.camera!=='retro3d')opts.camera=defaults.camera
   if(opts.lang!=='en'&&opts.lang!=='hi')opts.lang='en'
   if(typeof opts.guideTrail!=='boolean')opts.guideTrail=true
   if(typeof opts.cinematics!=='boolean')opts.cinematics=true

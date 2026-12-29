@@ -1,8 +1,48 @@
 # OG · Development Handoff
 
-29 December 2026 (IST) · **Active branch** `development/codex-aven-district` · Codex (GPT-6), local, mixed-tool ancestry. Competition eligibility remains unconfirmed. No push, deployment or submission.
+29 December 2026 (IST) · **Active branch** `development/gemini-3d-20261229` · Gemini (Antigravity), local, mixed-tool ancestry. Competition eligibility of non-ChatGPT modifications remains **unconfirmed**. No push, deployment, purchase, or submission.
 
-## Latest district checkpoint
+## Latest retro 3D checkpoint (`development/gemini-3d-20261229`)
+
+**Baseline and preserved Codex checkpoints**
+- `development/codex-aven-district` remains untouched at `35eb035`.
+- The three uncommitted Codex files (`HANDOFF.md`, `PROGRESS.md`, `tests/camera.mjs`) were backed up and committed cleanly onto `checkpoint/codex-aven-district-20261229` (`b6e012b`, tag `codex-aven-district-20261229`) plus `qa-output/OG-Codex-Aven-Uncommitted-20261229.zip` (and `.patch`).
+- `checkpoint/pre-aven-district-20261229` (`4c94ab8`), `checkpoint/astra-visual-20261229` (`4ac58dd`), `checkpoint/codex-camera-20261229` (`7f85938`), and `development/codex` (`f5dfbae`) all remain untouched.
+
+**Implemented (real retro pixel-textured 3D rear third-person mode on the shared contract)**
+- **Single simulation, world & save contract preserved:** `Game.step` remains the sole 120 Hz simulation; `World` remains the single geometry/collision/NPC/road/water source; `og.district.2` saves and existing `exploration` / `cinematic` keys stay intact while adding typed view `'retro3d'` (`3D Third-Person` / `3D तीसरा व्यक्ति`). Fresh launch still defaults to `'exploration'` (2D Top-down).
+- **Separate WebGL surface + Canvas fallback + context-loss recovery:** Added `<canvas id="world3d">` alongside existing 2D `<canvas id="world">` (`640×360` at High, `576×324` Medium, `480×270` Low, nearest-neighbor `image-rendering: pixelated`, `antialias: false`). `Render` hides/shows `#world3d` seamlessly, falls back to 2D Canvas on unsupported WebGL or `webglcontextlost`, and rebuilds GPU textures/meshes cleanly on `webglcontextrestored`.
+- **Shared 3D camera & ray-to-ground aim:** Added `src/math3d.ts` (zero-dependency 4×4 matrix/inverse/perspective/ray-plane math). `Camera.follow` builds the shared `view3d` matrices with collision-safe pullback inside cutaway room bounds and in front of houses. `projections.retro3d` handles both projection and exact ground-plane (`Y = 13`) ray unprojection for pointer aim and melee direction across all yaw angles and live switching.
+- **Controls & orbit:** `C` (or remapped camera key), `#camera` button, and Settings cycle `2D Top-down → 2.5D Angled → 3D Third-Person → 2D Top-down`. In 3D, default yaw looks North (`-π/2`) so `WASD` matches 2D/2.5D on switch; Right-click drag or `[` / `]` orbits 360° (`R` resets north) with optional `input.moveVec` camera-relative steering (untouched when absent in 2D/2.5D).
+- **Original procedural pixel textures & real 3D geometry:** `src/textures3d.ts` generates deterministic nearest-neighbor pixel textures (cobblestone, meadow grass, limestone ashlar, slate/teal/clay roof shingles, timber, leaded arched windows, wooden doors, fractured cliff rock, scrolling water & waterfall foam, purple/rose diamond heraldic banners, striped scalloped awnings, apple/bread/cloth crates, blossom/wisteria/green/cypress alpha-tested foliage, flower beds, NICRIS cape back crest, interior parquet/ops floor/rug/bookshelves, biome textures). `src/mesh3d.ts` builds real low-poly geometry from `World`: road/plaza/AO ground splat terrain, river gorge & sheer rock banks, four semicircular arched stone viaduct bridges with parapets, lamps & banners, two `World.waters` falls plus distant canyon waterfall & aqueduct, Vale Estate (protruding wing, door, centered banners, dormers, chimneys, steps), Observatory dome, Watchtower, houses with 4-sided windows & awnings, nine market stalls with trimmed posts & crates, fountains, lamps, fences/walls, benches, planters, courier parcel with ribbon/wax seal, and cutaway interiors.
+- **Articulated dynamic pass & matte lighting:** `src/render3d.ts` renders a warm apricot-to-lavender pixel sky with flatter cumulus clouds, horizon mountain ridges, calibrated matte sunlight (no bloom, no clipped awning highlights), atmospheric fog, translucent alpha-blended ground shadows (`alpha 0.32`), translucent warm evening/night lantern ground pools (`alpha 0.16`), canopy-only Bayer 4×4 occlusion fade + near-camera foliage lens-clear fade, articulated NICRIS (charcoal tunic, silver pauldrons, flowing 4-segment violet cape with lilac diamond emblem, spiky swept hair + silver streak, cyan Iris right-wrist prism), NPCs (`liveNpcPos`), enemies/bosses, bolts at `Y = 13`, slash arcs, parry rings, quest/discovery beacons, and subtle BFS route trail diamonds.
+- **Other biomes:** Neris, Thalos, Veyra, and Port render cleanly in 3D with biome-matched palettes, cobble mortar, skies, and props (smoke-tested on Neris, Thalos, Veyra).
+
+**Files**
+- Added: `src/math3d.ts`, `src/textures3d.ts`, `src/mesh3d.ts`, `src/render3d.ts`, `tests/retro3d.test.mjs`, `tests/retro3d.mjs`.
+- Modified: `index.html`, `src/style.css`, `src/camera.ts`, `src/player.ts`, `src/save.ts`, `src/i18n.ts`, `src/render.ts`, `src/main.ts`, `tests/aven.test.mjs`, `tests/camera.mjs`, `HANDOFF.md`, `PROGRESS.md`.
+
+**Verification records (Chrome `159.0.8154.113`, preview `http://127.0.0.1:46141/`, zero errors)**
+- `npm.cmd run build` — **PASS** (`2.32 s`, `dist/assets/index-DbCRZQcT.js` `352.20 kB`, gzip `132.28 kB`; `dist/assets/index-097T8Yw0.css` `15.93 kB`).
+- `npm.cmd test` — **46/46 PASS** (`31.85 s`), including Standard & Challenge full routes, all 6 optional assignments, and new 3D cycle/localization/projection-inverse/camera-safety/moveVec parity tests.
+- `node tests/retro3d.mjs` — **PASS** (zero browser errors): **60 FPS** sample on Aven 3D opening (`640×360`), fresh load `2D/2.5D/3D` switching parity, orbit & camera-relative steering, `og.district.2.settings` reload persistence, WebGL context-loss Canvas 2D fallback & restore recovery, eastern bridge crossing, river vista, EN stall browse & HI market, garden, interior room camera bounds, dusk lighting, 3D combat aim/fire/melee/dodge/live-switch, responsive resize (`844×390`, `960×900`, `1920×1080`), and Neris/Thalos/Veyra biome smoke checks. Gallery saved under `qa-output/retro3d/` (`open-2d/25d/3d`, `rear-estate-3d`, `bridge-2d/25d/3d`, `vista-river-3d`, `stall-3d`, `market-3d-hi`, `garden-3d`, `interior-3d`, `dusk-3d`, `combat-2d/25d/3d`, `fallback-2d`, `neris-3d`, `thalos-3d`, `veyra-3d`).
+- `npm.cmd run test:camera` — **PASS** (all 4 groups, extended for 3-view cycling, zero errors).
+- `npm.cmd run test:features` — **PASS** (zero errors).
+- `npm.cmd run test:recovery` — **PASS** (zero errors).
+- `npm.cmd run test:media` — **PASS** (C01 skip `266 ms`, error `102 ms`, timeout `2845 ms`, resumed at `01.3`).
+- `node tests/aven.mjs` — **PASS** (`12/12`, bridge FPS sample `61`, zero errors).
+- `node tests/area.mjs` — **PASS** (`6,358,080` sq units preserved untouched).
+- `npm.cmd run test:story` — **PASS** (`43/43` stages, `114/114` canonical lines, `warden1..3` + `sentinel1..3`, `174` kills, `10` rescues, `3/3` packets, `4/4` medals, all 4 blades, score `36,005`, **`0` deaths**, **`57` mean FPS**; automated timing `183.17 s` wall / `173.45 s` game clock through mandatory Aven, `587.79 s` wall / `569.04 s` game clock full chapter).
+
+**Honest limitations & remaining work (DeepSeek / future passes)**
+- **Aven vs other biomes:** Aven exterior & interiors are the deepest playable 3D slice. Neris, Thalos, Veyra (and Port shares the same path) render cleanly in 3D, but still use generic boxes for cranes, radar dishes, amphorae, and festival totems; richer biome-specific 3D props remain future polish.
+- **Character & asset craft vs reference Image 3:** NICRIS, NPCs, and constructs use crisp stylized box-rigged low-poly silhouettes (violet heraldic cape, diamond crest, silver streak, pauldrons, cyan Iris wrist prism, hats/aprons/packs). Hand-sculpted organic cloth folds, curved facial portraits, finer foliage shaders, and dedicated world-space video demo recording remain future polish. No external PNG/WebP, MP4/WebM, music, or voice assets are supplied yet.
+- **Remaining DeepSeek tasks (NOT built in this run):** Expand connected outdoor areas from `6,358,080` toward the `35,000,000` (`~5.5×`) budget per `docs/14-World-And-Rendering.md`, build the 20-enemy roster content pass, and preserve single-source-of-truth `World` / `outside()` / `interior()` / `liveNpcPos()` geometry so 2D, 2.5D, and 3D all consume new maps automatically.
+- **Deferred backlog (preserved intact):** Modes 4–6, controllable 3D pixel-art spaceship flight (`docs/09-Future-Features.md`), **The World Without You**, **Borrowed Future**, **Cost of Victory**, **Echo Combat**, **World Remembers**, **Living Battlefield** (`docs/10-Creative-Options.md`), human blind playtest, and low-end/mobile GPU FPS testing.
+
+---
+
+## Previous Codex district checkpoint (`checkpoint/codex-aven-district-20261229`)
 
 **Baseline and authorship** — Clean `4c94ab8` is preserved as `checkpoint/pre-aven-district-20261229`. Local Codex continued that Antigravity branch on a separate branch. The three independent ChatGPT checkpoints below are unchanged. The prior verification report is retained as history.
 

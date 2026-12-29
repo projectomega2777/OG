@@ -8,12 +8,13 @@ body{background:#060610;color:#fbf7ff;margin:0;display:grid;place-items:center;h
 #game{width:min(100vw,177.77778dvh);aspect-ratio:16/9;position:relative;overflow:hidden;container-type:inline-size}
 #game>*{position:absolute;inset:0;font-size:1.4cqw}
 canvas,video{width:100%;height:100%;image-rendering:pixelated}
+canvas[hidden]{display:none}
 #overlay:empty,#hud{pointer-events:none}
-#world{cursor:crosshair}
-#game[data-mode=talk] #world{cursor:pointer}
+#world,#world3d{cursor:crosshair}
+#game[data-mode=talk] #world,#game[data-mode=talk] #world3d{cursor:pointer}
 #game[data-mode=talk],#game[data-mode=complete],#game[data-mode=starmap]{background:#080716}
-#game[data-mode=complete] #world,#game[data-mode=starmap] #world{opacity:.14}
-#game[data-mode=play] #world{animation:arrival .32s steps(6)}
+#game[data-mode=complete] #world,#game[data-mode=starmap] #world,#game[data-mode=complete] #world3d,#game[data-mode=starmap] #world3d{opacity:.14}
+#game[data-mode=play] #world,#game[data-mode=play] #world3d{animation:arrival .32s steps(6)}
 @keyframes arrival{from{filter:brightness(.42)}}
 #cinema{background:black}
 #cinema button{position:absolute;right:3%;bottom:4%}

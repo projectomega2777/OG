@@ -17,6 +17,7 @@ import {gardenPlots,parcelSpot,observatoryConsole,watchtowerConsole,localInspect
 import {timeOfDay,lightGrades,lerpGrade} from './lighting.ts'
 import {renderFracture} from './fracture.ts'
 import {renderFracture3D} from './fracture3d.ts'
+import {Render3D} from './render3d.ts'
 import {crownSize} from './avenArt.ts'
 import {current} from './avenTerrain.ts'
 
@@ -178,15 +179,32 @@ export function chart(c:Pen,g:Game){
 }
 
 export class Render implements WorldRenderer{
-  c=document.querySelector('canvas')!.getContext('2d',{alpha:false})!
-  // The two Canvas backends share terrain, sprites and light transitions.
+  c=document.querySelector<HTMLCanvasElement>('#world')!.getContext('2d',{alpha:false})!
+  world3d=document.querySelector<HTMLCanvasElement>('#world3d')!
+  r3d=new Render3D(this.world3d)
+  private showing3d=false
+  // The three backends share one Game, World, Camera and simulation clock.
+  // If WebGL is unavailable or context is lost, retro3d falls back cleanly to 2D Canvas.
   private readonly backends:Record<View,WorldRenderer>={
-    exploration:{play:(g,q,motion)=>this.draw(g.m,g.cam,g.t,q,g,motion,true)},
-    cinematic:{play:(g,q,motion)=>this.draw(g.m,g.cam,g.t,q,g,motion)}
+    exploration:{play:(g,q,motion)=>{this.use3d(false);this.draw(g.m,g.cam,g.t,q,g,motion,true)}},
+    cinematic:{play:(g,q,motion)=>{this.use3d(false);this.draw(g.m,g.cam,g.t,q,g,motion)}},
+    retro3d:{play:(g,q,motion)=>{
+      if(this.r3d.play(g,q,motion)){this.use3d(true)}
+      else{this.use3d(false);this.draw(g.m,g.cam,g.t,q,g,motion,true)}
+    }}
+  }
+  get is3DAvailable(){return this.r3d.available}
+  get activeCanvas(){return this.showing3d?this.world3d:this.c.canvas}
+  use3d(on:boolean){
+    if(this.showing3d===on)return
+    this.showing3d=on
+    this.world3d.hidden=!on
+    this.c.canvas.hidden=on
   }
   private curGrade=lightGrades.morning
   private lastZone=''
   title(t:number,q:number){
+    this.use3d(false)
     const c=this.c
     this.curGrade=lightGrades.morning
     this.lastZone='title'
@@ -199,6 +217,7 @@ export class Render implements WorldRenderer{
   }
   play(g:Game,q:number,motion:boolean,lang:Lang='en'){
     if(g.fracture.phase!=='off'){
+      this.use3d(false)
       if(g.fracture3d){renderFracture3D(this.c,g,g.cam,lang,motion,asset);return}
       renderFracture(this.c,g,g.cam,lang,motion,asset)
       return

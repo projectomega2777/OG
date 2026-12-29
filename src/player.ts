@@ -2,7 +2,7 @@ import type {Game} from './game.ts'
 import type {Action} from './save.ts'
 import {slide,distance} from './physics.ts'
 import {inResonanceWindow,triggerFractureBreak} from './fracture.ts'
-export type Input={held:Set<Action>,press:Set<Action>,mouse?:{x:number,y:number},mouseClick?:boolean}
+export type Input={held:Set<Action>,press:Set<Action>,mouse?:{x:number,y:number},mouseClick?:boolean,moveVec?:{x:number,y:number}}
 export function player(x:number,y:number,max:number){
   return {
     x,y,vx:0,vy:0,max,hp:max,dir:Math.PI/2,dodge:0,cool:0,inv:0,swing:0,shot:0,
@@ -16,9 +16,11 @@ export function move(g:Game,i:Input,dt:number){
   }
   p.squash*=Math.exp(-dt*14)
   if(p.comboTimer<=0)p.combo=0
-  const u=Number(i.held.has('right'))-Number(i.held.has('left'))
-  const v=Number(i.held.has('down'))-Number(i.held.has('up'))
-  const moving=Boolean(u||v)
+  const rawU=i.moveVec?i.moveVec.x:(Number(i.held.has('right'))-Number(i.held.has('left')))
+  const rawV=i.moveVec?i.moveVec.y:(Number(i.held.has('down'))-Number(i.held.has('up')))
+  const mag=Math.hypot(rawU,rawV)
+  const moving=mag>0.01
+  const u=moving?rawU/mag:0,v=moving?rawV/mag:0
   const a=moving?Math.atan2(v,u):p.dir
   const wasMoving=Math.hypot(p.vx,p.vy)>32
 

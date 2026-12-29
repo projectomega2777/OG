@@ -38,7 +38,7 @@ export const actionHi:Record<Action,string>={
 }
 
 export const viewHi:Record<View,string>={
-  exploration:'2D ऊपर से',cinematic:'2.5D तिरछा'
+  exploration:'2D ऊपर से',cinematic:'2.5D तिरछा',retro3d:'3D तीसरा व्यक्ति'
 }
 
 export const bladeNames:Record<Lang,Record<BladeKey,string>>={
@@ -115,7 +115,7 @@ export const uiStrings={
     rebindPrompt:'Press a letter, digit, Shift or Space. Esc cancels. Matching keys swap.',
     back:'Back',restoreDefaults:'Restore defaults',
     envoyTraining:'Envoy training',
-    guideP1:'Use the view button to switch between 2D Top-down and 2.5D Angled. Press G for the interactive Star Map. Gold marks your objective. Blue doors lead indoors. Violet discoveries raise maximum health. Shoot crates to heal.',
+    guideP1:'Use the view button (or C) to cycle 2D Top-down, 2.5D Angled, and 3D Third-Person. In 3D, drag right-click or press [ / ] to orbit camera (R resets north). Press G for the interactive Star Map. Gold marks your objective. Blue doors lead indoors. Violet discoveries raise maximum health. Shoot crates to heal.',
     guideP2:'Hold fire to track nearby enemies, or aim and shoot with the mouse. Strike (K) chains 3-hit combos, breaks shields and reflects fire. Use 1–4 to swap unlocked blades.',
     credits:'Credits',
     creditsBody:'Original story, world and characters by the creator of OG.<br>Temporary pixel scenery, characters, procedural star map and Web Audio effects are project-authored. Optional music and voice assets load cleanly when supplied.',
@@ -212,7 +212,7 @@ export const uiStrings={
     rebindPrompt:'कोई अक्षर, अंक, Shift या Space दबाएँ। Esc रद्द करता है।',
     back:'वापस',restoreDefaults:'डिफ़ॉल्ट लौटाएँ',
     envoyTraining:'दूत प्रशिक्षण',
-    guideP1:'व्यू बटन से 2D ऊपर से और 2.5D तिरछे दृश्य के बीच बदलें। इंटरैक्टिव स्टार मैप के लिए G दबाएँ। सोना लक्ष्य दिखाता है। नीले दरवाज़े अंदर ले जाते हैं। बैंगनी खोजें अधिकतम स्वास्थ्य बढ़ाती हैं।',
+    guideP1:'व्यू बटन (या C) से 2D ऊपर से, 2.5D तिरछा और 3D तीसरा व्यक्ति दृश्य बदलें। 3D में कैमरा घुमाने के लिए राइट-क्लिक ड्रैग या [ / ] दबाएँ (R से उत्तर दिशा)। इंटरैक्टिव स्टार मैप के लिए G दबाएँ। सोना लक्ष्य दिखाता है। नीले दरवाज़े अंदर ले जाते हैं। बैंगनी खोजें अधिकतम स्वास्थ्य बढ़ाती हैं।',
     guideP2:'गोली चलाने के लिए फ़ायर दबाए रखें या माउस से निशाना लगाएँ। K से 3-वार कॉम्बो, ढाल तोड़ना और शॉट पैरी करें। अनलॉक ब्लेड बदलने के लिए 1–4 दबाएँ।',
     credits:'श्रेय',
     creditsBody:'मूल कहानी, दुनिया और पात्र OG के रचनाकार द्वारा बनाए गए हैं।<br>अस्थायी पिक्सेल दृश्य, पात्र, प्रोसीजरल स्टार मैप और Web Audio प्रभाव प्रोजेक्ट-निर्मित हैं। संगीत व वॉइस फ़ाइलें जोड़ने पर स्वतः चलेंगी।',
