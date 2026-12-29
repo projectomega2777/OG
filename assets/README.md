@@ -36,9 +36,15 @@ Every stem below takes a .png or .webp extension, in that order. Use lowercase n
 
 The first suggested deliveries are assets/sprites/characters/nicris.png, assets/portraits/lina.png and assets/cutscenes/C01_aven_garden.mp4. Restart dev or rebuild after adding or renaming files. Keep masters outside the runtime globs, public/ and dist/. Vite resolves URLs. Only the current clip is attached. Final art still needs pose, footprint, occlusion and animation checks in the browser. The general house and wall slots currently cover several sizes. Add size-specific variants before approving final architecture.
 
+## Audio slots (added on `development/antigravity`)
+No creator music or voice files are present yet. Missing audio falls back cleanly with zero errors and never blocks gameplay.
+- `assets/audio/music/{aven_peace,transit_mystery,combat_tension,boss_encounter,cliffhanger_end}.{ogg,mp3,wav}` — Seamless original loops (crossfade + ducking under dialogue/voice).
+- `assets/audio/voice/{en,hi}/<lineId>.{ogg,mp3,wav}` — Bilingual voice lines `01.1` through `12.12`. Full casting sheet & script: `docs/11-Audio-And-Voice-Production.md`.
+- See `docs/12-Asset-Generation-Checklist.md` for the full missing art/video/audio checklist.
+
 ## Provenance
 Record every later delivery here with logical ID, author, generator and version if applicable, prompt or source reference, original location, approved export filename, usage permission, required on-screen attribution, approval date and reviewer. Preserve any mandatory credits in the game as well. There are no creator media deliveries to list yet.
 
 - Story and script are supplied local OG documents. No private chat access was assumed.
-- Temporary visuals, layout, and nonmusical synthesized effects were implemented by Codex for this project. This build is separate from a verified contest entry.
-- Silkscreen and Space Grotesk are bundled locally via Fontsource. SIL Open Font License 1.1 texts and author notices ship under public/licenses/ and dist/licenses/.
+- Base overhead build & dual-camera checkpoint (`f5dfbae`, `7f85938`) were created by local Codex (GPT-6 based). Cliff-top Aven upgrades, 4-planet procedural star map, fictional melee weapon slots, bilingual EN/HI localization, and layered audio/voice hooks on `development/antigravity` were created by **Antigravity** (Gemini Helium). This branch is separate from any verified ChatGPT contest entry.
+- Silkscreen and Space Grotesk are bundled locally via Fontsource. SIL Open Font License 1.1 texts and author notices ship under public/licenses/ and dist/licenses/. Devanagari renders via local system fonts (`Nirmala UI` / `Noto Sans Devanagari`).

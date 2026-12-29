@@ -3,11 +3,12 @@ import type {Action} from './save.ts'
 import {slide} from './physics.ts'
 export type Input={held:Set<Action>,press:Set<Action>,mouse?:{x:number,y:number}}
 export function player(x:number,y:number,max:number){
-  return {x,y,max,hp:max,dir:Math.PI/2,dodge:0,cool:0,inv:0,swing:0,shot:0,run:0,hit:0,roll:0}
+  return {x,y,max,hp:max,dir:Math.PI/2,dodge:0,cool:0,inv:0,swing:0,shot:0,run:0,hit:0,roll:0,combo:0,comboTimer:0}
 }
 export function move(g:Game,i:Input,dt:number){
   const p=g.p
-  for(const key of ['dodge','cool','inv','swing','shot','hit'] as const)p[key]=Math.max(0,p[key]-dt)
+  for(const key of ['dodge','cool','inv','swing','shot','hit','comboTimer'] as const)p[key]=Math.max(0,p[key]-dt)
+  if(p.comboTimer<=0)p.combo=0
   const u=Number(i.held.has('right'))-Number(i.held.has('left'))
   const v=Number(i.held.has('down'))-Number(i.held.has('up'))
   const moving=u||v

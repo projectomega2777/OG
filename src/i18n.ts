@@ -1,0 +1,388 @@
+import type {Lang,Action} from './save.ts'
+import type {BladeKey} from './equipment.ts'
+import type {PlanetId,PlanetStatus} from './starmap.ts'
+import type {Region} from './data.ts'
+import type {View} from './camera.ts'
+
+export const speakerHi:Record<string,string>={
+  NICRIS:'निक्रिस',Lina:'लीना',Jan:'जान',Rook:'रूक',Ivara:'इवारा',
+  Iris:'आइरिस',Sol:'प्रोफ़ेसर सोल',Sera:'सेरा',Sentinel:'सेंटिनल',
+  'Dock operator':'डॉक ऑपरेटर',Survivor:'उत्तरजीवी',Radio:'रेडियो',Resident:'नागरिक'
+}
+
+export const regionHi:Record<Region,string>={
+  aven:'एवेन',neris:'नेरिस',thalos:'थालोस',veyra:'वेरा',port:'एवेन · बाहरी बंदरगाह'
+}
+
+export const roomHi:Record<string,string>={
+  'Vale Estate':'वेल एस्टेट',Observatory:'वेधशाला',Command:'कमांड हॉल',
+  'Iris Row':'आइरिस रो','Lantern House':'लैंटर्न हाउस','South Lodge':'साउथ लॉज',
+  'Dock office':'डॉक कार्यालय','Festival Hall':'फ़ेस्टिवल हॉल','North shelter':'उत्तरी आश्रय',Station:'स्टेशन'
+}
+
+export const medalHi:Record<string,string>={
+  'First Flight':'पहली उड़ान','Safe Passage':'सुरक्षित मार्ग','Signal Recovered':'सिग्नल बरामद','Aven Defended':'एवेन की रक्षा'
+}
+
+export const recordHi:Record<string,string>={
+  'Neris   /   Witness statement':'नेरिस   /   गवाह का बयान',
+  'Thalos   /   Manufacturer’s mark':'थालोस   /   निर्माता की मुहर',
+  'Thalos   /   Signal  −9 seconds':'थालोस   /   सिग्नल  −9 सेकंड'
+}
+
+export const actionHi:Record<Action,string>={
+  left:'पश्चिम',right:'पूर्व',up:'उत्तर',down:'दक्षिण',dash:'डॉज',fire:'फ़ायर',
+  strike:'ब्लेड / पैरी',act:'बात / उपयोग',burst:'नल रेलिक',map:'नक़्शा',camera:'कैमरा बदलें',starmap:'स्टार मैप'
+}
+
+export const viewHi:Record<View,string>={
+  exploration:'एक्सप्लोरेशन व्यू',cinematic:'सिनेमैटिक व्यू'
+}
+
+export const bladeNames:Record<Lang,Record<BladeKey,string>>={
+  en:{pulse:'Pulse Blade',sabre:'Vane Sabre',tonfa:'Rift Tonfas',pike:'Lumen Pike'},
+  hi:{pulse:'पल्स ब्लेड',sabre:'वेन सेबर',tonfa:'रिफ़्ट टॉन्फ़ास',pike:'ल्यूमेन पाइक'}
+}
+
+export const bladeDesc:Record<Lang,Record<BladeKey,string>>={
+  en:{
+    pulse:'Balanced arc & parry',
+    sabre:'Fast wide sweeping arc',
+    tonfa:'Wide parry, breaks shields',
+    pike:'Long precision thrust'
+  },
+  hi:{
+    pulse:'संतुलित वार और पैरी',
+    sabre:'तेज़ चौड़ा स्विपिंग वार',
+    tonfa:'मज़बूत पैरी, ढाल तोड़ता है',
+    pike:'लंबा सटीक प्रहार'
+  }
+}
+
+export const planetNames:Record<Lang,Record<PlanetId,string>>={
+  en:{aven:'Aven',neris:'Neris',thalos:'Thalos',veyra:'Veyra'},
+  hi:{aven:'एवेन',neris:'नेरिस',thalos:'थालोस',veyra:'वेरा'}
+}
+
+export const planetDesc:Record<Lang,Record<PlanetId,string>>={
+  en:{
+    aven:'Home world · Noble estate, observatory & Command capital',
+    neris:'Industrial port world · Cargo docks & sea towers',
+    thalos:'Research outpost · Arctic arrays & transit receivers',
+    veyra:'Outer colony · Boundary 01 festival world'
+  },
+  hi:{
+    aven:'मातृ ग्रह · वेल एस्टेट, वेधशाला और कमांड राजधानी',
+    neris:'औद्योगिक बंदरगाह · कार्गो डॉक और समुद्री मीनारें',
+    thalos:'अनुसंधान चौकी · बर्फीले एरे और ट्रांज़िट रिसीवर',
+    veyra:'बाहरी बस्ती · सीमा 01 उत्सव ग्रह'
+  }
+}
+
+export const planetStatusLabel:Record<Lang,Record<PlanetStatus,string>>={
+  en:{current:'Current world',available:'Ready · Select',visited:'Cleared',locked:'Locked',no_record:'NO RECORD'},
+  hi:{current:'वर्तमान ग्रह',available:'तैयार · चुनें',visited:'पूर्ण',locked:'लॉक',no_record:'कोई रिकॉर्ड नहीं'}
+}
+
+export const uiStrings={
+  en:{
+    docTitle:'OG · Boundary 01',
+    subtitle:'Boundary 01',
+    startMission:'Start mission',resume:'Resume',replayChapter:'Replay chapter',
+    fieldGuide:'Field guide',settings:'Settings',newGame:'New game',
+    selectHint:'Select',navHint:'Navigate',savesOff:'Local saves unavailable',
+    chapterFoot:'Chapter 01   /   Aven',
+    langLabel:'Language',langName:'English',
+    sfx:'SFX & Ambience',music:'Music',voice:'Voice',mute:'Mute',
+    typewriter:'Typewriter',motion:'Motion & shake',largeText:'Large text',
+    effects:'Effects',effectsLevels:['Low','Medium','High'],
+    assist:'Rescue assist',camera:'Camera',
+    on:'On',off:'Off',
+    rebindHint:'Select a key to rebind it. Rescue assist halves hit damage and extends timers outside Challenge.',
+    rebindPrompt:'Press a letter, digit, Shift or Space. Esc cancels. Matching keys swap.',
+    back:'Back',restoreDefaults:'Restore defaults',
+    envoyTraining:'Envoy training',
+    guideP1:'Switch between wide Exploration View and close Cinematic View. Scroll or press G for the interactive Star Map. Gold marks your objective. Blue doors lead indoors. Violet discoveries raise maximum health. Shoot crates to heal.',
+    guideP2:'Hold fire to track nearby enemies, or aim and shoot with the mouse. Strike (K) chains 3-hit combos, breaks shields and reflects fire. Use 1–4 to swap unlocked blades.',
+    credits:'Credits',
+    creditsBody:'Original story, world and characters by the creator of OG.<br>Temporary pixel scenery, characters, procedural star map and Web Audio effects are project-authored. Optional music and voice assets load cleanly when supplied.',
+    creditsFonts:'Silkscreen and Space Grotesk • SIL Open Font License 1.1. Devanagari uses system fallback (Nirmala UI / Noto Sans Devanagari).',
+    pause:'Mission paused',pauseHard:'Challenge   /   Paused',
+    resumeBtn:'Resume',log:'Mission log',settingsBtn:'Settings & controls',armory:'Armory / Weapons',
+    retry:'Restart checkpoint',leaveField:'Leave assignment',returnTitle:'Return to title',
+    starMap:'Star map',openStarMap:'Open star map',
+    starMapLocked:'Transit locked · Complete Commander Ivara’s briefing in Aven.',
+    starMapLockedThalos:'Locked · Secure evidence packet 1 on Neris first.',
+    starMapLockedVeyra:'Locked · Recover Sol’s recording on Thalos first.',
+    starMapNoRecord:'BOUNDARY 01: NO RECORD',
+    starMapHint:'Scroll or use +/- to zoom out and reveal all four planets. Select an unlocked planet to travel.',
+    starMapZoomIn:'Zoom in',starMapZoomOut:'Zoom out',starMapTravel:'Jump to destination',
+    starMapSkip:'Skip jump',starMapClose:'Close',
+    starMapWarp:'TRANSIT JUMP',
+    starMapPlanets:'known worlds',
+    avenComplete:'Aven complete',
+    avenCompleteDesc:'Briefing received. Open the Star Map or depart for Neris, or stay for optional field assignments. Each first clear earns 500 points.',
+    departNeris:'Depart for Neris',titleScreen:'Title screen',
+    newGameAsk:'New game?',newGameDesc:'Starting over replaces this chapter’s checkpoint. Settings and best scores stay.',
+    cancel:'Cancel',startOver:'Start over',
+    replay:'Replay chapter',standard:'Standard',challengeBtn:'Challenge   /   Faster enemies, tighter escapes',
+    chooseModule:'Choose a module',moduleTag:'Iris   /   Training complete',
+    moduleDesc:'Equip one for the rest of this chapter.',
+    shell:'Reinforced suit   /   +30 health',flux:'Flux drive   /   Faster dash recharge',
+    evidence:'Evidence',achievements:'Achievements',abilities:'Abilities',
+    notRecovered:'— Not recovered',
+    districtMap:'Iris / District map',objective:'Objective',
+    mapLegend:'<b>◆ Gold</b> &nbsp; Objective<br>Blue &nbsp; Entrances<br>Violet &nbsp; Discoveries<br>Red &nbsp; Hostiles<br>White &nbsp; NICRIS',
+    mapNote:'Follow the dashed line. Discoveries increase maximum health.',
+    returnBtn:'Return',
+    signalLost:'Signal lost',retryCheckpoint:'Retry checkpoint',
+    skipScene:'Skip scene',next:'Next ›',skipClip:'Skip clip  ›',
+    checkpointRestored:'Checkpoint restored',
+    evacComplete:'◆   Evacuation complete',chapterComplete:'Chapter complete',
+    toBeContinued:'To be continued',
+    score:'Score',best:'Best',rescues:'Rescues',retries:'Retries',
+    discoveries:'Discoveries',checkpoint:'Checkpoint',of:'of',fieldAssign:'Field assignment',
+    bladeUnlocked:'New weapon unlocked',
+    bladeEquipped:'Equipped',
+    locked:'Locked',equip:'Equip',
+    designLab:'Design Lab (Pending Choice)',
+    designLabNote:'Optional creative concepts awaiting final creator selection. None alter default demo canon or spoil the story.',
+    boundaryNoRecord:'BOUNDARY 01: NO RECORD',
+    veyraNotFound:'VEYRA   /   ENTRY NOT FOUND',
+    veyraTag:'VEYRA   /   BOUNDARY 01',
+    distress:'DISTRESS TRANSMISSION   /   NICRIS VALE',
+    timestampPre:'NICRIS VALE   /   TIMESTAMP PRECEDES BIRTH',
+    protect:'Protection',defeat:'Defeat the',clearHostiles:'Clear hostiles',
+    reflectFire:'Reflect turret fire',reachRing:'Reach the extraction ring',
+    scanArchive:'Scan the archive',returnOutside:'Return outside',returnCommand:'Return to Command',
+    enter:'Enter',goOutside:'Go outside',backOutside:'Back outside',
+    discover:'Discover',talkTo:'Talk to',scan:'Scan',leadGroup:'Lead group',interact:'Interact',
+    localDir:'Local directions',maxHpBonus:'+3 max health',
+    relic:'Relic',warden:'Warden',sentinel:'Sentinel',phase:'Phase',
+    savingOff:'Saving unavailable',
+    armoryTitle:'Field armory',armoryTag:'NICRIS   /   Loadout',
+    armoryTip:'Unlock new fictional blades through story progress. Swap anytime with keys 1–4.',
+    mapTip:'Map',pauseTip:'Pause',journalTip:'Journal',
+    cameraAria:'Camera',switchTo:'Switch to',
+    boardTip:'Board',
+    moduleEquipped:'Module equipped',evidenceSaved:'Evidence archived',relicLinked:'Null Relic linked',
+    envoyDown:'Envoy down',escortLost:'Escort overwhelmed',gateLost:'Gate lost',missedExtract:'Missed extraction',
+    dodge:'Dodge',pulseBlade:'Pulse blade',reinforcedSuit:'Reinforced suit',fluxDrive:'Flux drive',nullRelic:'Null Relic',
+    muteToggle:'Toggle sound',fullscreen:'Fullscreen',
+    pauseMenu:'Pause',logMenu:'Mission log',skipKey:'Skip scene',advanceKey:'Advance'
+  },
+  hi:{
+    docTitle:'OG · सीमा 01',
+    subtitle:'सीमा 01',
+    startMission:'मिशन शुरू करें',resume:'आगे बढ़ें',replayChapter:'अध्याय फिर खेलें',
+    fieldGuide:'फ़ील्ड गाइड',settings:'सेटिंग्स',newGame:'नया गेम',
+    selectHint:'चुनें',navHint:'नेविगेट',savesOff:'लोकल सेव उपलब्ध नहीं',
+    chapterFoot:'अध्याय 01   /   एवेन',
+    langLabel:'भाषा',langName:'हिन्दी',
+    sfx:'ध्वनि और परिवेश',music:'संगीत',voice:'आवाज़',mute:'म्यूट',
+    typewriter:'टाइपराइटर',motion:'गति और कंपन',largeText:'बड़ा टेक्स्ट',
+    effects:'प्रभाव',effectsLevels:['कम','मध्यम','उच्च'],
+    assist:'बचाव सहायता',camera:'कैमरा',
+    on:'चालू',off:'बंद',
+    rebindHint:'बदलने के लिए कोई कुंजी चुनें। बचाव सहायता क्षति आधी करती है और समय बढ़ाती है।',
+    rebindPrompt:'कोई अक्षर, अंक, Shift या Space दबाएँ। Esc रद्द करता है।',
+    back:'वापस',restoreDefaults:'डिफ़ॉल्ट लौटाएँ',
+    envoyTraining:'दूत प्रशिक्षण',
+    guideP1:'एक्सप्लोरेशन और सिनेमैटिक व्यू के बीच बदलें। इंटरैक्टिव स्टार मैप के लिए G दबाएँ या स्क्रॉल करें। सोना लक्ष्य दिखाता है। नीले दरवाज़े अंदर ले जाते हैं। बैंगनी खोजें अधिकतम स्वास्थ्य बढ़ाती हैं।',
+    guideP2:'गोली चलाने के लिए फ़ायर दबाए रखें या माउस से निशाना लगाएँ। K से 3-वार कॉम्बो, ढाल तोड़ना और शॉट पैरी करें। अनलॉक ब्लेड बदलने के लिए 1–4 दबाएँ।',
+    credits:'श्रेय',
+    creditsBody:'मूल कहानी, दुनिया और पात्र OG के रचनाकार द्वारा बनाए गए हैं।<br>अस्थायी पिक्सेल दृश्य, पात्र, प्रोसीजरल स्टार मैप और Web Audio प्रभाव प्रोजेक्ट-निर्मित हैं। संगीत व वॉइस फ़ाइलें जोड़ने पर स्वतः चलेंगी।',
+    creditsFonts:'Silkscreen और Space Grotesk • SIL Open Font License 1.1। देवनागरी के लिए सिस्टम फ़ॉन्ट (Nirmala UI / Noto Sans Devanagari)।',
+    pause:'मिशन रुका है',pauseHard:'चुनौती   /   रुका है',
+    resumeBtn:'जारी रखें',log:'मिशन लॉग',settingsBtn:'सेटिंग्स और नियंत्रण',armory:'शस्त्रागार / हथियार',
+    retry:'चेकपॉइंट फिर शुरू करें',leaveField:'असाइनमेंट छोड़ें',returnTitle:'शीर्षक पर लौटें',
+    starMap:'स्टार मैप',openStarMap:'स्टार मैप खोलें',
+    starMapLocked:'ट्रांज़िट लॉक है · पहले एवेन में कमांडर इवारा की ब्रीफ़िंग पूरी करें।',
+    starMapLockedThalos:'लॉक है · पहले नेरिस पर सबूत पैकेट 1 सुरक्षित करें।',
+    starMapLockedVeyra:'लॉक है · पहले थालोस पर प्रोफ़ेसर सोल की रिकॉर्डिंग प्राप्त करें।',
+    starMapNoRecord:'सीमा 01: कोई रिकॉर्ड नहीं',
+    starMapHint:'चारों ग्रह देखने के लिए स्क्रॉल करें या +/- दबाएँ। अनलॉक ग्रह पर जाने के लिए उसे चुनें।',
+    starMapZoomIn:'ज़ूम इन',starMapZoomOut:'ज़ूम आउट',starMapTravel:'गंतव्य पर जाएँ',
+    starMapSkip:'जंप छोड़ें',starMapClose:'बंद करें',
+    starMapWarp:'ट्रांज़िट जंप',
+    starMapPlanets:'ज्ञात ग्रह',
+    avenComplete:'एवेन पूर्ण',
+    avenCompleteDesc:'ब्रीफ़िंग मिल गई। स्टार मैप खोलें या नेरिस जाएँ, या वैकल्पिक फ़ील्ड असाइनमेंट पूरे करें। हर पहली जीत पर 500 अंक।',
+    departNeris:'नेरिस के लिए प्रस्थान',titleScreen:'मुख्य स्क्रीन',
+    newGameAsk:'नया गेम?',newGameDesc:'दोबारा शुरू करने पर वर्तमान चेकपॉइंट बदल जाएगा। सेटिंग्स और सर्वश्रेष्ठ स्कोर सुरक्षित रहेंगे।',
+    cancel:'रद्द करें',startOver:'फिर से शुरू करें',
+    replay:'अध्याय फिर खेलें',standard:'सामान्य',challengeBtn:'चुनौती   /   तेज़ शत्रु, कम समय',
+    chooseModule:'मॉड्यूल चुनें',moduleTag:'आइरिस   /   प्रशिक्षण पूर्ण',
+    moduleDesc:'इस अध्याय के बाक़ी हिस्से के लिए एक चुनें।',
+    shell:'सुदृढ़ सूट   /   +30 स्वास्थ्य',flux:'फ़्लक्स ड्राइव   /   तेज़ डैश रिकवरी',
+    evidence:'सबूत',achievements:'उपलब्धियाँ',abilities:'क्षमताएँ',
+    notRecovered:'— प्राप्त नहीं',
+    districtMap:'आइरिस / ज़िला नक़्शा',objective:'लक्ष्य',
+    mapLegend:'<b>◆ सोना</b> &nbsp; लक्ष्य<br>नीला &nbsp; प्रवेश द्वार<br>बैंगनी &nbsp; खोजें<br>लाल &nbsp; शत्रु<br>सफ़ेद &nbsp; निक्रिस',
+    mapNote:'टूटी हुई रेखा का पालन करें। खोजें अधिकतम स्वास्थ्य बढ़ाती हैं।',
+    returnBtn:'लौटें',
+    signalLost:'सिग्नल खो गया',retryCheckpoint:'चेकपॉइंट फिर आज़माएँ',
+    skipScene:'दृश्य छोड़ें',next:'आगे ›',skipClip:'क्लिप छोड़ें  ›',
+    checkpointRestored:'चेकपॉइंट पुनः प्राप्त',
+    evacComplete:'◆   निकासी पूर्ण',chapterComplete:'अध्याय पूर्ण',
+    toBeContinued:'जारी रहेगा',
+    score:'स्कोर',best:'सर्वश्रेष्ठ',rescues:'बचाव',retries:'पुनः प्रयास',
+    discoveries:'खोजें',checkpoint:'चेकपॉइंट',of:'में से',fieldAssign:'फ़ील्ड असाइनमेंट',
+    bladeUnlocked:'नया हथियार अनलॉक',
+    bladeEquipped:'सुसज्जित',
+    locked:'लॉक',equip:'चुनें',
+    designLab:'डिज़ाइन लैब (चयन लंबित)',
+    designLabNote:'रचनाकार के अंतिम चयन की प्रतीक्षा में वैकल्पिक विचार। इनमें से कोई भी डिफ़ॉल्ट कहानी नहीं बदलता।',
+    boundaryNoRecord:'सीमा 01: कोई रिकॉर्ड नहीं',
+    veyraNotFound:'वेरा   /   कोई प्रविष्टि नहीं',
+    veyraTag:'वेरा   /   सीमा 01',
+    distress:'डिस्ट्रेस प्रसारण   /   निक्रिस वेल',
+    timestampPre:'निक्रिस वेल   /   टाइमस्टैम्प जन्म से पहले का है',
+    protect:'सुरक्षा',defeat:'हराएँ:',clearHostiles:'शत्रुओं को साफ़ करें',
+    reflectFire:'टरेट फ़ायर परावर्तित करें',reachRing:'निकासी घेरे तक पहुँचें',
+    scanArchive:'संग्रह स्कैन करें',returnOutside:'बाहर लौटें',returnCommand:'कमांड हॉल लौटें',
+    enter:'प्रवेश करें',goOutside:'बाहर जाएँ',backOutside:'बाहर लौट आए',
+    discover:'खोजें',talkTo:'बात करें:',scan:'स्कैन करें',leadGroup:'दल का नेतृत्व करें',interact:'उपयोग करें',
+    localDir:'दिशा निर्देश',maxHpBonus:'+3 अधिकतम स्वास्थ्य',
+    relic:'रेलिक',warden:'वार्डन',sentinel:'सेंटिनल',phase:'चरण',
+    savingOff:'सेव उपलब्ध नहीं',
+    armoryTitle:'फ़ील्ड शस्त्रागार',armoryTag:'निक्रिस   /   उपकरण',
+    armoryTip:'कहानी आगे बढ़ने पर नए ब्लेड अनलॉक होते हैं। 1–4 कुंजियों से तुरंत बदलें।',
+    mapTip:'नक़्शा',pauseTip:'रोकें',journalTip:'लॉग',
+    cameraAria:'कैमरा',switchTo:'बदलें:',
+    boardTip:'बोर्ड',
+    moduleEquipped:'मॉड्यूल सुसज्जित',evidenceSaved:'सबूत सुरक्षित',relicLinked:'नल रेलिक जुड़ा',
+    envoyDown:'दूत पराजित',escortLost:'दल घिर गया',gateLost:'गेट खो गया',missedExtract:'निकासी छूट गई',
+    dodge:'डॉज',pulseBlade:'पल्स ब्लेड',reinforcedSuit:'सुदृढ़ सूट',fluxDrive:'फ़्लक्स ड्राइव',nullRelic:'नल रेलिक',
+    muteToggle:'आवाज़ बदलें',fullscreen:'फ़ुलस्क्रीन',
+    pauseMenu:'रोकें',logMenu:'मिशन लॉग',skipKey:'दृश्य छोड़ें',advanceKey:'आगे बढ़ें'
+  }
+}
+
+export const stageHi:Record<string,{title:string;goal:string;verb?:string;tip?:string}>={
+  promise:{title:'एक और दिन',goal:'बगीचे में लीना से मिलें',tip:'[up] [left] [down] [right] चलें   [act] बात/प्रवेश   [dash] डॉज   [map] नक़्शा'},
+  rook:{title:'दो रिपोर्टें',goal:'चौक पर रूक से मिलें',tip:'सुनहरे चिह्न का पालन करें। नीले दरवाज़े और बैंगनी खोजें वैकल्पिक हैं।'},
+  range:{title:'फ़ील्ड प्रशिक्षण',goal:'प्रैक्टिस रेंज साफ़ करें',tip:'लक्ष्य पर निशाना लगाने के लिए [fire] दबाए रखें या माउस से फ़ायर करें। [dash] बचें'},
+  trial:{title:'निकट रक्षा',goal:'प्रशिक्षण ड्रोन रोकें',tip:'[strike] पल्स ब्लेड · शॉट लौटाएँ और ढाल तोड़ें। नारंगी निशान हमले दर्शाते हैं।'},
+  dispatch:{title:'फ़ील्ड किट',goal:'आइरिस रो के अंदर किट लें',verb:'किट लें',tip:'चौक से पश्चिम जाएँ। नीले दरवाज़े से अंदर जाकर नागरिक से बात करें।'},
+  circuit:{title:'बचाव अभ्यास',goal:'तीनों डिस्ट्रेस सिग्नल तक पहुँचें',tip:'[act] से हर सिग्नल टैग करें। नक़्शे पर अपना रास्ता चुनें।'},
+  hold:{title:'पुल निगरानी',goal:'क्रॉसिंग की रक्षा करें',tip:'नीले घेरे की रक्षा करें। ब्लेड से हमलावरों को पीछे धकेलें।'},
+  scout:{title:'नदी किनारे सर्वेक्षण',goal:'दोनों वन चौकियाँ स्कैन करें',tip:'किसी भी क्रम में [act] से स्कैन करें। नक़्शे पर रास्ते देखें।'},
+  ridge:{title:'ऊँची ज़मीन',goal:'चट्टानी पहरेदारों को हटाएँ',tip:'परावर्तन का अभ्यास करें। नारंगी शॉट से ठीक पहले [strike] दबाएँ।'},
+  trail:{title:'नदी दौड़',goal:'अभ्यास बीकन ट्रैक करें',tip:'सुनहरे घेरे ट्रैकिंग स्टेशन हैं। लाल प्रभाव क्षेत्रों से दूर रहें।'},
+  escort:{title:'फ़ील्ड अभ्यास',goal:'प्रशिक्षण इकाई को सुरक्षित ले जाएँ',tip:'इकाई के पास [act] दबाएँ। ड्रोन से बचाते हुए घेरे तक ले जाएँ।'},
+  arena:{title:'परीक्षण मैदान',goal:'प्रशिक्षण वार्डन को हराएँ',tip:'नारंगी लेन से डॉज करें। हमलों के बीच वार्डन पर वार करें।'},
+  brief:{title:'चार दुनियाएँ',goal:'कमांड हॉल में रिपोर्ट करें',tip:'पश्चिम लौटें। चमकते दरवाज़े से [act] द्वारा कमांड हॉल में जाएँ।'},
+  walk:{title:'खुली गश्त',goal:'छह स्थल और चार घर संग्रह खोजें',verb:'गश्त समाप्त करें',tip:'किसी भी क्रम में खोजें। हर खोज +3 अधिकतम स्वास्थ्य देती है।'},
+  express:{title:'एक्सप्रेस मार्ग',goal:'कूरियर स्टॉप टैग करें',tip:'समय से पहले सभी आठ स्टॉप टैग करने के लिए तेज़ रास्ता चुनें।'},
+  mirror:{title:'काउंटरफ़ायर',goal:'टरेट फ़ायर परावर्तित करें',tip:'टरेट सीधे वार झेलते हैं। ठीक पहले [strike] से शॉट लौटाएँ।'},
+  lifeline:{title:'जीवन रेखा',goal:'इकाई को दक्षिणी किनारे ले जाएँ',tip:'नदी पार करते हुए इकाई को हमलों से बचाएँ।'},
+  recon:{title:'वन सफ़ाई',goal:'वन चौकियाँ सुरक्षित करें',tip:'किसी भी क्रम में चौकियाँ साफ़ करें और हरी मरम्मत लें।'},
+  overdrive:{title:'ओवरड्राइव',goal:'वार्डन को मात दें',tip:'किनारे के ड्रोन गिराएँ और शॉट्स के बीच लगातार हिलते रहें।'},
+  quay:{title:'बंदरगाह लॉकडाउन',goal:'कार्गो डिपो सुरक्षित करें',tip:'कार्गो का कवर लें। [strike] से ढाल खोलें।'},
+  lift:{title:'कार्गो लिफ़्ट',goal:'कार्गो बीकन बहाल करें'},
+  witness:{title:'डॉक पर',goal:'फँसे हुए गवाह को खोजें'},
+  extraction:{title:'सुरक्षित मार्ग',goal:'गवाह को बाहर ले जाएँ',tip:'उत्तरजीवी के पास रहें। नारंगी क्षेत्रों से बचते हुए घेरे तक पहुँचें।'},
+  relay:{title:'कॉल से पहले',goal:'प्रोफ़ेसर सोल तक पहुँचें'},
+  wreck:{title:'निशान',goal:'मलबे को स्कैन करें',tip:'किसी भी क्रम में तीनों स्थल [act] से स्कैन करें।'},
+  technician:{title:'स्टेशन दल',goal:'तकनीशियन को सुरक्षित ले जाएँ'},
+  array:{title:'नौ सेकंड',goal:'रिसीवर एरे की रक्षा करें',tip:'नीले घेरे से ड्रोन को दूर रखें।'},
+  recording:{title:'असली सिग्नल',goal:'प्रोफ़ेसर सोल की रिकॉर्डिंग लें'},
+  festival:{title:'सीमा 01',goal:'गेट पर सेरा से मिलें'},
+  invasion:{title:'कोई सुरक्षित मार्ग नहीं',goal:'ट्रांज़िट स्टेशन तक पहुँचें'},
+  north:{title:'आख़िरी समूह',goal:'फँसे हुए समूह को खोजें'},
+  intercept:{title:'आख़िरी परिवहन',goal:'समूह को शटल तक पहुँचाएँ',tip:'गिरते मलबे से बचें और प्रस्थान से पहले नहर पार करें।'},
+  vault:{title:'कोई पंजीकृत उत्पत्ति नहीं',goal:'रिसर्च वॉल्ट तक पहुँचें'},
+  awakening:{title:'नल रेलिक',goal:'नल रेलिक सक्रिय करें',tip:'प्रिज़्म के पास जाकर रास्ता खोलने के लिए [burst] दबाएँ।'},
+  departure:{title:'आपातकालीन जंप',goal:'रूक के शटल तक पहुँचें',tip:'हमलों से डॉज करें और रूक के पास [act] दबाएँ।'},
+  debrief:{title:'क्वारंटीन',goal:'सबूतों की रिपोर्ट दें'},
+  bond:{title:'सिंक्रोनाइज़्ड',goal:'स्कैन के बाद रूक से मिलें'},
+  return:{title:'अब भी प्रतीक्षा में',goal:'लीना के पास लौटें'},
+  alarm:{title:'बंदरगाह आपातकाल',goal:'प्रस्थान के लिए रूक से मिलें'},
+  apron:{title:'बाहरी बंदरगाह',goal:'डॉक दल को सुरक्षित ले जाएँ'},
+  gate:{title:'गेट थामे रखो',goal:'शटल 1 / 3 की रक्षा करें',tip:'नीले घेरे की रक्षा करें। आपात ख़तरों पर [burst] प्रयोग करें।'},
+  engines:{title:'शटल ऊर्जा',goal:'लॉन्च ऊर्जा बहाल करें'},
+  launch:{title:'आसमान साफ़ करो',goal:'शटल 2 / 3 की रक्षा करें',tip:'हमले परावर्तित करें। इलाज के लिए सप्लाई क्रेट तोड़ें।'},
+  crossing:{title:'अंतिम बोर्डिंग',goal:'आख़िरी समूह को बाहर निकालें'},
+  last:{title:'अंतिम पड़ाव',goal:'शटल 3 / 3 की रक्षा करें'},
+  sentinel:{title:'सेंटिनल',goal:'शटल की रक्षा करें',tip:'चार्ज से डॉज करें, फ़ैन लौटाएँ और सुनहरी ढाल गिरते ही वार करें।'},
+  chart:{title:'चार सीमाएँ',goal:'वेधशाला का नक़्शा देखें',verb:'नक़्शा देखें'},
+  logs:{title:'सीमा 01',goal:'ट्रांज़िट लॉग जाँचें',verb:'लॉग पढ़ें'},
+  signal:{title:'डिस्ट्रेस प्रसारण',goal:'रिकॉर्डिंग सुनें',verb:'रिकॉर्डिंग चलाएँ'}
+}
+
+export const landmarkHi:Record<string,string>={
+  'West orchard':'पश्चिमी बाग़','Star terrace':'स्टार टेरेस','Old jetty':'पुरानी जेटी',
+  'Glasswood':'ग्लासवुड','South overlook':'दक्षिणी झरोखा','River shrine':'नदी मंदिर',
+  'Vale Estate archive':'वेल एस्टेट संग्रह','Iris Row archive':'आइरिस रो संग्रह',
+  'Lantern House archive':'लैंटर्न हाउस संग्रह','South Lodge archive':'साउथ लॉज संग्रह',
+  'Dry dock':'ड्राई डॉक','Crane tower':'क्रेन टावर','Cryo array':'क्रायो एरे',
+  'Deep receiver':'डीप रिसीवर','Outer terrace':'बाहरी छत','Festival bell':'उत्सव घंटी',
+  'Landing apron':'लैंडिंग एप्रन','Service dock':'सर्विस डॉक'
+}
+
+export const creativeOptions=[
+  {id:'borrowed',favored:false,en:'Borrowed Future',hi:'उधार भविष्य',
+   descEn:'Brief preview of an enemy attack with subtle world consequences.',
+   descHi:'शत्रु के हमले की संक्षिप्त झलक, सूक्ष्म विश्व परिणामों के साथ।'},
+  {id:'echo',favored:true,en:'Echo Combat (Favored draft)',hi:'इको कॉम्बैट (पसंदीदा ड्राफ़्ट)',
+   descEn:'A brief translucent echo reproduces your recent actions.',
+   descHi:'एक क्षणिक पारदर्शी प्रतिध्वनि आपकी हालिया हरकतों को दोहराती है।'},
+  {id:'cost',favored:false,en:'Cost of Victory',hi:'जीत की क़ीमत',
+   descEn:'Boss-tier power gained at an emotional/memory trade-off.',
+   descHi:'स्मृति या भावनात्मक क़ीमत के बदले बॉस स्तर की शक्ति।'},
+  {id:'remembers',favored:true,en:'World Remembers (Favored draft)',hi:'विश्व याद रखता है (पसंदीदा ड्राफ़्ट)',
+   descEn:'Decisions subtly shift NPC lines and town details over time.',
+   descHi:'आपके फ़ैसलों से समय के साथ NPC संवाद और शहर के विवरण बदलते हैं।'},
+  {id:'living',favored:false,en:'Living Battlefield',hi:'जीवंत युद्धक्षेत्र',
+   descEn:'Persistent battle marks and changed props remain after fights.',
+   descHi:'लड़ाई के बाद मैदान में स्थायी चिह्न और बदले हुए दृश्य बने रहते हैं।'}
+]
+
+export const t=(lang:Lang)=>uiStrings[lang]
+export const locSpeaker=(lang:Lang,name:string)=>lang==='hi'?(speakerHi[name]||name):name
+export const locRegion=(lang:Lang,r:Region)=>lang==='hi'?(regionHi[r]||r):(r==='port'?'Aven · Outer port':r[0].toUpperCase()+r.slice(1))
+export const locRoom=(lang:Lang,r:string)=>lang==='hi'?(roomHi[r]||r):r
+export const locMedal=(lang:Lang,m:string)=>lang==='hi'?(medalHi[m]||m):m
+export const locRecord=(lang:Lang,v:string)=>lang==='hi'?(recordHi[v]||v):v
+export const locLandmark=(lang:Lang,l:string)=>lang==='hi'?(landmarkHi[l]||l):l
+export const locAction=(lang:Lang,a:Action,enFallback:string)=>lang==='hi'?(actionHi[a]||enFallback):enFallback
+export const locView=(lang:Lang,v:View,enFallback:string)=>lang==='hi'?(viewHi[v]||enFallback):enFallback
+export function locStage(lang:Lang,id:string,fallback:{title:string;goal:string;verb?:string;tip?:string}){
+  if(lang!=='hi')return fallback
+  const h=stageHi[id]
+  return h?{title:h.title,goal:h.goal,verb:h.verb??fallback.verb,tip:h.tip??fallback.tip}:fallback
+}
+export function locReason(lang:Lang,reason:string){
+  if(lang!=='hi')return reason
+  if(reason==='Envoy down')return uiStrings.hi.envoyDown
+  if(reason==='Escort overwhelmed')return uiStrings.hi.escortLost
+  if(reason==='Gate lost')return uiStrings.hi.gateLost
+  if(reason==='Missed extraction')return uiStrings.hi.missedExtract
+  return reason
+}
+export function locNotice(lang:Lang,notice:string){
+  if(lang!=='hi'||!notice)return notice
+  if(notice==='Checkpoint restored')return uiStrings.hi.checkpointRestored
+  if(notice==='Evidence archived')return uiStrings.hi.evidenceSaved
+  if(notice==='Module equipped')return uiStrings.hi.moduleEquipped
+  if(notice==='Null Relic linked')return uiStrings.hi.relicLinked
+  if(notice==='Back outside')return uiStrings.hi.backOutside
+  if(notice.startsWith('◆ '))return '◆ '+locMedal('hi',notice.slice(2))
+  if(notice.endsWith(' · +3 max health'))return locLandmark('hi',notice.slice(0,-16))+' · '+uiStrings.hi.maxHpBonus
+  if(notice.startsWith('Local directions · '))return uiStrings.hi.localDir
+  return locRoom('hi',notice)
+}
+export function locFocus(lang:Lang,action:string,label:string){
+  if(lang!=='hi')return label
+  const s=uiStrings.hi
+  if(action==='exit')return s.goOutside
+  if(action==='door')return s.enter+' '+locRoom('hi',label.slice(6))
+  if(action==='find')return s.discover+' '+locLandmark('hi',label.slice(9))
+  if(action==='npc')return s.talkTo+' '+locSpeaker('hi',label.slice(8))
+  if(label==='Scan')return s.scan
+  if(label==='Lead group')return s.leadGroup
+  if(label==='Interact')return s.interact
+  if(label.startsWith('Talk to '))return s.talkTo+' '+locSpeaker('hi',label.slice(8))
+  return label
+}

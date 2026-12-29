@@ -1,7 +1,11 @@
-import {actions,labels,clock,type Action,type Settings,type Run,persistent} from './save.ts'
+import {actions,labels,clock,type Action,type Settings,type Run,persistent,type Lang} from './save.ts'
 import {chapter,medals,records,names} from './data.ts'
+import {blades,bladeKeys} from './equipment.ts'
 import type {Game} from './game.ts'
 import {views} from './camera.ts'
+import {planetIds,planetStatus,targetStageForPlanet,transitUnlocked,type PlanetId} from './starmap.ts'
+import {t,locAction,locFocus,locMedal,locNotice,locRecord,locRegion,locRoom,locStage,locView,bladeNames,bladeDesc,planetNames,planetDesc,planetStatusLabel,creativeOptions} from './i18n.ts'
+
 const paths:Record<string,string>={
  play:'M3 1h3v2h3v2h3v2h3v2h-3v2H9v2H6v2H3Z',
  tune:'M1 3h3V1h3v2h8v2H7v2H4V5H1ZM1 10h8V8h3v2h3v2h-3v2H9v-2H1Z',
@@ -11,12 +15,14 @@ const paths:Record<string,string>={
  mute:'M1 6h3V4h2V2h2v12H6v-2H4v-2H1ZM10 5h2v2h-2ZM14 5h2v2h-2ZM12 7h2v2h-2ZM10 9h2v2h-2ZM14 9h2v2h-2Z'
 }
 export const icon=(name:string)=>`<svg aria-hidden="true" class="icon" viewBox="0 0 16 16"><path fill-rule="evenodd" d="${paths[name]}"/></svg>`
-export const btn=(id:string,label:string,primary=false)=>`<button data-do="${id}" class="${primary?'primary':''}">${label}</button>`
+export const btn=(id:string,label:string,primary=false,disabled=false)=>`<button data-do="${id}" class="${primary?'primary':''}"${disabled?' disabled':''}>${label}</button>`
 export const key=(name:string)=>name.replace('Key','').replace('Digit','').replace(/^Shift.*/,'Shift').replace('Arrow','')
 export const cap=(x:string)=>'<kbd>'+key(x)+'</kbd>'
 export const hint=(s:string,o:Settings)=>s.replace(/\[(\w+)\]/g,(_,k:Action)=>cap(o.keys[k]))
+
 export function title(save:Run|null,o:Settings){
-  const start=save?save.done?'Replay chapter':'Resume':'Start mission'
+  const s=t(o.lang)
+  const start=save?save.done?s.replayChapter:s.resume:s.startMission
   return `<section class="title fade">
   <div class="brand">
   <svg viewBox="0 0 158 68" role="img" aria-label="OG" shape-rendering="crispEdges">
@@ -26,60 +32,131 @@ export function title(save:Run|null,o:Settings){
     <path d="M90 0H140V4H146V10H150V20H130V16H126V12H103V16H99V48H103V52H128V40H114V28H150V54H146V60H140V64H90V60H84V54H80V10H84V4H90Z"/>
    </g><path fill="#7dfaf2" d="M41 21H43V29H46V32H53V34H46V37H43V45H41V37H38V34H31V32H38V29H41Z"/>
   </svg>
-  <div class="subtitle">Boundary 01</div></div>
+  <div class="subtitle">${s.subtitle}</div></div>
   <nav class="menu">${btn('start',icon('play')+start+'<span>›</span>',true)}
-  ${btn('guide',icon('book')+'Field guide')}${btn('settings',icon('tune')+'Settings')}
-  ${save?'<button class="text" data-do="new" style="height:2.6cqw;font-size:1.08cqw">New game</button>':''}</nav>
-  <div class="tools"><button data-do="mute" aria-label="Toggle sound">${icon(o.muted?'mute':'sound')}</button><button data-do="full" aria-label="Fullscreen">${icon('full')}</button></div>
-  <div class="foot"><small><b>◆</b> Chapter 01 &nbsp; / &nbsp; Aven</small><span>${persistent?cap('Enter')+' &nbsp; Select &nbsp; &nbsp; '+cap('↑')+' '+cap('↓')+' &nbsp; Navigate':'Local saves unavailable'}</span></div>
+  ${btn('guide',icon('book')+s.fieldGuide)}${btn('settings',icon('tune')+s.settings)}
+  ${save?'<button class="text" data-do="new" style="height:2.5cqw;font-size:1.08cqw">'+s.newGame+'</button>':''}</nav>
+  <div class="tools"><button class="lang-btn" data-do="lang" aria-label="${s.langLabel}">${o.lang==='en'?'हिन्दी':'EN'}</button><button data-do="mute" aria-label="${s.muteToggle}">${icon(o.muted?'mute':'sound')}</button><button data-do="full" aria-label="${s.fullscreen}">${icon('full')}</button></div>
+  <div class="foot"><small><b>◆</b> ${s.chapterFoot}</small><span>${persistent?cap('Enter')+' &nbsp; '+s.selectHint+' &nbsp; &nbsp; '+cap('↑')+' '+cap('↓')+' &nbsp; '+s.navHint:s.savesOff}</span></div>
   </section>`
 }
+
 export function panel(tag:string,name:string,inner:string,wide=false){
   return `<div class="shade"><section class="panel ${wide?'wide':''} fade"><h3>${tag}</h3><h2>${name}</h2>${inner}</section></div>`
 }
+
 export function settings(o:Settings,bind?:Action){
-  const toggle=(id:keyof Settings,label:string)=>btn(id,label+'<b>'+(o[id]?'On':'Off')+'</b>')
-  return panel('OG   /   Preferences','Settings',`<div class="grid">
+  const s=t(o.lang)
+  const toggle=(id:keyof Settings,label:string)=>btn(id,label+'<b>'+(o[id]?s.on:s.off)+'</b>')
+  return panel('OG   /   '+s.settings,s.settings,`<div class="grid">
   <div class="stack">
-  <label class="row">SFX ${o.volume}% <input type="range" min="0" max="100" value="${o.volume}"></label>
-  ${toggle('muted','Mute')}${toggle('type','Typewriter')}${toggle('motion','Motion & shake')}${toggle('large','Large text')}
-  ${btn('quality','Effects <b>'+['Low','Medium','High'][o.quality]+'</b>')}${toggle('assist','Rescue assist')}
-  ${btn('camera','Camera <b>'+views[o.camera]+'</b>')}
-  </div><div class="stack">${actions.map(a=>btn('key-'+a,labels[a]+cap(bind===a?'…':o.keys[a]))).join('')}</div></div>
-  <p>${bind?'Press a letter, digit, Shift or Space. Esc cancels. Matching keys swap.':'Select a key to rebind it. Rescue assist halves hit damage and extends timers outside Challenge.'}</p>
-  <div class="row">${btn('back','Back',true)}${btn('defaults','Restore defaults')}</div>`,true)
+  ${btn('lang',s.langLabel+' <b>'+(o.lang==='en'?'English / हिन्दी':'हिन्दी / English')+'</b>')}
+  <label class="row"><small>${s.sfx} ${o.volume}%</small><input data-vol="volume" type="range" min="0" max="100" value="${o.volume}"></label>
+  <label class="row"><small>${s.music} ${o.musicVol}%</small><input data-vol="musicVol" type="range" min="0" max="100" value="${o.musicVol}"></label>
+  <label class="row"><small>${s.voice} ${o.voiceVol}%</small><input data-vol="voiceVol" type="range" min="0" max="100" value="${o.voiceVol}"></label>
+  ${toggle('muted',s.mute)}${toggle('type',s.typewriter)}${toggle('motion',s.motion)}${toggle('large',s.largeText)}
+  ${btn('quality',s.effects+' <b>'+s.effectsLevels[o.quality]+'</b>')}${toggle('assist',s.assist)}
+  ${btn('camera',s.camera+' <b>'+locView(o.lang,o.camera,views[o.camera])+'</b>')}
+  </div><div class="stack">${actions.map(a=>btn('key-'+a,locAction(o.lang,a,labels[a])+cap(bind===a?'…':o.keys[a]))).join('')}</div></div>
+  <p>${bind?s.rebindPrompt:s.rebindHint}</p>
+  <div class="row">${btn('back',s.back,true)}${btn('defaults',s.restoreDefaults)}</div>`,true)
 }
+
 export function guide(o:Settings){
-  return panel('OG   /   Field guide','Envoy training',`<div class="grid">${actions.map(a=>'<div class="row">'+labels[a]+cap(o.keys[a])+'</div>').join('')}</div>
-  <p>Switch between wide Exploration View and close Cinematic View. Gold marks your objective. Blue doors lead indoors. Violet discoveries raise maximum health. Shoot crates to heal.</p>
-  <p>Hold fire to track nearby enemies, or aim and shoot with the mouse. Slash to open shields and reflect fire. Dodge out of orange attack lanes.</p>
-  <p>${cap('Esc')} Pause &nbsp; ${cap('Tab')} Mission log &nbsp; ${cap('Q')} Skip scene &nbsp; ${cap('Enter')} Advance</p>
-  <div class="row">${btn('back','Back',true)}${btn('credits','Credits')}</div>`,true)
+  const s=t(o.lang)
+  return panel('OG   /   '+s.fieldGuide,s.envoyTraining,`<div class="grid">${actions.map(a=>'<div class="row">'+locAction(o.lang,a,labels[a])+cap(o.keys[a])+'</div>').join('')}</div>
+  <p>${s.guideP1}</p>
+  <p>${s.guideP2}</p>
+  <p>${cap('Esc')} ${s.pauseMenu} &nbsp; ${cap('Tab')} ${s.logMenu} &nbsp; ${cap('Q')} ${s.skipKey} &nbsp; ${cap('Enter')} ${s.advanceKey}</p>
+  <div class="row">${btn('back',s.back,true)}${btn('designlab',s.designLab)}${btn('credits',s.credits)}</div>`,true)
 }
-export function journal(r:Run,g:Game){
-  return panel('Iris   /   Mission log',g.stage.title,`<p>${g.stage.goal} · ${chapter.includes(g.stage)?'Checkpoint '+(chapter.indexOf(g.stage)+1)+' of '+chapter.length:'Field assignment'}</p>
-    <div class="grid"><div><h3>Evidence</h3>${records.map((v,i)=>i<r.packets?'<li>'+v+'</li>':'<li class="dim">— Not recovered</li>').join('')}</div>
-    <div><h3>Achievements</h3>${medals.map(m=>r.medals.includes(m)?'<li class="gold">◆ '+m+'</li>':'<li class="dim">◇ '+m+'</li>').join('')}</div></div>
-    <h3>Abilities</h3><p>Dodge · Pulse blade ${r.upgrade==='shell'?'· Reinforced suit':r.upgrade?'· Flux drive':''} ${r.relic?'· Null Relic':''}</p>
-    <p>Discoveries ${r.finds.length} · Score ${r.score+g.points} &nbsp; / &nbsp; Rescues ${r.saved+g.rescued} &nbsp; / &nbsp; ${clock(r.elapsed)}</p>${btn('back','Back',true)}`,true)
+
+export function designLab(o:Settings){
+  const s=t(o.lang)
+  return panel('OG   /   '+s.designLab,s.designLab,`<p>${s.designLabNote}</p><div class="stack">`+
+    creativeOptions.map(item=>`<div class="lab-item ${item.favored?'favored':''}"><b>${o.lang==='hi'?item.hi:item.en}</b><p>${o.lang==='hi'?item.descHi:item.descEn}</p></div>`).join('')+
+    `</div><div class="row">${btn('back',s.back,true)}</div>`,true)
 }
+
+export function armory(r:Run,o:Settings){
+  const s=t(o.lang)
+  return panel(s.armoryTag,s.armoryTitle,`<p>${s.armoryTip}</p><div class="armory-grid">`+
+    bladeKeys.map((k,i)=>{
+      const spec=blades[k]
+      const unlocked=r.unlockedBlades.includes(k)
+      const eq=r.loadout.blade===k
+      return `<div class="blade-card ${eq?'equipped':unlocked?'':'locked'}">
+        <div class="row"><h3>${i+1}. ${bladeNames[o.lang][k]}</h3><small>${eq?s.bladeEquipped:unlocked?'':s.locked}</small></div>
+        <p>${bladeDesc[o.lang][k]}</p>
+        <p><small>DMG ${spec.damage} · RNG ${spec.reach} · PRY ${Math.round(spec.reflect*1000)}ms</small></p>
+        ${btn('equip-'+k,eq?s.bladeEquipped:unlocked?s.equip:s.locked,eq,!unlocked||eq)}
+      </div>`
+    }).join('')+
+    `</div><div class="row">${btn('back',s.back,true)}</div>`,true)
+}
+
+export function journal(r:Run,g:Game,lang:Lang){
+  const s=t(lang),st=locStage(lang,g.stage.id,g.stage)
+  return panel((lang==='hi'?'आइरिस':'Iris')+'   /   '+s.log,st.title,`<p>${st.goal} · ${chapter.includes(g.stage)?s.checkpoint+' '+(chapter.indexOf(g.stage)+1)+' '+s.of+' '+chapter.length:s.fieldAssign}</p>
+    <div class="grid"><div><h3>${s.evidence}</h3>${records.map((v,i)=>i<r.packets?'<li>'+(lang==='hi'?locRecord(lang,v):v)+'</li>':'<li class="dim">'+s.notRecovered+'</li>').join('')}</div>
+    <div><h3>${s.achievements}</h3>${medals.map(m=>r.medals.includes(m)?'<li class="gold">◆ '+locMedal(lang,m)+'</li>':'<li class="dim">◇ '+locMedal(lang,m)+'</li>').join('')}</div></div>
+    <h3>${s.abilities}</h3><p>${s.dodge} · ${bladeNames[lang][r.loadout.blade]} ${r.upgrade==='shell'?'· '+s.reinforcedSuit:r.upgrade?'· '+s.fluxDrive:''} ${r.relic?'· '+s.nullRelic:''}</p>
+    <p>${s.discoveries} ${r.finds.length} · ${s.score} ${r.score+g.points} &nbsp; / &nbsp; ${s.rescues} ${r.saved+g.rescued} &nbsp; / &nbsp; ${clock(r.elapsed)}</p>
+    <div class="row">${btn('back',s.back,true)}${btn('starmap',s.openStarMap)}${btn('designlab',s.designLab)}</div>`,true)
+}
+
+export function starMapUI(run:Run,o:Settings,selected:PlanetId,warping:boolean){
+  const s=t(o.lang)
+  const st=planetStatus(selected,run)
+  const canTravel=targetStageForPlanet(selected,run)!==null
+  const hint=!transitUnlocked(run)&&selected!=='aven'?s.starMapLocked
+    :st==='no_record'?s.starMapNoRecord
+    :st==='locked'&&selected==='thalos'?s.starMapLockedThalos
+    :st==='locked'&&selected==='veyra'?s.starMapLockedVeyra
+    :planetDesc[o.lang][selected]
+  return `<section class="starmap-shell fade">
+    <div class="starmap-top">
+      <div><h3>OG · 4 ${s.starMapPlanets}</h3><h2>${s.starMap}</h2></div>
+      <div class="planet-pills">${planetIds.map(id=>`<button data-do="sm-planet-${id}" class="${selected===id?'active':''}">${planetNames[o.lang][id]}</button>`).join('')}</div>
+      ${btn('back',s.starMapClose)}
+    </div>
+    <div class="starmap-stage">
+      <canvas id="starmap-canvas" width="640" height="360"></canvas>
+      ${warping?`<div class="starmap-warp-skip">${btn('sm-skip',s.starMapSkip+' ›',true)}</div>`
+        :`<div class="starmap-zoom">${btn('sm-out','− '+s.starMapZoomOut)}${btn('sm-in','+ '+s.starMapZoomIn)}</div>`}
+    </div>
+    <div class="starmap-bottom">
+      <div class="starmap-info">
+        <h3>${planetNames[o.lang][selected]} · ${planetStatusLabel[o.lang][st]}</h3>
+        <p>${warping?s.starMapWarp+'…':hint}</p>
+      </div>
+      ${warping?'':canTravel?btn('sm-travel',s.starMapTravel+' ›',true):`<small>${s.starMapHint}</small>`}
+    </div>
+  </section>`
+}
+
 const bar=(amount:number,second=false)=>'<div class="track '+(second?'amber':'')+'"><i style="width:'+Math.round(100*Math.max(0,Math.min(1,amount)))+'%"></i></div>'
 export function hud(g:Game,o:Settings,notice:string){
-  const {stage:s,p,run:r}=g,boss=g.foes.find(e=>e.boss),focus=g.focus
-  const stats=[s.seconds?clock(Math.ceil(g.timeLeft)):'',g.escort||s.guard?'Protection '+Math.ceil(g.gate)+'%':''].filter(Boolean).join(' · ')
-  let goal=s.goal
-  if(!g.here)goal=g.m.room?'Return outside':('Enter '+s.room)
-  if(s.survey)goal=g.m.room?(g.m.finds.some(f=>!r.finds.includes(f.label))?'Scan the archive':'Return outside'):
-    g.remaining.length?'Discoveries · '+(g.survey.length-g.remaining.length)+' / '+g.survey.length:'Return to Command'
-  else if(g.foes.length)goal=s.counter?'Reflect turret fire · '+g.foes.length:boss?'Defeat the '+(boss.role==='warden'?'warden':'Sentinel'):'Clear hostiles · '+g.foes.length
-  else if(g.escort)goal='Reach the extraction ring'
+  const s=g.stage,p=g.p,r=g.run,ui=t(o.lang)
+  const st=locStage(o.lang,s.id,s)
+  const boss=g.foes.find(e=>e.boss),focus=g.focus
+  const stats=[s.seconds?clock(Math.ceil(g.timeLeft)):'',g.escort||s.guard?ui.protect+' '+Math.ceil(g.gate)+'%':''].filter(Boolean).join(' · ')
+  let goal=st.goal
+  if(!g.here)goal=g.m.room?ui.returnOutside:(ui.enter+' '+locRoom(o.lang,s.room!))
+  if(s.survey)goal=g.m.room?(g.m.finds.some(f=>!r.finds.includes(f.label))?ui.scanArchive:ui.returnOutside):
+    g.remaining.length?ui.discoveries+' · '+(g.survey.length-g.remaining.length)+' / '+g.survey.length:ui.returnCommand
+  else if(g.foes.length)goal=s.counter?ui.reflectFire+' · '+g.foes.length:boss?ui.defeat+' '+(boss.role==='warden'?ui.warden:ui.sentinel):ui.clearHostiles+' · '+g.foes.length
+  else if(g.escort)goal=ui.reachRing
   else if(g.pending.length)goal+=' · '+g.pending.length
-  const msg=g.until>g.t?g.message:g.t<3?notice:''
-  return `<div class="health"><div class="row"><small>NICRIS</small><small>${p.hp} / ${p.max}</small></div>
-  ${bar(p.hp/p.max)}${bar(1-p.cool/(r.upgrade==='flux'?.47:.88),true)}${r.relic?'<small class="gold">Relic ['+key(o.keys.burst)+'] '+Math.floor(g.energy)+'%</small>':''}</div>
-  <div class="goal"><small>${g.m.room||names[s.region]} / ${s.title}</small>${goal}</div>
-  ${boss?'<div class="meter">'+(boss.role==='warden'?'Warden':'Sentinel')+' / Phase '+boss.phase+bar(boss.hp/boss.max,true)+'</div>':stats?'<div class="meter">'+stats+'</div>':''}
-  ${focus?'<div class="action">'+cap(o.keys.act)+' '+focus.label+'</div>':''}
-  ${msg?'<div class="notice">'+msg+'</div>':!persistent?'<div class="notice">Saving unavailable</div>':''}
-  <div class="tip">${s.tip&&g.t<11?hint(s.tip,o):cap(o.keys.map)+' Map &nbsp; '+cap('Esc')+' Pause &nbsp; '+cap('Tab')+' Journal &nbsp; • &nbsp; '+String(r.score+g.points).padStart(6,'0')}</div>`
+  const msg=g.until>g.t?locNotice(o.lang,g.message):g.t<3?locNotice(o.lang,notice):''
+  const loc=g.m.room?locRoom(o.lang,g.m.room):o.lang==='hi'?locRegion(o.lang,s.region):names[s.region]
+  const tip=st.tip&&g.t<11?hint(st.tip,o):cap(o.keys.map)+' '+ui.mapTip+' &nbsp; '+cap(o.keys.starmap)+' '+ui.starMap+' &nbsp; '+cap('Esc')+' '+ui.pauseTip+' &nbsp; '+cap('Tab')+' '+ui.journalTip+' &nbsp; • &nbsp; '+String(r.score+g.points).padStart(6,'0')
+  return `<div class="health"><div class="row"><small>${o.lang==='hi'?'निक्रिस':'NICRIS'}</small><small>${p.hp} / ${p.max}</small></div>
+  ${bar(p.hp/p.max)}${bar(1-p.cool/(r.upgrade==='flux'?.47:.88),true)}
+  <small>${bladeNames[o.lang][r.loadout.blade]}${r.relic?' · '+ui.relic+' ['+key(o.keys.burst)+'] '+Math.floor(g.energy)+'%':''}</small></div>
+  <div class="goal"><small>${loc} / ${st.title}</small>${goal}</div>
+  ${boss?'<div class="meter">'+(boss.role==='warden'?ui.warden:ui.sentinel)+' / '+ui.phase+' '+boss.phase+bar(boss.hp/boss.max,true)+'</div>':stats?'<div class="meter">'+stats+'</div>':''}
+  ${focus?'<div class="action">'+cap(o.keys.act)+' '+locFocus(o.lang,focus.action,focus.label)+'</div>':''}
+  ${msg?'<div class="notice">'+msg+'</div>':!persistent?'<div class="notice">'+ui.savingOff+'</div>':''}
+  <div class="tip">${tip}</div>`
 }

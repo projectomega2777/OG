@@ -1,6 +1,7 @@
 import './style.css'
 import {pos} from './world.ts'
 import {chapter,allStages,commissions,type Beat} from './data.ts'
+import {blades,bladeKeys} from './equipment.ts'
 import {Game} from './game.ts'
 import {Cinema} from './cinema.ts'
 import {chart,Render} from './render.ts'
@@ -8,24 +9,47 @@ import {Audio} from './audio.ts'
 import {portrait} from './actors.ts'
 import {lines,type Line} from './dialogue.ts'
 import {read,write,defaults,checkpoint,fresh,actions,clock,preferences,type Action,type Run} from './save.ts'
-import {btn,guide,panel,title,settings,hud,journal,cap,key} from './ui.ts'
+import {btn,guide,panel,title,settings,hud,journal,cap,key,armory,designLab,starMapUI} from './ui.ts'
 import {Camera,views,otherView} from './camera.ts'
+import {StarMapView,currentPlanet,targetStageForPlanet,transitUnlocked,revealedPlanets,planetIds,type PlanetId} from './starmap.ts'
+import {t,locSpeaker,locMedal,locStage,locReason,locView,locRoom,bladeNames,planetNames,planetStatusLabel} from './i18n.ts'
 import type {Input} from './player.ts'
+import type {MusicCue} from './assets.ts'
+
 const overlay=document.querySelector<HTMLElement>('#overlay')!,info=document.querySelector<HTMLElement>('#hud')!
-const render=new Render(),sound=new Audio(),cinema=new Cinema()
+const render=new Render(),sound=new Audio(),cinema=new Cinema(),starmap=new StarMapView()
 const cameraButton=document.querySelector<HTMLButtonElement>('#camera')!
+const cinemaSkip=document.querySelector<HTMLButtonElement>('#cinema button')!
 const reducedMotion=window.matchMedia('(prefers-reduced-motion: reduce)')
 const input:Input={held:new Set(),press:new Set()}
 let opts=preferences(read('settings',{})),save=checkpoint(),run:Run=fresh(),g:Game
 let mode='title',parent='title',bind:Action|undefined,notice='',timer=0,idx=0,dialogue:Line[]=[],after=()=>{},sceneTime=0
+let smCanvas:HTMLCanvasElement|null=null
+
+function pickCue():MusicCue{
+  if(mode==='complete'||['chart','logs','signal'].includes(run.stage))return 'cliffhanger_end'
+  if(mode==='starmap')return 'transit_mystery'
+  if(g?.foes.some(e=>e.boss))return 'boss_encounter'
+  if(g&&(g.foes.length>0||['invasion','north','intercept','departure','apron','gate','launch','last'].includes(g.stage.id)))return 'combat_tension'
+  if(['neris','thalos'].includes(g?.stage.region||''))return 'transit_mystery'
+  return 'aven_peace'
+}
 function apply(){
+  const s=t(opts.lang)
+  document.documentElement.lang=opts.lang
+  document.title=s.docTitle
+  cinemaSkip.textContent=s.skipClip
   sound.gain=opts.muted?0:opts.volume/100
+  sound.musicVol=opts.musicVol/100
+  sound.voiceVol=opts.voiceVol/100
+  sound.muted=opts.muted
+  sound.syncLevels()
   document.querySelector('#game')!.classList.toggle('large',opts.large)
   const shortcut=key(opts.keys.camera)
-  cameraButton.querySelector('span')!.textContent=views[opts.camera]
+  cameraButton.querySelector('span')!.textContent=locView(opts.lang,opts.camera,views[opts.camera])
   cameraButton.querySelector('kbd')!.textContent=shortcut
-  cameraButton.title='Switch to '+views[otherView(opts.camera)]+' ('+shortcut+')'
-  cameraButton.setAttribute('aria-label','Camera, '+views[opts.camera]+'. Switch to '+views[otherView(opts.camera)])
+  cameraButton.title=s.switchTo+' '+locView(opts.lang,otherView(opts.camera),views[otherView(opts.camera)])+' ('+shortcut+')'
+  cameraButton.setAttribute('aria-label',s.cameraAria+', '+locView(opts.lang,opts.camera,views[opts.camera])+'. '+s.switchTo+' '+locView(opts.lang,otherView(opts.camera),views[otherView(opts.camera)]))
   cameraButton.setAttribute('aria-keyshortcuts',shortcut)
   if(g)g.cam.mode=opts.camera
   write('settings',opts)
@@ -34,16 +58,33 @@ function switchCamera(){
   opts.camera=otherView(opts.camera)
   apply()
 }
+function toggleLang(){
+  opts.lang=opts.lang==='en'?'hi':'en'
+  apply()
+  if(mode==='title')home()
+  else if(mode==='settings')show('settings',settings(opts,bind))
+  else if(mode==='guide')show('guide',guide(opts))
+  else if(mode==='designlab')show('designlab',designLab(opts))
+  else if(mode==='armory')show('armory',armory(run,opts))
+  else if(mode==='pause')pause()
+  else if(mode==='log')show('log',journal(run,g,opts.lang))
+  else if(mode==='starmap')renderStarMapUI()
+  else if(mode==='milestone')board()
+}
 cameraButton.onmousedown=e=>e.preventDefault()
 cameraButton.onclick=()=>{
   if(mode==='play'){sound.unlock();sound.play('ui');switchCamera();cameraButton.blur()}
 }
 function clear(){input.held.clear();input.press.clear();delete input.mouse}
 function show(state:string,html=''){
+  if(state!=='talk')sound.stopVoice()
   if(state!=='play'||mode!=='play')clear()
   document.querySelector<HTMLElement>('#game')!.dataset.mode=state
   cameraButton.hidden=state!=='play'
   mode=state;overlay.innerHTML=html;info.innerHTML='';timer=0
+  smCanvas=state==='starmap'?overlay.querySelector<HTMLCanvasElement>('#starmap-canvas'):null
+  if(g)sound.setAmbience(state==='play'&&!g.m.room)
+  sound.setMusic(pickCue())
 }
 function home(){show('title',title(save,opts))}
 function store(){save=structuredClone(run);write('run',save)}
@@ -52,35 +93,42 @@ function load(retry=false,camera=new Camera(opts.camera)){
   g=new Game(stage,run,sound.play,camera)
   lastHud=""
   if(run.board){board();return}
-  if(retry)notice='Checkpoint restored'
+  if(retry)notice=t(opts.lang).checkpointRestored
   beat(retry?undefined:stage.intro,()=>show('play'))
 }
-function start(r:Run){run=structuredClone(r);run.orders??=[];notice='';store();load()}
+function start(r:Run){
+  run=structuredClone(r)
+  run.orders??=[]
+  run.unlockedBlades??=['pulse']
+  run.visited??=['aven']
+  notice='';store();load()
+}
 function beat(b:Beat|undefined,next:()=>void){
   if(!b){next();return}
   show('clip')
   cinema.show(b[1],()=>{
-    dialogue=lines(b[0]);idx=0;after=next
+    dialogue=lines(b[0],opts.lang);idx=0;after=next
     if(dialogue.length)talk();else next()
   })
 }
 function talk(){
-  const l=dialogue[idx]
+  const l=dialogue[idx],ui=t(opts.lang)
   const lineNo=Number(l.id.split('.')[1])
-  const worlds=['Aven','Neris','Thalos','Veyra']
+  const worlds=['aven','neris','thalos','veyra'] as const
   const map=l.id.startsWith('03.')||l.id.startsWith('12.')
   const gone=l.id.startsWith('12.')&&lineNo>=3
-  show('talk',`${map?'<div class="map">'+worlds.map((w,i)=>'<div '+(gone&&i===3?'style="visibility:hidden"':'')+'><i></i>'+w+'</div>').join('')+(gone?'<span class="status">BOUNDARY 01: NO RECORD</span>':'')+'</div>':''}
-  <section class="talk"><canvas width="64" height="64"></canvas><div><div class="row"><h3>${l.name}</h3><small>${idx+1} / ${dialogue.length}</small></div>
-  <p></p><div class="row">${btn('skip',cap('Q')+' Skip scene')}${btn('advance',cap('Enter')+' Next ›')}</div></div></section>`)
+  show('talk',`${map?'<div class="map">'+worlds.map((w,i)=>'<div '+(gone&&i===3?'style="visibility:hidden"':'')+'><i></i>'+planetNames[opts.lang][w]+'</div>').join('')+(gone?'<span class="status">'+ui.boundaryNoRecord+'</span>':'')+'</div>':''}
+  <section class="talk"><canvas width="64" height="64"></canvas><div><div class="row"><h3>${locSpeaker(opts.lang,l.name)}</h3><small>${idx+1} / ${dialogue.length}</small></div>
+  <p></p><div class="row">${btn('skip',cap('Q')+' '+ui.skipScene)}${btn('advance',cap('Enter')+' '+ui.next)}</div></div></section>`)
   const status=overlay.querySelector<HTMLElement>('.status')
   if(status){
-    if(lineNo<6)status.textContent='VEYRA   /   ENTRY NOT FOUND'
-    if(lineNo>=10)status.textContent='DISTRESS TRANSMISSION   /   NICRIS VALE'
-    if(lineNo===12)status.textContent='NICRIS VALE   /   TIMESTAMP PRECEDES BIRTH'
+    if(lineNo<6)status.textContent=ui.veyraNotFound
+    if(lineNo>=10)status.textContent=ui.distress
+    if(lineNo===12)status.textContent=ui.timestampPre
   }
-  if(map&&!gone)overlay.querySelector('.map')!.insertAdjacentHTML('beforeend','<span class="status">VEYRA   /   BOUNDARY 01</span>')
-  portrait(overlay.querySelector('canvas')!,l.name);sceneTime=0
+  if(map&&!gone)overlay.querySelector('.map')!.insertAdjacentHTML('beforeend','<span class="status">'+ui.veyraTag+'</span>')
+  portrait(overlay.querySelector('canvas')!,l.name,l.expr);sceneTime=0
+  sound.playVoice(opts.lang,l.id)
   type()
 }
 function type(){
@@ -90,32 +138,78 @@ function type(){
 }
 function advance(){
   if(opts.type&&sceneTime*52<dialogue[idx].words.length){sceneTime=100;type();return}
-  if(++idx>=dialogue.length)after();else talk()
+  if(++idx>=dialogue.length){sound.stopVoice();after()}else talk()
 }
 function pause(){
-  show('pause',panel(run.hard?'Challenge   /   Paused':'Mission paused',g.stage.title,
-  '<p>'+g.stage.goal+'</p><div class="stack">'+btn('resume','Resume',true)+btn('log','Mission log')+btn('settings','Settings & controls')+btn('retry','Restart checkpoint')+(commissions.includes(g.stage)?btn('board','Leave assignment'):'')+btn('home','Return to title')+'</div>'))
+  const ui=t(opts.lang),st=locStage(opts.lang,g.stage.id,g.stage)
+  show('pause',panel(run.hard?ui.pauseHard:ui.pause,st.title,
+  '<p>'+st.goal+'</p><div class="stack">'+btn('resume',ui.resumeBtn,true)+btn('starmap',ui.openStarMap)+btn('armory',ui.armory)+btn('log',ui.log)+btn('settings',ui.settingsBtn)+btn('retry',ui.retry)+(commissions.includes(g.stage)?btn('board',ui.leaveField):'')+btn('home',ui.returnTitle)+'</div>'))
 }
 function board(){
-  show('milestone',panel('◆ First Flight  /  '+clock(run.elapsed),'Aven complete',
-    '<p>Briefing received. Depart for Neris or stay for optional field assignments. Each first clear earns 500 points.</p>'+
-    btn('continue','Depart for Neris',true)+'<div class="grid">'+commissions.map(s=>btn('field-'+s.id,s.title+(run.orders.includes(s.id)?' <b>◆</b>':''))).join('')+
-    '</div><div class="row">'+btn('new','New game')+btn('home','Title screen')+'</div>',true))
+  const ui=t(opts.lang)
+  show('milestone',panel('◆ '+locMedal(opts.lang,'First Flight')+'  /  '+clock(run.elapsed),ui.avenComplete,
+    '<p>'+ui.avenCompleteDesc+'</p>'+
+    '<div class="row">'+btn('continue',ui.departNeris,true)+btn('starmap',ui.openStarMap)+'</div>'+
+    '<div class="grid">'+commissions.map(s=>btn('field-'+s.id,locStage(opts.lang,s.id,s).title+(run.orders.includes(s.id)?' <b>◆</b>':''))).join('')+
+    '</div><div class="row">'+btn('armory',ui.armory)+btn('new',ui.newGame)+btn('home',ui.titleScreen)+'</div>',true))
 }
 function returnToBoard(){
   run.stage='brief';run.room='';run.spawn=[782,953];run.board=true
   store();board()
 }
+function renderStarMapUI(){
+  const html=starMapUI(run,opts,starmap.selected,Boolean(starmap.warp))
+  show('starmap',html)
+  if(smCanvas){
+    smCanvas.onwheel=e=>{
+      e.preventDefault()
+      starmap.zoomBy(e.deltaY>0?-.14:.14)
+      sound.play('zoom')
+    }
+    smCanvas.onclick=e=>{
+      if(starmap.warp)return
+      const r=smCanvas!.getBoundingClientRect()
+      const hit=starmap.pick((e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height,smCanvas!.width,smCanvas!.height)
+      if(hit){starmap.selected=hit;sound.play('ui');renderStarMapUI()}
+    }
+  }
+}
+function openStarMap(from:string){
+  parent=from
+  starmap.reset(run)
+  renderStarMapUI()
+}
+function travelToPlanet(dest:PlanetId){
+  const stageId=targetStageForPlanet(dest,run)
+  if(!stageId)return
+  const s=allStages.find(x=>x.id===stageId)!
+  run.board=false;run.stage=s.id;run.spawn=s.spawn||[782,953];run.room=''
+  if(!run.visited.includes(dest))run.visited.push(dest)
+  notice='';store();sound.play('arrive');load()
+}
 function won(){
   const s=g.stage
   beat(s.outro,()=>{
-    if(s.upgrade)show('upgrade',panel('Iris   /   Training complete','Choose a module',
-      '<p>Equip one for the rest of this chapter.</p>'+btn('shell','Reinforced suit   /   +30 health',true)+btn('flux','Flux drive   /   Faster dash recharge')))
-    else progress()
+    if(s.upgrade){
+      const ui=t(opts.lang)
+      show('upgrade',panel(ui.moduleTag,ui.chooseModule,
+        '<p>'+ui.moduleDesc+'</p>'+btn('shell',ui.shell,true)+btn('flux',ui.flux)))
+    }else progress()
   })
 }
+function unlockBladesFor(stageId:string){
+  let unlocked=''
+  for(const k of bladeKeys){
+    if(blades[k].unlockStage===stageId&&!run.unlockedBlades.includes(k)){
+      run.unlockedBlades.push(k)
+      unlocked=bladeNames[opts.lang][k]
+    }
+  }
+  return unlocked
+}
 function progress(){
-  const s=g.stage,next=chapter[chapter.indexOf(s)+1]
+  const s=g.stage,next=chapter[chapter.indexOf(s)+1],ui=t(opts.lang)
+  const newBlade=unlockBladesFor(s.id)
   if(commissions.includes(s)){
     if(!run.orders.includes(s.id)){
       run.orders.push(s.id);run.score+=g.points+500;run.kills+=g.kills
@@ -125,51 +219,100 @@ function progress(){
   run.score+=g.points+(g.p.hp===g.p.max?350:100)+Math.max(0,Math.floor(g.timeLeft))*10
   run.kills+=g.kills;run.saved+=s.rescue||0
   if(s.packet)run.packets=s.packet
-  if(s.reward)run.medals.push(s.reward)
+  if(s.reward&&!run.medals.includes(s.reward))run.medals.push(s.reward)
   if(s.finish){returnToBoard();return}
   if(s.relic)run.relic=true
-  notice=s.reward?'◆ '+s.reward:s.packet?'Evidence archived':s.upgrade?'Module equipped':s.relic?'Null Relic linked':''
+  notice=newBlade?ui.bladeUnlocked+': '+newBlade:s.reward?'◆ '+s.reward:s.packet?'Evidence archived':s.upgrade?'Module equipped':s.relic?'Null Relic linked':''
   if(next){
     run.stage=next.id
     run.spawn=next.spawn||pos(g.p)
     run.room=next.spawn?(next.arrival||''):g.m.room
+    const destPlanet=currentPlanet(next.id)
+    if(!run.visited.includes(destPlanet))run.visited.push(destPlanet)
     store();load(false,next.spawn?undefined:g.cam)
-  }
-  else{
+  }else{
     run.done=true;store()
     const k=run.hard?'best-hard':'best'
     const best=Math.max(read<number>(k,0),run.score);write(k,best)
-    show('complete',panel('◆   Evacuation complete','Chapter complete',
-      `<p>Score ${run.score}   /   Best ${best}   /   ${clock(run.elapsed)}<br>Rescues ${run.saved} · Evidence ${run.packets}/3 · Retries ${run.deaths}</p>
-      <div class="grid">${run.medals.map(m=>'<b>◆ '+m+'</b>').join('')}</div>
-      <h3>To be continued</h3>${btn('replay','Replay chapter',true)}${btn('hard','Challenge   /   Faster enemies, tighter escapes')}${btn('home','Title screen')}`))
+    show('complete',panel(ui.evacComplete,ui.chapterComplete,
+      `<p>${ui.score} ${run.score}   /   ${ui.best} ${best}   /   ${clock(run.elapsed)}<br>${ui.rescues} ${run.saved} · ${ui.evidence} ${run.packets}/3 · ${ui.retries} ${run.deaths}</p>
+      <div class="grid">${run.medals.map(m=>'<b>◆ '+locMedal(opts.lang,m)+'</b>').join('')}</div>
+      <h3>${ui.toBeContinued}</h3>${btn('replay',ui.replay,true)}${btn('hard',ui.challengeBtn)}${btn('home',ui.titleScreen)}`))
   }
 }
 function atlas(){
+  const ui=t(opts.lang)
   parent='play'
-  show('atlas',panel('Iris / District map',g.m.room||g.stage.title,
-    '<div class="atlas"><canvas width="540" height="370"></canvas><div><h3>Objective</h3><p>'+g.stage.goal+'</p><p><b>◆ Gold</b> &nbsp; Objective<br>Blue &nbsp; Entrances<br>Violet &nbsp; Discoveries<br>Red &nbsp; Hostiles<br>White &nbsp; NICRIS</p><p>Follow the dashed line. Discoveries increase maximum health.</p>'+btn('back','Return',true)+'</div></div>',true))
+  show('atlas',panel(ui.districtMap,g.m.room?locRoom(opts.lang,g.m.room):locStage(opts.lang,g.stage.id,g.stage).title,
+    '<div class="atlas"><canvas width="540" height="370"></canvas><div><h3>'+ui.objective+'</h3><p>'+locStage(opts.lang,g.stage.id,g.stage).goal+'</p><p>'+ui.mapLegend+'</p><p>'+ui.mapNote+'</p>'+btn('starmap',ui.openStarMap)+btn('back',ui.returnBtn,true)+'</div></div>',true))
   chart(overlay.querySelector('canvas')!.getContext('2d')!,g)
 }
 function back(){
   if(mode==='pause')show('play')
   else if(mode==='confirm')home()
   else if(parent==='lost'&&mode==='settings')defeat()
-  else if(mode==='credits')show('guide',guide(opts))
+  else if(mode==='credits'||mode==='designlab'){
+    if(parent==='log')show('log',journal(run,g,opts.lang))
+    else show('guide',guide(opts))
+  }
+  else if(mode==='armory'){if(parent==='milestone')board();else pause()}
+  else if(mode==='starmap'){
+    if(starmap.warp){starmap.skipWarp();return}
+    if(parent==='milestone')board()
+    else if(parent==='pause')pause()
+    else if(parent==='atlas')atlas()
+    else if(parent==='log')show('log',journal(run,g,opts.lang))
+    else show('play')
+  }
   else if(parent==='pause')pause()
   else if(parent==='play')show('play')
   else home()
 }
 function defeat(){
-  show('lost',panel('Signal lost',g.reason,'<p>'+g.stage.goal+'</p>'+btn('retry','Retry checkpoint',true)+btn('settings','Settings')+btn('home','Title screen')))
+  const ui=t(opts.lang)
+  show('lost',panel(ui.signalLost,locReason(opts.lang,g.reason),'<p>'+locStage(opts.lang,g.stage.id,g.stage).goal+'</p>'+btn('retry',ui.retryCheckpoint,true)+btn('settings',ui.settings)+btn('home',ui.titleScreen)))
 }
 function doAction(id:string){
   sound.unlock();sound.play('ui')
-  if(id==='start'){if(save?.done)show('confirm',panel('OG   /   Chapter 01','Replay chapter',btn('replay','Standard',true)+btn('hard','Challenge   /   Faster enemies, tighter escapes')+btn('home','Back')));else start(save??fresh())}
-  else if(id==='new')show('confirm',panel('OG','New game?','<p>Starting over replaces this chapter’s checkpoint. Settings and best scores stay.</p>'+btn('home','Cancel')+btn('replay','Start over',true)))
+  const ui=t(opts.lang)
+  if(id==='lang'){toggleLang();return}
+  if(id==='start'){
+    if(save?.done)show('confirm',panel('OG   /   Chapter 01',ui.replayChapter,btn('replay',ui.standard,true)+btn('hard',ui.challengeBtn)+btn('home',ui.back)))
+    else start(save??fresh())
+  }
+  else if(id==='new')show('confirm',panel('OG',ui.newGameAsk,'<p>'+ui.newGameDesc+'</p>'+btn('home',ui.cancel)+btn('replay',ui.startOver,true)))
   else if(id==='replay'||id==='hard')start(fresh(id==='hard'))
   else if(id==='home')home()
   else if(id==='board')returnToBoard()
+  else if(id==='starmap')openStarMap(mode)
+  else if(id==='armory'){parent=mode;show('armory',armory(run,opts))}
+  else if(id.startsWith('equip-')){
+    const k=id.slice(6) as typeof run.loadout.blade
+    if(run.unlockedBlades.includes(k)){run.loadout.blade=k;store();show('armory',armory(run,opts))}
+  }
+  else if(id==='designlab'){parent=mode;show('designlab',designLab(opts))}
+  else if(id==='sm-in'){starmap.zoomBy(.18);sound.play('zoom')}
+  else if(id==='sm-out'){starmap.zoomBy(-.18);sound.play('zoom')}
+  else if(id.startsWith('sm-planet-')){
+    const pid=id.slice(10) as PlanetId
+    if(planetIds.includes(pid)){
+      starmap.selected=pid
+      // Ensure zoom reveals the clicked planet smoothly.
+      if(pid==='neris'&&starmap.targetZoom>.64)starmap.setZoom(.60)
+      if(pid==='thalos'&&starmap.targetZoom>.42)starmap.setZoom(.40)
+      if(pid==='veyra'&&starmap.targetZoom>.30)starmap.setZoom(.28)
+      renderStarMapUI()
+    }
+  }
+  else if(id==='sm-travel'){
+    const dest=starmap.selected
+    if(targetStageForPlanet(dest,run)){
+      sound.play('warp')
+      starmap.startWarp(currentPlanet(run.stage),dest,opts.motion&&!reducedMotion.matches,travelToPlanet)
+      renderStarMapUI()
+    }
+  }
+  else if(id==='sm-skip'){starmap.skipWarp()}
   else if(id==='continue'||id.startsWith('field-')){
     const s=id==='continue'?chapter[chapter.findIndex(a=>a.finish)+1]:commissions.find(a=>a.id===id.slice(6))!
     run.board=false;run.stage=s.id;run.spawn=s.spawn||[782,953];run.room=''
@@ -177,13 +320,13 @@ function doAction(id:string){
   }
   else if(id==='resume')show('play')
   else if(id==='retry'){run.deaths++;store();load(true)}
-  else if(id==='skip')after()
+  else if(id==='skip'){sound.stopVoice();after()}
   else if(id==='advance')advance()
   else if(id==='shell'||id==='flux'){run.upgrade=id;progress()}
   else if(id==='back'){bind=undefined;back()}
-  else if(id==='log'){parent=mode;show('log',journal(run,g))}
+  else if(id==='log'){parent=mode;show('log',journal(run,g,opts.lang))}
   else if(id==='guide'){parent=mode;show('guide',guide(opts))}
-  else if(id==='credits')show('credits',panel('OG   /   Chapter 01','Credits','<p>Original story, world and characters by the creator of OG.<br>Runtime scenery and characters use temporary geometry. Sound effects use Web Audio.</p><p>Silkscreen and Space Grotesk • SIL Open Font License.</p>'+btn('back','Back',true)))
+  else if(id==='credits')show('credits',panel('OG   /   Chapter 01',ui.credits,'<p>'+ui.creditsBody+'</p><p>'+ui.creditsFonts+'</p>'+btn('back',ui.back,true)))
   else if(id==='full'){void (document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()).catch(()=>{})}
   else if(id==='mute'){opts.muted=!opts.muted;apply();home()}
   else if(id==='settings'){parent=mode;show('settings',settings(opts))}
@@ -202,8 +345,13 @@ overlay.onclick=e=>{
   else if(mode==='talk')advance()
 }
 overlay.oninput=e=>{
-  const el=e.target as HTMLInputElement;opts.volume=Number(el.value)
-  el.parentElement!.firstChild!.textContent='SFX '+el.value+'% ';apply()
+  const el=e.target as HTMLInputElement
+  const field=el.dataset.vol as 'volume'|'musicVol'|'voiceVol'|undefined
+  const v=Number(el.value)
+  if(field==='musicVol'){opts.musicVol=v;el.parentElement!.firstChild!.textContent=t(opts.lang).music+' '+v+'%'}
+  else if(field==='voiceVol'){opts.voiceVol=v;el.parentElement!.firstChild!.textContent=t(opts.lang).voice+' '+v+'%'}
+  else{opts.volume=v;el.parentElement!.firstChild!.textContent=t(opts.lang).sfx+' '+v+'%'}
+  apply()
 }
 const action=(code:string)=>actions.find(a=>opts.keys[a]===code)??({ArrowLeft:'left',ArrowRight:'right',ArrowUp:'up',ArrowDown:'down',ShiftRight:'dash',ShiftLeft:'dash'} as Record<string,Action>)[code]
 window.onkeydown=e=>{
@@ -222,8 +370,21 @@ window.onkeydown=e=>{
   }
   if(mode==='clip'){cinema.skip();return}
   if(mode==='talk'){
-    if(code==='KeyQ'||code==='Escape')after()
+    if(code==='KeyQ'||code==='Escape'){sound.stopVoice();after()}
     else if(code==='Enter'||code==='Space'||a==='act')advance()
+    return
+  }
+  if(mode==='starmap'){
+    if(starmap.warp){if(['Escape','Enter','Space','KeyQ'].includes(code))starmap.skipWarp();return}
+    if(code==='Escape'||a==='starmap')back()
+    else if(code==='Equal'||code==='NumpadAdd'){starmap.zoomBy(.18);sound.play('zoom')}
+    else if(code==='Minus'||code==='NumpadSubtract'){starmap.zoomBy(-.18);sound.play('zoom')}
+    else if(code==='Enter'&&targetStageForPlanet(starmap.selected,run))doAction('sm-travel')
+    else if(code==='ArrowRight'||code==='ArrowLeft'){
+      const i=planetIds.indexOf(starmap.selected)
+      starmap.selected=planetIds[(i+(code==='ArrowRight'?1:3))%planetIds.length]
+      renderStarMapUI()
+    }
     return
   }
   if(mode==='play'){
@@ -232,16 +393,23 @@ window.onkeydown=e=>{
     else if((code==='Enter'||code==='Space')&&document.activeElement===cameraButton)cameraButton.click()
     else if(code==='Tab')doAction('log')
     else if(a==='map')atlas()
+    else if(a==='starmap')openStarMap('play')
     else if(a==='camera')cameraButton.click()
+    else if(/^Digit[1-4]$/.test(code)){
+      const bk=bladeKeys[Number(code.slice(5))-1]
+      if(bk&&run.unlockedBlades.includes(bk)&&run.loadout.blade!==bk){
+        run.loadout.blade=bk;store();g.info(bladeNames[opts.lang][bk]);sound.play('ui')
+      }
+    }
     else if(a){cameraButton.blur();input.held.add(a);input.press.add(a)}
     return
   }
   if(code==='Escape'||code==='Tab'&&mode==='log'||mode==='atlas'&&a==='map'){
-    if(['atlas','log','settings','guide','pause','credits'].includes(mode))back()
+    if(['atlas','log','settings','guide','pause','credits','armory','designlab'].includes(mode))back()
     else if(mode==='confirm')home()
     return
   }
-  const buttons=[...overlay.querySelectorAll<HTMLButtonElement>('button')],n=buttons.indexOf(document.activeElement as HTMLButtonElement)
+  const buttons=[...overlay.querySelectorAll<HTMLButtonElement>('button:not(:disabled)')],n=buttons.indexOf(document.activeElement as HTMLButtonElement)
   if(code==='Enter'||code==='Space')buttons[Math.max(0,n)]?.click()
   if(code==='ArrowDown'||code==='ArrowUp'||code==='Tab'){
     const d=code==='ArrowUp'||e.shiftKey?-1:1
@@ -261,12 +429,21 @@ let prev=performance.now(),acc=0,lastHud='',frames=0
 function tick(now:number){
   const dt=Math.min(.1,(now-prev)/1000);prev=now;frames++
   if(mode==='play'||mode==='talk')run.elapsed+=dt
+  if(mode==='starmap'&&smCanvas){
+    starmap.render(
+      smCanvas,run,dt,opts.motion&&!reducedMotion.matches,
+      planetNames[opts.lang],
+      st=>planetStatusLabel[opts.lang][st]
+    )
+  }
   if(mode==='play'){
     g.assist=opts.assist;acc+=dt
     g.cam.motion=opts.motion&&!reducedMotion.matches
     const found=run.finds.length
+    const hadBoss=g.foes.some(e=>e.boss),hadFoes=g.foes.length>0
     while(acc>=1/120){g.step(1/120,input);input.press.clear();acc-=1/120}
     if(run.finds.length>found)store()
+    if(hadBoss!==g.foes.some(e=>e.boss)||hadFoes!==(g.foes.length>0))sound.setMusic(pickCue())
     if(g.status==='lost')defeat()
     else if(g.status==='won')won()
     else if(g.side){
@@ -279,14 +456,17 @@ function tick(now:number){
       timer=.05
     }
   }else if(mode==='talk'){sceneTime+=dt;type()}
-  if(g&&!['title','confirm','complete'].includes(mode)&&(!['settings','guide','credits'].includes(mode)||parent!=='title'))render.play(g,opts.quality,opts.motion)
-  else render.title(opts.motion?now/1000:0,opts.quality)
+  if(g&&!['title','confirm','complete','starmap'].includes(mode)&&(!['settings','guide','credits','designlab'].includes(mode)||parent!=='title'))render.play(g,opts.quality,opts.motion)
+  else if(mode!=='starmap')render.title(opts.motion?now/1000:0,opts.quality)
   requestAnimationFrame(tick)
 }
-// A read-only probe for the browser regression driver. No input or save shortcuts.
+// Read-only probe for browser regression drivers. No input or save shortcuts.
 if(location.search.includes('qa=1'))Object.defineProperty(window,'ogRead',{get:()=>({
   mode,frames,id:g?.stage.id,p:g?.p&&{...g.p},cam:g&&{...g.cam},target:g&&{...g.target},
   path:g?.path.map(p=>[...p]),focus:g?.focus,zone:g?.stage.region,room:g?.m.room,bolts:g?.bolts.map(b=>({...b})),
-  foes:g?.foes.map(e=>({...e})),t:g?.t,run:structuredClone(run),line:dialogue[idx]?.id,energy:g?.energy
+  foes:g?.foes.map(e=>({...e})),t:g?.t,run:structuredClone(run),line:dialogue[idx]?.id,energy:g?.energy,
+  lang:opts.lang,blade:run.loadout.blade,unlockedBlades:[...run.unlockedBlades],
+  starmap:{zoom:starmap.zoom,selected:starmap.selected,revealed:revealedPlanets(starmap.zoom+.06),unlocked:transitUnlocked(run)},
+  audio:{volume:opts.volume,musicVol:opts.musicVol,voiceVol:opts.voiceVol,muted:opts.muted,cue:sound.currentCue}
 })})
 apply();home();requestAnimationFrame(tick)

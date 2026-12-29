@@ -1,12 +1,20 @@
-// Temporary geometry for the elevated district view. Cached on a per-map basis.
+// Original elevated 2.5D pixel geometry cached per map.
+// Aven sits perched atop a terraced mountain cliff above misty valleys.
 import {type Pen,pen,rect,line,disk,grade,glow,rand,gold,cyan,night,ice} from './paint.ts'
 import type {World,Prop} from './world.ts'
 const themes={
-  aven:['#28404a','#315054','#253849','#426458','#34304b','#7d7291','#92829a','#665c80'],
-  neris:['#32354c','#40445b','#272a42','#605969','#22263b','#796279','#918092','#605575'],
-  thalos:['#28505e','#336372','#273c5e','#437e80','#1b2947','#69859f','#8caabb','#4e718e'],
-  veyra:['#54324d','#6c3854','#472845','#9e5356','#3e223c','#9d626c','#b6817d','#734f62'],
-  port:['#392738','#573656','#31233e','#603851','#281c35','#815772','#955f7f','#614567']
+  aven:['#243d48','#2e5352','#203647','#48745c','#34304b','#756b8c','#9384a0','#5f5579'],
+  neris:['#2f344b','#3d435a','#252940','#5f596c','#20253a','#756179','#918194','#5d5274'],
+  thalos:['#244c5c','#2f6172','#22395a','#478284','#192846','#6884a0','#92b2c3','#4c6e8e'],
+  veyra:['#52304c','#6b3854','#452743','#a05557','#3c213b','#9e636d','#bc8680','#724d61'],
+  port:['#352538','#543454','#2c203b','#603852','#261b34','#7f5570','#996382','#5f4365']
+}
+const cliffPalettes={
+  aven:{rim:'#7d6e8f',cap:'#53486b',face:'#2d2542',deep:'#19142b',abyss:'#0f0d1f',mist:'#5f5884',ridge:'#231d38',pine:'#1f3a42'},
+  neris:{rim:'#636f86',cap:'#3b455d',face:'#20293d',deep:'#131e33',abyss:'#0b1529',mist:'#416178',ridge:'#1a2a42',pine:'#294456'},
+  thalos:{rim:'#97bed0',cap:'#5c829b',face:'#2c4b68',deep:'#182a45',abyss:'#0f1a32',mist:'#6da0ba',ridge:'#233b5a',pine:'#3a6782'},
+  veyra:{rim:'#be7f7b',cap:'#804754',face:'#4c253d',deep:'#2b152b',abyss:'#180c1d',mist:'#a8646e',ridge:'#3a1c33',pine:'#6e3a4a'},
+  port:{rim:'#866785',cap:'#503c5c',face:'#2d213d',deep:'#1a132a',abyss:'#0f0b1d',mist:'#604a73',ridge:'#241a34',pine:'#352a48'}
 }
 export function ellipse(c:Pen,x:number,y:number,r:number,color:string,aspect=.67,thick=1){
   for(let i=0;i<r*7;i++)rect(c,x+r*Math.cos(i/r),y+aspect*r*Math.sin(i/r),thick,thick,color)
@@ -19,63 +27,105 @@ function paving(c:Pen,m:World){
     for(const [x,y] of road.points)mask.lineTo(x,y)
     mask.stroke()
   }
-  for(const [x,y] of m.rings){mask.fillStyle='#fff';mask.beginPath();mask.ellipse(x,y,x>1200?184:115,x>1200?135:85,0,0,7);mask.fill()}
+  for(const [x,y] of m.rings){
+    mask.fillStyle='#fff';mask.beginPath()
+    mask.ellipse(x,y,x>1200?184:115,x>1200?135:85,0,0,7);mask.fill()
+  }
   const pixels=mask.getImageData(0,0,m.w,m.h).data
-  function paved(x:number,y:number){return pixels[(x+y*m.w)*4+3]>130}
+  function paved(x:number,y:number){
+    if(x<0||y<0||x>=m.w||y>=m.h)return false
+    return pixels[(x+y*m.w)*4+3]>130
+  }
   for(let y=0;y<m.h;y+=6)for(let x=(y%12?5:0);x<m.w;x+=11){
     const road=paved(x,y)
     if(!road){
       if(paved(x+11,y)||paved(x-11,y)||paved(x,y-6)||paved(x,y+6)){
-        rect(c,x-5,y-3,11,6,'#28273e')
-        rect(c,x-4,y-2,10,4,'#554c67')
+        rect(c,x-5,y-3,11,6,'#242138')
+        rect(c,x-4,y-2,10,4,'#5a506d')
+        if(r()<.28)rect(c,x-4,y-2,4,1,'#7d7392')
+        if(m.region==='aven'&&r()<.16)rect(c,x-2,y+2,4,2,'#365f4f')
       }
       continue
     }
-    rect(c,x-5,y-3,11,6,palette[5])
-    rect(c,x-5,y-3,10,5,r()<.43?palette[7]:palette[5])
-    rect(c,x-5,y-3,8,1,r()<.52?palette[6]:palette[5])
-    if(r()<.15)rect(c,x-4,y-2,3,2,'#39264c4a')
+    rect(c,x-5,y-3,11,6,'#262039')
+    rect(c,x-5,y-3,10,5,r()<.4?palette[7]:palette[5])
+    rect(c,x-5,y-3,8,1,r()<.55?palette[6]:palette[5])
+    if(r()<.12)rect(c,x-4,y-2,3,2,'#39264c4a')
+    if(r()<.04)rect(c,x+2,y+1,2,1,'#8d84a1')
+  }
+  // Tactical chevrons for Aven field training range and Proving Ground arena.
+  if(m.region==='aven'){
+    for(const [x,y] of m.rings){
+      const rx=x>1200?149:92,ry=Math.round(rx*.72)
+      for(let i=-3;i<=3;i++){
+        rect(c,x+i*14-3,y-ry+6,6,2,i%2?'#ffc57266':'#7efaf144')
+        rect(c,x+i*14-3,y+ry-6,6,2,i%2?'#ffc57266':'#7efaf144')
+      }
+    }
   }
   for(const [x,y] of m.rings){
     const rad=x>1200?149:92
-    for(const z of [rad,rad-4,rad*.5,rad*.46,rad*.17])ellipse(c,x,y,z,z===rad?'#cbb592':'#534462',.72,2)
+    for(const z of [rad,rad-4,rad*.5,rad*.46,rad*.17])ellipse(c,x,y,z,z===rad?'#cbb592':z===rad*.5?'#6a587a':'#4e4260',.72,2)
     for(let i=0;i<12;i++){
       const a=i*Math.PI/6
-      line(c,x+Math.cos(a)*rad*.54,y+Math.sin(a)*rad*.39,x+Math.cos(a)*rad*.89,y+Math.sin(a)*rad*.64,'#504765')
+      line(c,x+Math.cos(a)*rad*.54,y+Math.sin(a)*rad*.39,x+Math.cos(a)*rad*.89,y+Math.sin(a)*rad*.64,'#534869')
       disk(c,x+Math.cos(a)*rad,y+Math.sin(a)*rad*.72,4,night)
-      disk(c,x+Math.cos(a)*rad,y+Math.sin(a)*rad*.72,2,cyan)
+      disk(c,x+Math.cos(a)*rad,y+Math.sin(a)*rad*.72,2,i%3===0?gold:cyan)
     }
   }
 }
 function water(c:Pen,m:World){
   const r=rand(77)
   for(const {left:a,right:b,crossings} of m.waters){
-    rect(c,a,0,b-a,m.h,'#163551')
+    rect(c,a,0,b-a,m.h,'#142f4b')
     for(let j=0;j<m.h;j+=3){
-      rect(c,a,j,b-a,3,j%6?'#19445e':'#16415a')
-      for(let n=0;n<4;n++)rect(c,a+r(b-a-18),j+r(2),3+r(17),1,r()<.75?'#2b627a':'#3b8590')
+      rect(c,a,j,b-a,3,j%6?'#1b4664':'#173f5b')
+      for(let n=0;n<5;n++)rect(c,a+r(b-a-18),j+r(2),3+r(18),1,r()<.72?'#2c6782':'#4897a6')
     }
+    // Natural bank embankments with wet masonry stones, foam lines and reeds.
     for(const x of [a,b]){
       const d=x===a?1:-1
-      rect(c,x,0,d*9,m.h,'#0f263f91')
+      rect(c,x,0,d*10,m.h,'#0d223999')
+      rect(c,x+d*6,0,d*2,m.h,'#90e1dd44')
       for(let y=0;y<m.h;y+=11){
-        rect(c,x-5,y,11,11,night);rect(c,x-4,y,9,9,'#494560');rect(c,x-5,y,4,10,'#837590')
-        if(r()<.2){disk(c,x+d*13,y,7,'#295569',.5);disk(c,x+d*13,y-2,6,'#48a58e',.52);rect(c,x+d*13,y-3,3,2,'#ffd5bd')}
+        rect(c,x-5,y,11,11,night);rect(c,x-4,y,9,9,'#494560');rect(c,x-5,y,4,10,'#887b97')
+        if(r()<.24){
+          disk(c,x+d*13,y,7,'#224a5e',.5)
+          disk(c,x+d*13,y-2,6,'#49a68f',.52)
+          rect(c,x+d*13,y-3,3,2,r()<.5?'#ffd5bd':'#ef88ad')
+        }
+        if(r()<.22)rect(c,x+d*16,y+r(5),2,4,'#3e7a62')
       }
     }
-    for(const y of crossings){
-      rect(c,a-13,y-42,b-a+26,94,'#100d2b99')
+    // Three distinct bridge styles across crossings.
+    for(let idx=0;idx<crossings.length;idx++){
+      const y=crossings[idx]
+      rect(c,a-14,y-43,b-a+28,96,'#0d0a24a8')
       for(let x=a-12;x<b+10;x+=8){
-        rect(c,x,y-38,8,76,'#41293f')
-        rect(c,x,y-37,7,74,r()<.4?'#98625e':'#ac7363')
-        rect(c,x,y-36,1,72,'#dc9f78');rect(c,x+3,y-30,1,r(58),'#784554')
+        const deck=idx===1?(r()<.4?'#5f5675':'#726887'):idx===0?(r()<.4?'#8f6765':'#a3766c'):(r()<.4?'#76585c':'#8a6864')
+        const plankHi=idx===1?'#9a95ae':'#d9a582'
+        rect(c,x,y-38,8,76,'#372338')
+        rect(c,x,y-37,7,74,deck)
+        rect(c,x,y-36,1,72,plankHi)
+        rect(c,x+3,y-30,1,r(58),'#51384f')
+      }
+      // Subtle cyan center guide inlay on middle civic bridge.
+      if(idx===1){
+        for(let x=a-8;x<b+8;x+=14){rect(c,x,y-2,8,4,'#22445e');rect(c,x+1,y-1,6,2,cyan)}
       }
       for(const k of [-1,1]){
         const yy=y+k*40
-        rect(c,a-13,yy-6,b-a+26,9,'#261e39')
-        rect(c,a-13,yy-7,b-a+26,2,gold)
-        for(let x=a-9;x<b+18;x+=26){rect(c,x,yy-13,7,15,night);rect(c,x-1,yy-14,9,4,'#af7992');rect(c,x+1,yy-15,5,2,gold)}
+        rect(c,a-14,yy-6,b-a+28,10,'#241c36')
+        rect(c,a-14,yy-7,b-a+28,2,idx===1?'#89e8e6':gold)
+        for(let x=a-9;x<b+18;x+=26){
+          rect(c,x,yy-13,7,15,night);rect(c,x-1,yy-14,9,4,'#af7992')
+          rect(c,x+1,yy-15,5,2,gold)
+          if(idx===0){rect(c,x+10,yy-9,10,5,'#4f3443');rect(c,x+11,yy-11,8,3,'#e06b8e')}
+        }
       }
+      // Soft underwater reflection below south parapet.
+      rect(c,a,y+44,b-a,7,'#0c1a3066')
+      for(let x=a+8;x<b-8;x+=26)rect(c,x,y+46,4,8,'#ffc5722b')
     }
   }
 }
@@ -118,55 +168,188 @@ function landmark(c:Pen,x:number,y:number,label:string){
   }
   glow(c,x,y,38,color+'42')
 }
+// Mountain cliff rim, stratified rock drops, distant valley ridges and waterfall plumes.
+function clifftopEdges(c:Pen,m:World){
+  const r=rand(4207+m.region.length*71),cp=cliffPalettes[m.region]
+  const w=m.w,h=m.h
+  const hasRiver=(x:number)=>m.waters.some(b=>x>=b.left-2&&x<=b.right+2)
+  // North edge: deep misty valley sky behind stone parapet edge & distant peaks.
+  rect(c,0,0,w,25,cp.abyss)
+  for(let i=0;i<w;i+=2){
+    const ridge1=Math.round(8+Math.sin(i*.012)*6+Math.sin(i*.037)*3)
+    rect(c,i,0,2,ridge1,cp.ridge)
+    if(m.region==='aven'&&i%16===0){
+      rect(c,i,ridge1-1,4,4,cp.pine);rect(c,i+1,ridge1-3,2,3,'#2a5458')
+    }
+  }
+  rect(c,0,14,w,11,grade(c,14,25,cp.mist+'33',cp.abyss+'aa'))
+  // Natural north rocky lip framing the plateau edge.
+  for(let x=0;x<w;x+=8){
+    if(hasRiver(x))continue
+    const drop=Math.round(r(4))
+    rect(c,x,21+drop,8,4,cp.deep)
+    rect(c,x,23+drop,8,3,cp.cap)
+    rect(c,x,22+drop,7,2,cp.rim)
+    if(m.region==='aven'&&r()<.35)rect(c,x+r(4),24+drop,4,3,'#3e735c')
+  }
+  // Scenic guardrail at Star terrace north overlook (x=545..655).
+  if(m.region==='aven'){
+    for(let x=546;x<=654;x+=12){
+      rect(c,x,17,4,9,night);rect(c,x+1,18,2,6,'#9c94ad')
+      if(x<654)rect(c,x+4,20,8,2,gold)
+    }
+  }
+  // South edge: sheer dramatic stratified cliff face plunging into misty valley!
+  rect(c,0,h-26,w,26,cp.abyss)
+  for(let x=0;x<w;x+=6){
+    if(hasRiver(x))continue
+    const jitter=Math.round(Math.sin(x*.05)*2+r(2))
+    const lip=h-25+jitter
+    // Top mossy overhang lip
+    rect(c,x,lip-3,6,3,'#386855')
+    rect(c,x,lip,6,3,cp.rim)
+    // Upper dressed rock stratum with bright sunlit ledge edge
+    rect(c,x,lip+3,6,5,r()<.45?cp.cap:cp.face)
+    if(r()<.4)rect(c,x+1,lip+3,4,1,'#b8b0cc88')
+    // Middle recessed cliff shelf
+    rect(c,x,lip+8,6,7,r()<.5?cp.face:cp.deep)
+    if(r()<.28)rect(c,x,lip+8,6,1,cp.cap)
+    // Hanging cliff moss vine
+    if(m.region==='aven'&&r()<.30)rect(c,x+1,lip-2,3,6,'#4d8e6b')
+    // Deep valley mist drop
+    rect(c,x,lip+15,6,h-(lip+15),cp.abyss)
+  }
+  // Luminous twilight valley mist band & distant mountain peak silhouettes far below.
+  rect(c,0,h-11,w,11,grade(c,h-11,h,cp.mist+'55','#12132cf0'))
+  for(let i=0;i<w;i+=16){
+    if(hasRiver(i))continue
+    const py=h-4-Math.round(r(5))
+    rect(c,i+r(8),py,5,4,cp.pine)
+    rect(c,i+r(8)+1,py-2,3,3,'#32676b')
+  }
+  // West & East edges: sheer rocky ledges tapering down into mist.
+  for(let y=22;y<h-22;y+=6){
+    const jL=Math.round(Math.sin(y*.04)*2+r(2)),jR=Math.round(Math.cos(y*.045)*2+r(2))
+    // West cliff drop
+    rect(c,0,y,24+jL,6,cp.abyss)
+    rect(c,18+jL,y,5,6,cp.rim)
+    rect(c,12+jL,y,6,6,r()<.45?cp.cap:cp.face)
+    rect(c,6+jL,y,6,6,r()<.5?cp.face:cp.deep)
+    rect(c,0,y,6+jL,6,cp.mist+'44')
+    if(m.region==='aven'&&r()<.24)rect(c,19+jL,y+1,4,4,'#3c7158')
+    // East cliff drop
+    const rx=w-24-jR
+    rect(c,rx,y,24+jR,6,cp.abyss)
+    rect(c,rx,y,5,6,cp.rim)
+    rect(c,rx+5,y,6,6,r()<.45?cp.cap:cp.face)
+    rect(c,rx+11,y,6,6,r()<.5?cp.face:cp.deep)
+    rect(c,rx+17,y,7+jR,6,cp.mist+'44')
+    if(m.region==='aven'&&r()<.24)rect(c,rx+1,y+1,4,4,'#3d725a')
+  }
+  // Corner misty outcrops for rounded natural island-ridge feel.
+  for(const [cx,cy] of [[14,14],[w-14,14],[14,h-14],[w-14,h-14]]){
+    disk(c,cx,cy,26,cp.abyss,.9)
+    disk(c,cx,cy,18,cp.deep,.85)
+  }
+  // River northern waterfall spring & southern cliff plunge cascades!
+  for(const b of m.waters){
+    const rw=b.right-b.left
+    // North spring foam
+    rect(c,b.left,0,rw,22,'#193e5d')
+    rect(c,b.left+2,16,rw-4,9,'#5cb9c7')
+    for(let x=b.left+6;x<b.right-6;x+=9)rect(c,x,18+r(5),4,6,'#b7f7f2')
+    // South abyss waterfall plunge
+    rect(c,b.left,h-26,rw,26,'#1f5978')
+    for(let x=b.left+2;x<b.right-2;x+=4){
+      rect(c,x,h-26,2,26,r()<.45?'#85e8ea':'#3b97ad')
+    }
+    rect(c,b.left-4,h-26,rw+8,4,'#c9fffb')
+    glow(c,(b.left+b.right)/2,h-10,rw*.6,'#92f4f235')
+  }
+  // Scenic safety posts at Old jetty (west) and South overlook (east).
+  if(m.region==='aven'){
+    for(let y=936;y<=1016;y+=16){
+      rect(c,20,y,4,10,night);rect(c,21,y+1,2,7,'#b98a73')
+    }
+    for(let x=1560;x<=1670;x+=14){
+      rect(c,x,h-28,4,9,night);rect(c,x+1,h-27,2,6,gold)
+    }
+  }
+}
 export function landscape(m:World){
   const c=pen(m.w,m.h),r=rand(8921),p=themes[m.region]
-  rect(c,0,0,m.w,m.h,m.room?'#100f24':p[0])
+  rect(c,0,0,m.w,m.h,m.room?'#0c0b1d':p[0])
   if(m.room){
     const office=m.room==='Command'||m.room==='Observatory'
+    const obs=m.room==='Observatory'
     for(let y=30;y<294;y+=12)for(let x=28;x<542;x+=29){
-      rect(c,x,y,28,11,r()<.62?'#524057':'#60465c');rect(c,x,y,27,1,'#936576')
+      rect(c,x,y,28,11,r()<.62?'#4f3d56':'#5e445a');rect(c,x,y,27,1,'#906378')
+      if(r()<.12)rect(c,x+3,y+3,5,1,'#3a2b42')
     }
-    rect(c,31,21,514,56,'#292139')
-    for(let x=32;x<543;x+=26){rect(c,x,24,24,49,'#473352');rect(c,x,25,24,2,'#916181')}
+    // Cutaway walls around room perimeter
+    rect(c,24,18,528,59,'#261e36')
+    for(let x=32;x<543;x+=26){rect(c,x,24,24,49,'#453150');rect(c,x,25,24,2,'#936483')}
+    rect(c,24,18,8,282,'#1e172f');rect(c,544,18,8,282,'#1e172f')
+    rect(c,24,292,528,12,'#1a1428')
     for(const x of [168,395]){
-      rect(c,x-20,22,40,51,night);rect(c,x-17,25,34,45,'#565283')
-      for(let j=0;j<19;j++)rect(c,x-15+r(30),26+r(35),1,1,ice)
-      for(let j=0;j<33;j+=4)rect(c,x-16+j,70,4,-r(11),'#151735')
+      rect(c,x-20,22,40,51,night);rect(c,x-17,25,34,45,obs?'#252a59':'#565283')
+      for(let j=0;j<24;j++)rect(c,x-15+r(30),26+r(35),1,1,ice)
+      for(let j=0;j<33;j+=4)rect(c,x-16+j,70,4,-r(12),'#151735')
       rect(c,x-1,25,2,45,night);rect(c,x-17,47,34,2,night)
       rect(c,x-22,71,44,4,'#b9908d')
       for(const side of [-1,1])lantern(c,x+side*29,59)
     }
-    rect(c,154,96,270,147,'#302244');rect(c,157,99,264,141,'#cd9268');rect(c,159,101,260,137,office?'#214558':m.room==='Iris Row'?'#354d5d':'#773a58')
+    // Plush rug or tactical floor deck
+    rect(c,154,96,270,147,'#2d2040');rect(c,157,99,264,141,'#cd9268')
+    rect(c,159,101,260,137,office?'#1c3f52':m.room==='Iris Row'?'#344c5c':'#743855')
     for(let x=169;x<412;x+=12){rect(c,x,108,6,3,gold);rect(c,x,228,6,3,gold)}
-    for(const n of [44,47,61])ellipse(c,288,169,n,'#d89070')
+    for(const n of [44,47,61])ellipse(c,288,169,n,office?'#54b5c6':'#d89070')
     for(const x of [186,389])for(const y of [121,213]){
-      for(let j=-7;j<=7;j++)rect(c,x-Math.abs(j)*.55,y+j,Math.abs(j)+1,1,'#c68470')
+      for(let j=-7;j<=7;j++)rect(c,x-Math.abs(j)*.55,y+j,Math.abs(j)+1,1,office?'#7efaf1':'#c68470')
     }
+    // Exactly four known planets displayed on office wall (NO 5th world!).
     if(office)for(let j=0;j<4;j++){
       const x=234+j*36,y=51-Math.sin(j)*8
       disk(c,x,y,9,['#78efef','#ffb974','#9283ff','#e76d9a'][j])
       ellipse(c,x,y,12,'#f1ebce',1)
     }
+    // Exit mat pointing south
     rect(c,259,248,58,54,'#8b5964');rect(c,259,285,58,4,gold)
+    rect(c,278,266,20,3,cyan);rect(c,284,270,8,3,cyan)
     return c.canvas
   }
-  for(let i=0;i<3100;i++){
+  // Organic grass/soil/moss patches
+  for(let i=0;i<3300;i++){
     const x=r(m.w),y=r(m.h)
     disk(c,x,y,r(32)+4,p[Math.floor(r(3))],.64)
   }
-  for(let i=0;i<41500;i++){
+  for(let i=0;i<43000;i++){
     const x=r(m.w),y=r(m.h)
     rect(c,x,y,1+r(4),1+r(2),r()<.45?p[3]:p[2])
     if(i%6===0){rect(c,x,y-2,1,3,p[3]);rect(c,x+2,y-1,1,2,p[3])}
-    if(i%39===0){rect(c,x+1,y-2,2,2,i%4?'#cb85af':'#ffc78e');rect(c,x+4,y,1,2,'#fabdd0')}
+    if(i%36===0){
+      rect(c,x+1,y-2,2,2,i%3===0?'#df719b':i%2?'#c697ff':'#ffc78e')
+      rect(c,x+4,y,1,2,'#fabdd0')
+    }
+  }
+  // Lush petal carpets around Aven's garden and West orchard.
+  if(m.region==='aven'){
+    for(const [gx,gy,rad] of [[660,313,125],[139,351,95],[531,297,75]]){
+      for(let i=0;i<90;i++){
+        const a=r(6.28),d=r(rad),px=gx+Math.cos(a)*d,py=gy+Math.sin(a)*d*.7
+        rect(c,px,py,2,1,i%3===0?'#e6739d':i%3===1?'#c99dff':'#ffd08e')
+      }
+    }
   }
   paving(c,m);water(c,m)
   if(m.region==='aven')for(const f of m.finds)landmark(c,f.x,f.y,f.label)
+  // Soft contact shadows & warm window spill ovals beneath houses.
   for(const o of m.props){
     const {x,y,w,h}=o
     disk(c,x+7,y-2,w*.76,'#0c0e2754',.27)
     if(o.kind==='house'){
       rect(c,x-w/2+8,y-h+8,w,h,'#100d2988')
+      for(const s of [-1,1])glow(c,x+s*30,y+12,24,'#ffaf4728')
       for(let a=0;a<4;a++){
         rect(c,x-19-a*3,y+14-a*4,38+a*6,5,'#493956')
         rect(c,x-19-a*3,y+14-a*4,38+a*6,2,'#a099ad')
@@ -174,17 +357,14 @@ export function landscape(m:World){
     }
     if(o.kind==='tree'||o.kind==='pine')disk(c,x+10,y-2,29,'#15122f60',.49)
   }
-  for(let j=0;j<20;j++){
-    rect(c,j,j,m.w-2*j,1,'#16132b');rect(c,j,m.h-1-j,m.w-2*j,1,'#16132b')
-    rect(c,j,0,1,m.h,'#16132b');rect(c,m.w-1-j,0,1,m.h,'#16132b')
-  }
+  clifftopEdges(c,m)
   return c.canvas
 }
 const grove=[
- ['#182438','#204044','#2e6360','#418675','#71b58c'],
- ['#261938','#4f2859','#8d487d','#c36890','#ffabc1'],
- ['#211c41','#353164','#514a88','#8068b1','#b096e1'],
- ['#22223d','#2d4948','#427060','#73a473','#b4cf8c']
+ ['#182438','#204044','#2e6360','#418675','#78bc8c'],
+ ['#261938','#4f2859','#8d487d','#c86e96','#ffabc1'],
+ ['#211c41','#353164','#514a88','#826ab5','#b89ee6'],
+ ['#20233c','#2c4d4a','#40785e','#6ea872','#b7d48e']
 ]
 function crown(c:Pen,o:Prop){
   const r=rand(o.seed),p=grove[o.kind==='pine'?0:Math.floor(r(4))],height=28+r(14)
@@ -234,8 +414,15 @@ function house(c:Pen,o:Prop){
   for(let x=-h+4;x<h-4;x+=16)for(let y=-43;y<-5;y+=8){
     rect(c,x,y,13,6,((x+y)%3)?'#61526d':'#584964')
   }
+  // Climbing garden ivy on estate and residences.
+  if(o.label==='Vale Estate'||o.label==='Lantern House'){
+    for(let iy=-44;iy<-8;iy+=4){
+      rect(c,-h+6,iy,5,4,'#2f6351');rect(c,-h+7,iy+1,2,2,'#6ea872')
+      if(iy%8===0)rect(c,-h+8,iy+1,2,2,'#e06b8e')
+    }
+  }
   rect(c,-h,-7,w,5,'#897388')
-  for(let s of [-1,1]){
+  for(const s of [-1,1]){
     for(let n=0;n<(elite?2:1);n++){
       const x=s*(29+n*22)
       rect(c,x-7,-37,15,27,night);rect(c,x-5,-35,11,22,'#bd645e')
@@ -245,6 +432,7 @@ function house(c:Pen,o:Prop){
     rect(c,s*(h-7)-4,-56,9,55,'#2b2546')
     rect(c,s*(h-7)-2,-54,4,52,'#a68685')
   }
+  // Recessed cyan-transom doorway indicating enterable building.
   rect(c,-15,-34,30,35,night);rect(c,-12,-32,24,31,'#885467')
   rect(c,-9,-30,18,29,'#221b38');rect(c,-9,-30,18,3,cyan);rect(c,-9,-26,2,24,'#4f969e')
   rect(c,4,-14,2,4,gold);rect(c,-13,-1,26,2,gold)
@@ -297,15 +485,20 @@ export function object(c:Pen,o:Prop){
       glow(c,0,-65,29,'#59fffc80');break
     case 'flower':
       rect(c,-w/2,-h,w,h,night);rect(c,-w/2,-h-3,w,h,'#5b405c')
-      for(let i=0;i<w*1.3;i++){
+      for(let i=0;i<w*1.4;i++){
         const x=r(w-5)-w/2,y=-r(h)-8
         rect(c,x,y,5,7,i%2?'#305660':'#5c9576')
-        rect(c,x,y,4,3,i%4?'#d5689e':gold);rect(c,x,y,2,1,'#ffced6')
+        rect(c,x,y,4,3,i%4===0?gold:i%4===1?'#e06b8e':i%4===2?'#c394ff':'#f59b78')
+        rect(c,x,y,2,1,'#ffe4ea')
       }break
     case 'rock':
-      disk(c,0,-6,13,'#28223e',.7);disk(c,-1,-10,11,'#5b5471',.64);disk(c,-4,-13,6,'#867995',.5);break
+      disk(c,0,-6,13,'#28223e',.7);disk(c,-1,-10,11,'#5b5471',.64)
+      disk(c,-4,-13,6,'#867995',.5);rect(c,-5,-15,4,2,'#49845e');break
     case 'wall':
-      for(let x=-w/2;x<w/2;x+=15){rect(c,x,-22,15,22,'#282139');rect(c,x,-20,14,15,'#645472');rect(c,x-1,-24,15,9,'#a397aa')}
+      for(let x=-w/2;x<w/2;x+=15){
+        rect(c,x,-22,15,22,'#282139');rect(c,x,-20,14,15,'#645472');rect(c,x-1,-24,15,9,'#a397aa')
+        if(r()<.3)rect(c,x+2,-19,4,2,'#49845e')
+      }
       break
     case 'pylon':case 'crystal':
       rect(c,-12,-10,24,11,night);rect(c,-9,-45,18,40,'#3d3852');rect(c,-5,-40,10,32,'#23263e')

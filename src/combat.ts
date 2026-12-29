@@ -1,57 +1,89 @@
 import type {Game} from './game.ts'
 import type {Input} from './player.ts'
-import {angle,distance,visible} from './physics.ts'
+import {angle,distance,slide,visible} from './physics.ts'
 import {armored,shielding,type Enemy} from './enemies.ts'
 import {blades,relics} from './equipment.ts'
 export interface Bolt {x:number;y:number;vx:number;vy:number;good:boolean;damage:number;life:number}
-function hit(g:Game,e:Enemy,dmg:number,source:'gun'|'blade'|'burst'|'return'){
+const angleDiff=(a:number,b:number)=>{
+  let d=(a-b)%(Math.PI*2)
+  if(d>Math.PI)d-=Math.PI*2
+  if(d<-Math.PI)d+=Math.PI*2
+  return Math.abs(d)
+}
+function hit(g:Game,e:Enemy,dmg:number,source:'gun'|'blade'|'burst'|'return',knock=0,fromAngle=0){
   if(e.hp<=0||e.shift>0)return
   if(g.stage.counter&&e.role==='turret'&&source!=='return'){
-    g.fx(e.x,e.y-12,'#ffcc73',3)
+    g.fx(e.x,e.y-12,'#ffcc73',3);g.sound('clang')
     return
   }
   if(armored(e)&&source!=='burst'&&source!=='return'||shielding(e)&&source==='gun'){
-    g.fx(e.x,e.y-15,'#ffc568',3);return
+    g.fx(e.x,e.y-15,'#ffc568',3);g.sound('clang');return
   }
-  e.hp-=dmg;e.flash=.08
+  e.hp-=dmg;e.flash=.09
+  if(!e.boss&&e.role!=='target'&&e.role!=='turret'&&knock>0){
+    slide(g.m,e,Math.cos(fromAngle)*knock,Math.sin(fromAngle)*knock,9)
+  }
   if(e.boss&&e.phase<3&&e.hp<=e.max*(3-e.phase)/3){
     e.hp=e.max*(3-e.phase)/3;e.phase++;e.shift=.56;e.warning=e.charge=0;e.step=e.phase-1;e.wait=.3
     g.shake=4;g.fx(e.x,e.y-20,'#bf97ff',25);g.sound('burst')
   }
-  g.fx(e.x,e.y-13,e.hp<=0?'#ff9569':'#fff2cf',e.hp<=0?22:4)
+  g.fx(e.x,e.y-13,e.hp<=0?'#ff9569':'#fff2cf',e.hp<=0?22:5)
   if(e.hp<=0){
-    g.sound('break');g.shake=2;g.points+=100;g.kills++
+    g.sound('break');g.shake=2.5;g.points+=100;g.kills++
     if(e.role!=='target'&&g.kills%3===0)g.orbs.push({x:e.x,y:e.y})
   }
 }
 export function combat(g:Game,i:Input,dt:number){
-  const p=g.p,blade=blades[g.run.loadout.blade],power=relics[g.run.loadout.power]
+  const p=g.p,bladeKey=g.run.loadout.blade in blades?g.run.loadout.blade:'pulse'
+  const blade=blades[bladeKey],power=relics[g.run.loadout.power]
   g.energy=Math.min(100,g.energy+dt*power.charge)
   if(i.press.has('burst')&&g.run.relic&&g.energy>=100){
     g.energy=0;g.pulse=.52;p.inv=1.15;g.sound('burst');g.shake=5
-    for(const e of g.foes)if(distance(e,p)<power.radius)hit(g,e,power.damage,'burst')
+    for(const e of g.foes)if(distance(e,p)<power.radius)hit(g,e,power.damage,'burst',26,angle(p,e))
     g.bolts=[];g.strikes=[]
   }
   if(i.press.has('strike')&&!p.swing){
-    p.swing=blade.cooldown;g.sound('blade')
-    for(const e of g.foes)if(distance(e,p)<blade.reach&&visible(g.m,p,e)){
-      if(!e.boss)e.charge=0
-      e.open=1.3;hit(g,e,blade.damage,'blade')
+    const step=p.comboTimer>0?(p.combo%3)+1:1
+    p.combo=step;p.comboTimer=.95
+    p.swing=step===3?blade.cooldown*.92:blade.cooldown
+    const mult=step===3?1.4:step===2?1.15:1
+    const reach=blade.reach+(step===3?8:0)
+    // Auto-orient toward nearest close visible threat if not aiming with mouse.
+    if(i.mouse)p.dir=angle(p,g.cam.aim(i.mouse))
+    else{
+      const near=g.foes.filter(e=>distance(p,e)<reach+18&&visible(g.m,p,e)).sort((a,b)=>distance(a,p)-distance(b,p))[0]
+      if(near)p.dir=angle(p,near)
+    }
+    g.slashFx.push({x:p.x,y:p.y,a:p.dir,r:reach,t:.22,max:.22,blade:bladeKey,step})
+    g.sound(step===3?'bladeHeavy':'blade')
+    for(const e of g.foes){
+      const d=distance(e,p),inArc=blade.arc>=Math.PI||angleDiff(angle(p,e),p.dir)<=blade.arc/2+.35||d<24
+      if(d<reach&&inArc&&visible(g.m,p,e)){
+        if(!e.boss)e.charge=0
+        e.open=bladeKey==='tonfa'?1.65:1.3
+        hit(g,e,Math.round(blade.damage*mult),'blade',blade.knock*(step===3?1.45:1),angle(p,e))
+      }
     }
   }
-  if((i.held.has('fire')||i.press.has('fire')||i.mouse)&&!p.shot&&!p.dodge&&p.swing<.32){
+  if((i.held.has('fire')||i.press.has('fire')||i.mouse)&&!p.shot&&!p.dodge&&p.swing<.28){
     if(i.mouse)p.dir=angle(p,g.cam.aim(i.mouse))
     else{
       const aim=g.foes.filter(e=>distance(p,e)<235&&visible(g.m,p,e)).sort((a,b)=>distance(a,p)-distance(b,p))[0]
       if(aim)p.dir=angle(p,aim)
     }
     p.shot=.19;g.fire(p,p.dir,315,true,1);g.sound('fire')
+    g.fx(p.x+Math.cos(p.dir)*13,p.y+Math.sin(p.dir)*13-11,'#7efaf1',2)
   }
   for(const b of g.bolts){
     b.x+=b.vx*dt;b.y+=b.vy*dt;b.life-=dt
     if(g.m.solid(b.x,b.y,1)){b.life=0;continue}
-    if(!b.good&&p.swing>blade.cooldown-blade.reflect&&distance(b,p)<49){
-      b.vx*=-2;b.vy*=-2;b.good=true;b.damage=5;g.points+=35;g.sound('blade')
+    if(!b.good&&p.swing>0&&distance(b,p)<(bladeKey==='tonfa'?58:49)){
+      const elapsed=Math.max(0,(p.combo===3?blade.cooldown*.92:blade.cooldown)-p.swing)
+      if(elapsed<blade.reflect+.05){
+        b.vx*=-2;b.vy*=-2;b.good=true;b.damage=bladeKey==='tonfa'?7:5;g.points+=35
+        g.parryFx.push({x:p.x,y:p.y-12,t:.26})
+        g.fx(b.x,b.y-12,'#b8fffa',12);g.shake=2;g.sound('parry')
+      }
     }
     for(const box of g.boxes)if(box.hp&&distance(box,b)<14){
       b.life=0;box.hp--;g.fx(box.x,box.y,'#ffbf65',7)
@@ -61,10 +93,15 @@ export function combat(g:Game,i:Input,dt:number){
     if(b.life<=0)continue
     if(b.good){
       for(const e of g.foes)if(distance(b,e)<(e.boss?23:13)){
-        hit(g,e,b.damage,b.damage>1?'return':'gun');b.life=0;break
+        hit(g,e,b.damage,b.damage>1?'return':'gun',b.damage>1?16:4,Math.atan2(b.vy,b.vx))
+        b.life=0;break
       }
     }else if(distance(b,p)<11){g.hurt(b.damage);b.life=0}
   }
   g.foes=g.foes.filter(e=>e.hp>0)
   g.bolts=g.bolts.filter(b=>b.life>0)
+  for(const s of g.slashFx)s.t-=dt
+  g.slashFx=g.slashFx.filter(s=>s.t>0)
+  for(const r of g.parryFx)r.t-=dt
+  g.parryFx=g.parryFx.filter(r=>r.t>0)
 }

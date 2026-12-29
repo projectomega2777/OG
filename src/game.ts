@@ -1,5 +1,6 @@
 import type {Stage,Pt,XY} from './data.ts'
 import type {Run} from './save.ts'
+import type {BladeKey} from './equipment.ts'
 import {move,player,type Input} from './player.ts'
 import {combat,type Bolt} from './combat.ts'
 import {enemies,spawn,type Enemy} from './enemies.ts'
@@ -7,6 +8,8 @@ import {distance,route,angle,slide,visible} from './physics.ts'
 import {Camera} from './camera.ts'
 import {outside,interior,exterior,inside,xy,pos,surveyStops,type World} from './world.ts'
 
+export interface SlashFx {x:number;y:number;a:number;r:number;t:number;max:number;blade:BladeKey;step:number}
+export interface ParryFx {x:number;y:number;t:number}
 type Focus=Pt&{label:string,action:'door'|'exit'|'use'|'find'|'npc',id:string}
 export class Game{
   stage:Stage;run:Run;sound:(id:string)=>void
@@ -19,6 +22,7 @@ export class Game{
   foes:Enemy[]=[];boxes:{x:number,y:number,hp:number}[]=[];orbs:Pt[]=[]
   bolts:Bolt[]=[];strikes:{x:number,y:number,t:number}[]=[]
   sparks:{x:number,y:number,vx:number,vy:number,c:string,t:number}[]=[]
+  slashFx:SlashFx[]=[];parryFx:ParryFx[]=[]
   constructor(stage:Stage,run:Run,sound:(id:string)=>void,camera=new Camera()){
     this.stage=stage;this.run=run;this.sound=sound
     this.p=player(...run.spawn,(run.upgrade==='shell'?130:100)+run.finds.length*3)
@@ -75,7 +79,8 @@ export class Game{
       this.m=a.action==='door'?interior(s.region,a.id):outside(s.region)
       const point=this.m.room?inside:exterior(this.m.door(a.id))
       Object.assign(this.p,xy(point),{dodge:0,dir:this.m.room?-Math.PI/2:Math.PI/2})
-      this.bolts=[];this.sparks=[];this.orbs=[];this.repath=0;this.cam.snap(this.p,this.m,this.partner)
+      this.bolts=[];this.sparks=[];this.orbs=[];this.slashFx=[];this.parryFx=[];this.repath=0
+      this.cam.snap(this.p,this.m,this.partner)
       this.info(this.m.room||'Back outside')
     }else if(a.action==='find'){
       this.run.finds.push(a.id);this.p.max+=3;this.p.hp=this.p.max;this.run.score+=200

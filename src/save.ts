@@ -1,19 +1,35 @@
-import {chapter,allStages,medals,type XY} from './data.ts'
-import {standard,type Loadout} from './equipment.ts'
+import {chapter,allStages,medals,type Region,type XY} from './data.ts'
+import {bladeKeys,standard,type BladeKey,type Loadout} from './equipment.ts'
 import type {View} from './camera.ts'
-export const defaultKeys={left:'KeyA',right:'KeyD',up:'KeyW',down:'KeyS',dash:'Space',fire:'KeyJ',strike:'KeyK',act:'KeyE',burst:'KeyF',map:'KeyM',camera:'KeyC'}
+export type Lang='en'|'hi'
+export const defaultKeys={left:'KeyA',right:'KeyD',up:'KeyW',down:'KeyS',dash:'Space',fire:'KeyJ',strike:'KeyK',act:'KeyE',burst:'KeyF',map:'KeyM',camera:'KeyC',starmap:'KeyG'}
 export type Action=keyof typeof defaultKeys
-export const labels:Record<Action,string>={left:'West',right:'East',up:'North',down:'South',dash:'Dodge',fire:'Fire',strike:'Blade / parry',act:'Interact',burst:'Null Relic',map:'Map',camera:'Switch camera'}
+export const labels:Record<Action,string>={left:'West',right:'East',up:'North',down:'South',dash:'Dodge',fire:'Fire',strike:'Blade / parry',act:'Interact',burst:'Null Relic',map:'Map',camera:'Switch camera',starmap:'Star map'}
 export const actions=Object.keys(defaultKeys) as Action[]
-export const defaults={volume:40,muted:false,quality:2,motion:true,type:true,large:false,assist:false,camera:'cinematic' as View,keys:{...defaultKeys}}
+export const defaults={
+  volume:40,musicVol:55,voiceVol:85,muted:false,quality:2,motion:true,type:true,large:false,assist:false,
+  camera:'cinematic' as View,lang:'en' as Lang,keys:{...defaultKeys}
+}
 export type Settings=typeof defaults
 export function preferences(saved:Partial<Settings>):Settings{
   const opts={...structuredClone(defaults),...saved}
   if(opts.camera!=='exploration'&&opts.camera!=='cinematic')opts.camera=defaults.camera
-  // A previous player may already have assigned C to an attack or interaction.
+  if(opts.lang!=='en'&&opts.lang!=='hi')opts.lang='en'
+  if(!Number.isFinite(opts.volume))opts.volume=defaults.volume
+  if(!Number.isFinite(opts.musicVol))opts.musicVol=defaults.musicVol
+  if(!Number.isFinite(opts.voiceVol))opts.voiceVol=defaults.voiceVol
+  opts.volume=Math.max(0,Math.min(100,opts.volume))
+  opts.musicVol=Math.max(0,Math.min(100,opts.musicVol))
+  opts.voiceVol=Math.max(0,Math.min(100,opts.voiceVol))
+  const used=(k:Partial<Record<Action,string>>)=>Object.values(k).filter(Boolean)
+  // A previous player may already have assigned C or G to an attack or interaction.
   if(opts.keys&&!opts.keys.camera){
-    const free=[...'CVBZRTYUIOPLNHG'].map(k=>'Key'+k).find(k=>!Object.values(opts.keys).includes(k))
+    const free=[...'CVBZRTYUIOPLNHG'].map(k=>'Key'+k).find(k=>!used(opts.keys).includes(k))
     opts.keys={...opts.keys,camera:free||'KeyC'}
+  }
+  if(opts.keys&&!opts.keys.starmap){
+    const free=[...'GNHBVRZTUIOPL'].map(k=>'Key'+k).find(k=>!used(opts.keys).includes(k))
+    opts.keys={...opts.keys,starmap:free||'KeyG'}
   }
   if(!opts.keys||actions.some(a=>!/^(Key[A-Z]|Digit\d|ShiftLeft|Space)$/.test(opts.keys[a])))opts.keys={...defaults.keys}
   return opts
@@ -21,7 +37,8 @@ export function preferences(saved:Partial<Settings>):Settings{
 export function fresh(hard=false){
   return {version:2,stage:chapter[0].id,hard,elapsed:0,deaths:0,score:0,saved:0,kills:0,medals:[] as string[],
     packets:0,upgrade:'',relic:false,done:false,spawn:[394,287] as XY,room:'',finds:[] as string[],
-    loadout:{...standard} as Loadout,board:false,orders:[] as string[]}
+    loadout:{...standard} as Loadout,board:false,orders:[] as string[],
+    unlockedBlades:['pulse'] as BladeKey[],visited:['aven'] as Region[]}
 }
 export type Run=ReturnType<typeof fresh>
 
@@ -36,9 +53,16 @@ export function write(key:string,value:unknown){
 }
 export function checkpoint():Run|null{
   const r=read<Run|null>('run',null)
-  return r?.version===2&&Array.isArray(r.finds)&&Array.isArray(r.spawn)&&allStages.some(s=>s.id===r.stage)&&Array.isArray(r.medals)
+  if(!(r?.version===2&&Array.isArray(r.finds)&&Array.isArray(r.spawn)&&allStages.some(s=>s.id===r.stage)&&Array.isArray(r.medals)
     &&r.medals.every(m=>medals.includes(m))
-    &&[r.score,r.packets,r.elapsed,r.kills,r.saved,r.deaths].every(Number.isFinite)?r:null
+    &&[r.score,r.packets,r.elapsed,r.kills,r.saved,r.deaths].every(Number.isFinite)))return null
+  // Safe backward-compatible migration for older version-2 saves.
+  r.orders=Array.isArray(r.orders)?r.orders:[]
+  r.unlockedBlades=Array.isArray(r.unlockedBlades)?r.unlockedBlades.filter(b=>bladeKeys.includes(b)):['pulse']
+  if(!r.unlockedBlades.includes('pulse'))r.unlockedBlades.unshift('pulse')
+  if(!r.loadout||!bladeKeys.includes(r.loadout.blade))r.loadout={...standard}
+  r.visited=Array.isArray(r.visited)&&r.visited.length?r.visited:['aven']
+  return r
 }
 export function clock(time:number){
   return [Math.floor(time/60),Math.floor(time%60)].map(i=>String(i).padStart(2,'0')).join(':')

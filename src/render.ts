@@ -1,11 +1,12 @@
 import {type Pen,pen,rect,line,disk,glow,gold,night,cyan,ice,grade} from './paint.ts'
 import {landscape,object,ellipse} from './scenery.ts'
-import {type World,type Prop,outside,xy,inside,exterior} from './world.ts'
-import {walker,robot} from './actors.ts'
+import {type World,type Prop,outside} from './world.ts'
+import {walker,robot,seedling} from './actors.ts'
 import {armored} from './enemies.ts'
+import {blades} from './equipment.ts'
 import {distance,clamp} from './physics.ts'
 import type {Pt} from './data.ts'
-import type {Game} from './game.ts'
+import type {Game,SlashFx} from './game.ts'
 import {asset} from './assets.ts'
 import type {Camera} from './camera.ts'
 type Frame=Pick<Camera,'x'|'top'|'width'|'height'|'pitch'>
@@ -19,6 +20,42 @@ function marker(c:Pen,x:number,y:number,t:number,color=gold){
     rect(c,x-w,y+j,w*2+1,1,color)
   }
   rect(c,x-1,y-2,3,5,night)
+}
+function drawSlash(c:Pen,s:SlashFx,pitch:number){
+  const spec=blades[s.blade],p=1-s.t/s.max
+  const alpha=Math.max(0,1-p*p)
+  const col=s.step===3?gold:spec.color
+  c.save();c.globalAlpha=alpha
+  if(s.blade==='pike'){
+    const len=s.r*(.55+.45*Math.sin(p*Math.PI))
+    const ex=s.x+Math.cos(s.a)*len,ey=s.y-10+Math.sin(s.a)*len*pitch
+    line(c,s.x,s.y-10,ex,ey,spec.trail,5)
+    line(c,s.x,s.y-10,ex,ey,col,3)
+    line(c,s.x,s.y-10,ex,ey,ice,1)
+    glow(c,ex,ey,14,col+'99')
+  }else if(s.blade==='tonfa'){
+    const r=s.r*(.62+.32*p)
+    for(const offset of [-1,1]){
+      const a0=s.a+offset*1.2-1.1,a1=a0+2.2
+      for(let k=0;k<18;k++){
+        const aa=a0+(a1-a0)*k/18
+        rect(c,s.x+Math.cos(aa)*r-1,s.y-10+Math.sin(aa)*r*pitch-1,3,3,k>12?ice:col)
+      }
+    }
+  }else{
+    const sweep=spec.arc*(s.step===3?1.18:1)
+    const flip=s.step===2?-1:1
+    const start=s.a-sweep*.5*flip,end=start+sweep*(.3+.7*p)*flip
+    const steps=22
+    for(let k=0;k<=steps;k++){
+      const aa=start+(end-start)*k/steps
+      const rad=s.r*(.74+.22*Math.sin(k/steps*Math.PI))
+      const px=s.x+Math.cos(aa)*rad,py=s.y-10+Math.sin(aa)*rad*pitch
+      rect(c,px-2,py-2,4,4,k<steps*.5?spec.trail:col)
+      if(k>steps*.75)rect(c,px-1,py-1,2,2,ice)
+    }
+  }
+  c.restore()
 }
 const shapes=new WeakMap<Prop,HTMLCanvasElement>()
 const ground=new WeakMap<World,HTMLCanvasElement>()
@@ -70,7 +107,9 @@ export function chart(c:Pen,g:Game){
   c.save()
   c.translate((c.canvas.width-m.w*s)/2,(c.canvas.height-m.h*s)/2)
   c.scale(s,s)
-  rect(c,0,0,m.w,m.h,'#191b33')
+  rect(c,0,0,m.w,m.h,'#13152a')
+  // Subtle cliff-rim outline on atlas
+  rect(c,18,18,m.w-36,m.h-36,'#1e233b')
   for(const w of m.waters){
     rect(c,w.left,0,w.right-w.left,m.h,'#1d6379')
     for(const y of w.crossings)rect(c,w.left-9,y-36,w.right-w.left+18,72,'#956c68')
@@ -127,11 +166,32 @@ export class Render{
     if(!bg){bg=landscape(m);ground.set(m,bg)}
     c.save();c.translate(-px,-top)
     c.drawImage(bg,0,0,m.w,row(m.h))
+    // Animated water ripples & cliffside waterfall mist spray!
     for(const b of m.waters){
       for(let j=0;j<Math.ceil(m.h/4);j++){
         const y=(j*4+Math.floor(a*9))%m.h
         if(row(y)<top||row(y)>top+h)continue
         if(b.crossings.every(k=>Math.abs(k-y)>42))rect(c,b.left+7+(j*113)%(b.right-b.left-27),row(y),6+Math.sin(a+j)*5,1,'#89e9ff89')
+      }
+      if(!m.room&&q){
+        // South cliff waterfall animated streaks & billowing mist puffs
+        for(let i=0;i<6;i++){
+          const fx=b.left+6+(i*(b.right-b.left-12))/5
+          const fy=row(m.h-24)+((a*26+i*11)%row(24))
+          rect(c,fx,fy,3,6,'#d8fffb99')
+        }
+        for(let i=0;i<3;i++){
+          const mx=b.left+20+i*32+Math.sin(a*.9+i)*8
+          glow(c,mx,row(m.h-8),26,'#c2f4f833')
+        }
+      }
+    }
+    // Gentle valley mist wisps drifting outside Aven's mountain rim.
+    if(!m.room&&q){
+      for(let i=0;i<8;i++){
+        const mx=((i*240+a*12)%m.w)
+        if(row(m.h-6)>=top&&row(m.h-6)<=top+h+24)glow(c,mx,row(m.h-6),68,'#8582b822')
+        if(top<38)glow(c,((i*260+a*9)%m.w),row(12),58,'#7c77ad1c')
       }
     }
     const nearby=(o:Pt)=>o.x>px-144&&o.x<px+w+144&&o.y>py-30&&row(o.y)<top+h+186
@@ -140,11 +200,13 @@ export class Render{
     const objects=m.props.filter(nearby)
     for(const o of objects){
       add(o.y,()=>{
-        if(obscures(o,p,pitch))c.globalAlpha=.25
-        else if(g&&(g.foes.some(e=>obscures(o,e,pitch))||g.escort&&obscures(o,g.escort,pitch)))c.globalAlpha=.43
+        if(obscures(o,p,pitch))c.globalAlpha=.30
+        else if(g&&(g.foes.some(e=>obscures(o,e,pitch))||g.escort&&obscures(o,g.escort,pitch)))c.globalAlpha=.46
         drawProp(c,o);c.globalAlpha=1
       })
     }
+    // Lina's potted unopened seedling right beside her in Aven's garden.
+    if(m.region==='aven'&&!m.room)add(317,()=>seedling(c,679,317,a))
     if(m.room){ellipse(c,288,row(263),21,cyan,.53*pitch);marker(c,288,row(269),a,cyan)}
     const target=g?.target
     if(g&&target&&!g.foes.length&&distance(p,target)>98){
@@ -204,14 +266,20 @@ export class Render{
               for(let k=1-e.phase;k<e.phase;k++)ring(e.aim.x+k*45,e.aim.y,27,'#ff8b5a')
             }else{
               const len=e.boss?186:e.role==='rusher'?128:192
-              for(let d=12;d<len;d+=6)rect(c,e.x+Math.cos(e.dir)*d,row(e.y+Math.sin(e.dir)*d),3,3,'#ffb261')
+              for(let d=12;d<len;d+=7){
+                const lx=e.x+Math.cos(e.dir)*d,ly=row(e.y+Math.sin(e.dir)*d)
+                rect(c,lx-1,ly-1,3,3,d%14<7?'#ffb261':'#ff6d5a')
+              }
             }
           }
           if(nearby(e))add(e.y,()=>{
             disk(c,e.x,e.y,14,'#0e092588',.39)
             if(e.shift>0)glow(c,e.x,e.y-22,47,'#be8cffcf')
             else robot(c,e,t)
-            if(armored(e))ellipse(c,e.x,e.y-28,35,gold,1,2)
+            if(armored(e)){
+              ellipse(c,e.x,e.y-28,35,gold,1,2)
+              if(e.boss)ellipse(c,e.x,e.y-28,41,ice,.9,1)
+            }
           })
         }
         for(const s of g.strikes){
@@ -239,7 +307,6 @@ export class Render{
       const facing=Math.atan2(Math.sin(v.dir)*pitch,Math.cos(v.dir))
       walker(c,'NICRIS',p.x,p.y,facing,a,v.run,v.shot>0,g.run.loadout)
       c.globalAlpha=1
-      if(v.swing>.33)ellipse(c,p.x,p.y-8,52-(.55-v.swing)*88,cyan,.85*pitch,3)
       if(g.pulse>0){
         const pic=asset('fx/relic'),r=(.52-g.pulse)*310
         if(pic)c.drawImage(pic,Math.floor(r/21)*128,0,128,128,p.x-r,p.y-r,r*2,r*2)
@@ -253,11 +320,29 @@ export class Render{
       const shift=row(item.y)-Math.round(item.y)
       c.translate(0,shift);item.draw();c.translate(0,-shift)
     })
+    if(g){
+      for(const s of g.slashFx)drawSlash(c,s,pitch)
+      for(const pf of g.parryFx){
+        const pr=(1-pf.t/.26)*38+10
+        c.save();c.globalAlpha=pf.t/.26
+        ellipse(c,pf.x,row(pf.y),pr,'#b8fffa',.9,2)
+        ellipse(c,pf.x,row(pf.y),pr*.65,ice,.9,1)
+        glow(c,pf.x,row(pf.y),pr,'#b8fffa55')
+        c.restore()
+      }
+    }
     if(q){
       for(const o of objects)if(o.kind==='lamp'||o.kind==='fountain')glow(c,o.x,row(o.y)-24,45+Math.sin(a*3+o.x)*3,o.kind==='lamp'?'#ff9a385a':'#62fffa50')
       for(let j=0;j<q*32;j++){
         const x=px+((j*113+Math.sin(a+j)*8+3800-px*1.12)%768),y=py+((j*47-a*5%480+3500-py*1.12)%480)
         rect(c,x,row(y),2,1,j%2?'#fff4aeaf':'#f8aedfbc')
+      }
+      // Subtle floating rose/lilac petals over Aven garden & orchard.
+      if(m.region==='aven'&&!m.room&&q===2){
+        for(let j=0;j<12;j++){
+          const bx=540+((j*37+a*14)%260),by=210+((j*29+a*7)%190)
+          rect(c,bx+Math.sin(a+j)*5,row(by),2,1,j%2?'#eb7da5cc':'#d4a6ffbb')
+        }
       }
       if(q>1)for(let k=0;k<4;k++)glow(c,px+w*(k+.5)/4+Math.sin(a*.2+k)*21,top+20+Math.sin(k+a*.15)*60,163,'#b6bef424')
     }

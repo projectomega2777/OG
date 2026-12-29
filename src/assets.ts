@@ -8,6 +8,18 @@ export function clipUrl(id:string){
   const base='../assets/cutscenes/'+id+'_'+clips[id]
   return media[base+'.mp4']||media[base+'.webm']
 }
+const musicFiles=import.meta.glob('../assets/audio/music/*.{mp3,ogg,wav}',{eager:true,query:'?url',import:'default'}) as Record<string,string>
+export const musicCues=['aven_peace','transit_mystery','combat_tension','boss_encounter','cliffhanger_end'] as const
+export type MusicCue=typeof musicCues[number]
+export function musicUrl(cue:MusicCue){
+  const base='../assets/audio/music/'+cue
+  return musicFiles[base+'.ogg']||musicFiles[base+'.mp3']||musicFiles[base+'.wav']
+}
+const voiceFiles=import.meta.glob('../assets/audio/voice/**/*.{mp3,ogg,wav}',{eager:true,query:'?url',import:'default'}) as Record<string,string>
+export function voiceUrl(lang:'en'|'hi',lineId:string){
+  const base='../assets/audio/voice/'+lang+'/'+lineId
+  return voiceFiles[base+'.ogg']||voiceFiles[base+'.mp3']||voiceFiles[base+'.wav']
+}
 export const art=import.meta.glob('../assets/**/*.{png,webp}',{eager:true,query:'?url',import:'default'}) as Record<string,string>
 const cache=new Map<string,HTMLImageElement>()
 export function asset(key:string){

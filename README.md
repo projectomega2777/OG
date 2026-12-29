@@ -1,72 +1,56 @@
 # OG · Boundary 01
 
-A local overhead 2.5D action RPG. Play as NICRIS, meet Lina in the observatory garden, train with Rook and report to Ivara. Explore Aven in any direction. After the briefing, pick a field assignment or depart for Neris. Recover three evidence packets, protect the evacuation and finish the observatory sequence. This Codex development build has no public deployment or verified Astra checkpoint.
+A browser-native, original elevated top-down 2.5D pixel-art sci-fi action RPG starring **NICRIS**. Full **English and Hindi (हिन्दी)** support, dual switchable cameras, a mountain cliff-top Aven district, four distinct fictional melee weapons, an interactive rotating 4-planet **Star Map**, and a layered audio/voice/music system.
 
-## Play locally
+**Current branch:** `development/antigravity` (non-submission Antigravity continuation; preserved Codex baselines remain untouched on `development/codex` at `f5dfbae` and `checkpoint/codex-camera-20261229` at `7f85938`). No public deployment or competition submission has been performed.
 
-Open [OG on this computer](http://127.0.0.1:46129/) while preview is running. The title has a field guide, settings, mute and fullscreen controls. No player account, external service, paid content or installer is needed.
-
-If the preview has stopped, from PowerShell run the following in the current checkout.
+## Play Locally
 
 ```powershell
 Set-Location -LiteralPath 'D:\Gaming\og'
+npm run build
 npm run preview
 ```
 
-For a fresh checkout, install the locked packages with `npm ci`, then run `npm run build` before preview. This development environment used Node 26.13.0 and npm 11.20.0. The existing preview uses the compiled dist/ directory, which needs an HTTP server. Opening index.html directly from Explorer will not work.
-
-Use `npm run dev` for the development server at [port 46128](http://127.0.0.1:46128/). The host is loopback only. Save slots are per browser profile and origin, so switching between dev and preview also switches saves. A port-in-use warning may mean an existing OG server is running. Do not stop another project to free a port.
+Open [http://127.0.0.1:46129/](http://127.0.0.1:46129/). Use `npm run dev` for development at port `46128` (loopback only).
 
 ## Controls
 
 | Action | Default |
 |---|---|
-| Move | WASD or arrows. Combine two directions to move diagonally. |
-| Dodge | Space or Shift. Move to select a direction. |
-| Shoot | Hold J to track a visible enemy, or point and hold the mouse button. |
-| Pulse blade | K. Break a guard’s shield or reflect approaching fire. |
-| Interact | E to speak, scan, enter a building, leave or claim a discovery |
-| District map | M to open and close |
-| Null Relic | F after acquisition, when charged |
-| Advance dialogue | Enter, E, Space or click. First press finishes typing. |
-| Skip | Q or Esc for dialogue. Click Skip or press a key during a clip. |
-| Pause / journal | Esc / Tab |
-| Menus | Arrow keys, Enter or mouse |
+| Move | `WASD` or Arrow keys (8-direction normalized) |
+| Dodge | `Space` or `Shift` |
+| Ranged fire | Hold `J` (auto-tracks visible foe) or point & hold mouse button |
+| Melee / parry | `K` (3-hit combo chain, opens shields, reflects incoming shots) |
+| Swap unlocked blade | `1`–`4` or **Pause → Armory** (`Pulse Blade`, `Vane Sabre`, `Rift Tonfas`, `Lumen Pike`) |
+| Interact | `E` (talk, enter door, exit, scan, claim discovery) |
+| Null Relic | `F` (after Veyra acquisition, when charged) |
+| Switch camera | `C` or bottom-right button (**Exploration View** ↔ **Cinematic View**) |
+| District map | `M` |
+| Interactive Star Map | `G` (scroll or `+`/`−` to zoom out and reveal **Aven → Neris → Thalos → Veyra**) |
+| Pause / Mission Log | `Esc` / `Tab` |
+| Language toggle | **Title screen** corner button (`हिन्दी` / `EN`) or **Settings** |
+| Advance / Skip dialogue | `Enter` / `Space` / Click; `Q` or `Esc` to skip |
 
-The gold trail points toward the current objective. Blue doors lead indoors. Violet signals grant three additional maximum health and restore health once per discovery. The map shows all active objectives, including scans you can do in any order. Cross the river by any of three bridges and return to Command after the Warden. Choose a stronger suit or faster dodge recovery.
+## Audio & Media Slots (Optional — Fallbacks Active)
 
-Watch the cyan health and amber dodge bars. Shoot supply crates for healing. Use E to gather an escort and keep the unit near you until you both reach extraction. Defend the cyan ring during gate attacks. Evade marked lanes and attack bosses after the gold shield drops.
+- **Music (`assets/audio/music/`):** `aven_peace`, `transit_mystery`, `combat_tension`, `boss_encounter`, `cliffhanger_end` (`.ogg`/`.mp3`/`.wav`). Auto-loops, crossfades, and ducks under dialogue/voice. Silent fallback if missing.
+- **Voice (`assets/audio/voice/en/` & `hi/`):** Named `<lineId>.ogg` (`01.1.ogg` … `12.12.ogg`). Zero overlap, text fallback if missing. Full 114-line script & casting guide in [docs/11-Audio-And-Voice-Production.md](docs/11-Audio-And-Voice-Production.md).
+- **Visuals & Cutscenes:** See [docs/12-Asset-Generation-Checklist.md](docs/12-Asset-Generation-Checklist.md), [assets/README.md](assets/README.md), and `D:\Gaming\OG-AssetDesign\`.
 
-## Optional Aven assignments
+## Verification Commands
 
-The briefing opens six assignments. Each first clear grants 500 bonus points. Completed assignments carry a diamond on the board. Pause and choose **Leave assignment** to return early. **Depart for Neris** advances the main story.
+- `npm run build` — TypeScript check (`tsc --noEmit`) + Vite production bundle
+- `npm test` — 28 deterministic unit & full-route tests (cliff boundaries, melee combos/parry, 4-planet star map, bilingual EN/HI completeness, settings migration, all 6 Aven assignments, Standard + Challenge chapter routes)
+- `npm run test:camera` — Chrome dual-camera switching, aim inversion, occlusion, reload, combat, remapping, 3 viewports
+- `npm run test:features` — Chrome EN/HI Devanagari persistence, Lina's seedling, south cliff waterfall barrier, progressive 4-planet Star Map, Armory, Design Lab, independent audio sliders, 3 viewports
+- `npm run test:recovery` — Chrome collisions, doors, 3 bridges, map, discovery, defeat/retry, reset
+- `npm run test:media` — Isolated C01 skip, error, and stalled-timeout fallback check
 
-| Assignment | Goal |
-|---|---|
-| Open patrol | Visit the six outdoor landmarks and four home archives in any order. Earlier finds count. Return to Command and press E. |
-| Express route | Choose a fast route between eight timed courier stops. |
-| Counterfire | Parry incoming shots with K. Turrets here only take damage from reflected shots. |
-| Lifeline | Guard a training unit across the river through successive ambushes. |
-| Woodland sweep | Secure four forest posts while dodging impacts. |
-| Overdrive | Face the Warden with flanking enemies and incoming strikes. |
+## Key Documents
 
-**Saving.** Each stage begins at a checkpoint. Retry or reload and Resume to restart that stage with full health. Discoveries persist. The optional board also saves between assignments. Pause freezes the run. Confirming New game replaces the current run and keeps preferences and best scores. Challenge adds damage, faster attacks and tighter deadlines. Rescue assist reduces damage and extends timers in Standard. The current save namespace is `og.district.2`. Older saves are untouched.
-
-## Checks
-
-- `npm test` runs the deterministic movement, combat, progression, script order and route tests without a browser.
-- With the preview running, `npm run test:recovery` checks camera movement, doors, collision, discoveries, controls, defeat, retry, reload, reset and viewport sizes.
-- `npm run test:field` plays Aven from a new game, checks its dialogue, visits the assignment board, completes all six assignments, reloads the save and departs for Neris.
-- `npm run test:browser` plays through the preview with dialogue skips. `npm run test:story` waits for every numbered line to match the approved script. These use an isolated headless Chrome profile, real-time keyboard events and a read-only state probe enabled by ?qa=1. No warps or prefilled saves. Run browser tests one at a time to avoid input timing jitter. Use `$env:BROWSER='msedge'` to select installed Edge instead.
-- `npm run test:media` creates a disposable dev fixture in qa-output/ with a corrupt C01 and verifies skipping, failure and timeout behavior. It does not supply or validate finished footage.
-- Developer screenshots and logs go in qa-output/. No telemetry is sent.
-
-## Project files
-
-- [Handoff and test results](HANDOFF.md)
-- [Milestones and next work](PROGRESS.md)
-- [Creator asset checklist and credits](assets/README.md)
-- [Game instructions](AGENTS.md) and [approved dialogue](docs/04-Demo-Dialogue-Script.md)
-- [Aven data](src/data.ts), [chapter encounters](src/missions.ts), [gameplay simulation](src/game.ts), [browser entry](src/main.ts)
-
-The checked-in script is the source of the numbered English dialogue. The executable does not import future campaign notes. Treat the art as placeholders and the quest duration as a measured prototype. Keep the development branch separate from any later verified competition work.
+- [HANDOFF.md](HANDOFF.md) · [PROGRESS.md](PROGRESS.md) · [AGENTS.md](AGENTS.md)
+- [docs/04-Demo-Dialogue-Script.md](docs/04-Demo-Dialogue-Script.md) (canonical English)
+- [docs/10-Creative-Options.md](docs/10-Creative-Options.md) (pending creative choices)
+- [docs/11-Audio-And-Voice-Production.md](docs/11-Audio-And-Voice-Production.md) (114-line bilingual voice & music sheet)
+- [docs/12-Asset-Generation-Checklist.md](docs/12-Asset-Generation-Checklist.md) (missing asset list)
