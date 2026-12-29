@@ -60,7 +60,7 @@ export function settings(o:Settings,bind?:Action){
   ${toggle('muted',s.mute)}${toggle('type',s.typewriter)}${toggle('motion',s.motion)}${toggle('large',s.largeText)}
   ${btn('quality',s.effects+' <b>'+s.effectsLevels[o.quality]+'</b>')}${toggle('assist',s.assist)}
   ${toggle('guideTrail',s.guideTrail)}${toggle('cinematics',s.cinematics)}
-  ${toggle('fractureFx',s.fractureFx)}${btn('camera',s.camera+' <b>'+locView(o.lang,o.camera,views[o.camera])+'</b>')}
+  ${toggle('fractureFx',s.fractureFx)}${toggle('fracture3d',s.fracture3d)}${btn('camera',s.camera+' <b>'+locView(o.lang,o.camera,views[o.camera])+'</b>')}
   </div><div class="stack">${actions.map(a=>btn('key-'+a,locAction(o.lang,a,labels[a])+cap(bind===a?'…':o.keys[a]))).join('')}</div></div>
   <p>${bind?s.rebindPrompt:s.rebindHint}</p>
   <div class="row">${btn('back',s.back,true)}${btn('defaults',s.restoreDefaults)}</div>`,true)
@@ -106,8 +106,10 @@ export function journal(r:Run,g:Game,lang:Lang){
     <div><h3>${s.achievements}</h3>${medals.map(m=>r.medals.includes(m)?'<li class="gold">◆ '+locMedal(lang,m)+'</li>':'<li class="dim">◇ '+locMedal(lang,m)+'</li>').join('')}</div></div>
     <h3>${s.dailyTitle} (${ds.completed}/${ds.total})</h3>
     <div class="grid"><li class="${ds.gardenDone?'gold':'dim'}">${ds.gardenDone?'◆':'◇'} ${s.dailyGarden} (${ds.wateredCount}/${ds.totalPlots})</li>
-    <li class="${ds.parcelDone?'gold':'dim'}">${ds.parcelDone?'◆':'◇'} ${s.dailyParcel}</li>
-    <li class="${ds.observed?'gold':'dim'}">${ds.observed?'◆':'◇'} ${s.dailyObserve}</li></div>
+    <li class="${ds.parcelDone?'gold':'dim'}">${ds.parcelDone?'◆':'◇'} ${s.dailyParcel}${ds.parcelDone?' ('+ds.parcelState+')':''}</li>
+    <li class="${ds.observed?'gold':'dim'}">${ds.observed?'◆':'◇'} ${s.dailyObserve}</li>
+    <li class="${ds.watchtowerChecked?'gold':'dim'}">${ds.watchtowerChecked?'◆':'◇'} ${s.dailyWatch}</li></div>
+    ${ds.supplies.length?`<p>${ds.supplies.map(k=>'◆ '+(s.supplyNames[k]||k)).join(' · ')}</p>`:''}
     <h3>${s.abilities}</h3><p>${s.dodge} · ${bladeNames[lang][r.loadout.blade]} ${r.upgrade==='shell'?'· '+s.reinforcedSuit:r.upgrade?'· '+s.fluxDrive:''} ${r.relic?'· '+s.nullRelic:''}</p>
     <p>${s.discoveries} ${r.finds.length} · ${s.score} ${r.score+g.points} &nbsp; / &nbsp; ${s.rescues} ${r.saved+g.rescued} &nbsp; / &nbsp; ${clock(r.elapsed)}</p>
     <div class="row">${btn('back',s.back,true)}${btn('starmap',s.openStarMap)}${btn('scenes',s.scenesReplay)}${btn('designlab',s.designLab)}</div>`,true)

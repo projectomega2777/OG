@@ -7,12 +7,12 @@ import {enemies,spawn,type Enemy} from './enemies.ts'
 import {distance,route,angle,slide,visible} from './physics.ts'
 import {Camera} from './camera.ts'
 import {outside,interior,exterior,inside,xy,pos,surveyStops,type World} from './world.ts'
-import {gardenPlots,parcelSpot,observatoryConsole,liveNpcPos} from './daily.ts'
+import {gardenPlots,parcelSpot,observatoryConsole,watchtowerConsole,liveNpcPos} from './daily.ts'
 import {createFracture,stepFracture,type FractureState} from './fracture.ts'
 
 export interface SlashFx {x:number;y:number;a:number;r:number;t:number;max:number;blade:BladeKey;step:number}
 export interface ParryFx {x:number;y:number;t:number}
-export type FocusAction='door'|'exit'|'use'|'find'|'npc'|'water'|'parcel-pick'|'parcel-deliver'|'observe'
+export type FocusAction='door'|'exit'|'use'|'find'|'npc'|'water'|'parcel-pick'|'parcel-deliver'|'observe'|'watchtower'
 type Focus=Pt&{label:string,action:FocusAction,id:string}
 export class Game{
   stage:Stage;run:Run;sound:(id:string)=>void
@@ -20,7 +20,7 @@ export class Game{
   points=0;kills=0;rescued=0;gate=100;wave=0;awakening=0
   begun=false;escort?:Pt;follow=0;steer=0;ambushDistance=0
   path:XY[]=[];repath=0;pending:XY[];side='';message='';until=0
-  trailOn=true;fractureFx=true;observePending=false
+  trailOn=true;fractureFx=true;fracture3d=false;observePending=false
   fracture:FractureState=createFracture()
   survey:ReturnType<typeof surveyStops>=[]
   status:'active'|'lost'|'won'='active';reason='';assist=false
@@ -79,6 +79,10 @@ export class Game{
       // Optional Observatory sky observation (harmless 4-world sweep, no spoilers).
       if(m.region==='aven'&&m.room==='Observatory'&&!this.run.observed&&near(observatoryConsole,42)){
         return {...observatoryConsole,label:'Observe sky',action:'observe',id:'obs'}
+      }
+      // Optional Watchtower beacon inspection (organic early anomaly report).
+      if(m.region==='aven'&&m.room==='Watchtower'&&!this.run.watchtowerChecked&&near(watchtowerConsole,42)){
+        return {...watchtowerConsole,label:'Inspect beacon',action:'watchtower',id:'watch'}
       }
       // Optional Aven daily-life morning routine (garden plots & estate parcel delivery).
       if(m.region==='aven'&&!m.room){
@@ -142,9 +146,31 @@ export class Game{
       this.sound('parcel')
       const who=a.id==='bram'?'bram':'tala'
       this.run.parcel=who
-      this.p.max+=3;this.p.hp=this.p.max;this.run.score+=200
+      this.run.supplies??=[]
+      if(who==='bram'){
+        if(!this.run.supplies.includes('bakery-flatbread'))this.run.supplies.push('bakery-flatbread')
+        this.p.hp=this.p.max
+        this.energy=Math.min(100,this.energy+25)
+        this.run.score+=200
+        this.info('Bram: Warm Flatbread · Full heal & +25 energy')
+      }else{
+        if(!this.run.supplies.includes('market-ledger'))this.run.supplies.push('market-ledger')
+        this.energy=Math.min(100,this.energy+50)
+        this.run.score+=250
+        this.info('Tala: Dock Ledger · +50 energy & +250 score')
+      }
       this.fx(a.x,a.y-12,'#ffc572',22)
-      this.info('Parcel delivered · +3 max health')
+      return
+    }
+    if(a.action==='watchtower'){
+      this.sound('get')
+      this.run.watchtowerChecked=true
+      this.run.supplies??=[]
+      if(!this.run.supplies.includes('beacon-sync'))this.run.supplies.push('beacon-sync')
+      this.energy=Math.min(100,this.energy+30)
+      this.run.score+=180
+      this.fx(a.x,a.y-10,'#7efaf1',18)
+      this.info('Watchtower: Early echo logged · +30 energy')
       return
     }
     if(a.action==='observe'){

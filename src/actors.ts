@@ -162,7 +162,12 @@ export function walker(c:Pen,name:string,x:number,y:number,a:number,t:number,ste
   }
   b(-6,-31,9,2,'#ffffff30')
   if(name==='NICRIS'){b(1,-32,4,3,ice);b(3,-29,3,2,'#c5bfd7');b(-1,-16,2,3,cyan)}
-  if(name==='Lina'||name==='Ivara'){b(-10,-29,4,12,hair);b(-9,-28,5,2,gold)}
+  if(name==='Lina'){b(-10,-29,4,12,hair);b(-9,-28,5,2,gold);b(-4,-16,8,7,'#c394ff')}
+  if(name==='Ivara'){b(-10,-29,4,12,hair);b(-9,-28,5,2,gold);b(-10,-20,4,4,gold);b(6,-20,4,4,gold)}
+  if(name==='Bram'){b(-6,-37,12,6,'#f2f6ff');b(-7,-33,14,2,'#c7c2d6');b(-4,-16,8,8,'#f8e2b5')}
+  if(name==='Tala'){b(-8,-32,16,4,'#ffca75');b(-9,-27,3,6,'#e898a8');b(4,-16,5,6,'#b87c54')}
+  if(name==='Nera'){b(-7,-31,14,3,'#7efaf1');b(-8,-17,4,8,'#254557');b(-10,-16,3,5,cyan)}
+  if(name==='Vey'){b(-8,-20,16,10,'#2c334a');b(-9,-20,4,3,gold);b(5,-20,4,3,gold)}
   if(name==='Sera'||name==='Dock operator'){b(-8,-31,16,5,gold);b(-6,-27,17,2,trim)}
   if(gun){
     const u=Math.abs(Math.cos(a)),v=Math.sin(a)

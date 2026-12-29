@@ -80,19 +80,20 @@ try{
   await key.press('KeyE')
   await page.waitForFunction(()=>!window.ogRead.room)
 
-  // Deliver parcel to Bram at Cliff Bakery
+  // Deliver parcel to Bram at Cliff Bakery (grants Warm Flatbread supply + heal + energy)
   await walk(1940,995,outside('aven'),22)
   await key.press('KeyE')
   await page.waitForFunction(()=>window.ogRead.run.parcel==='bram')
-  assert.equal((await read()).p.max,107,'Delivering parcel grants +3 max HP')
+  assert.ok((await read()).run.supplies.includes('bakery-flatbread'),'Delivering parcel to Bram grants Warm Flatbread supply')
   await shot('04-parcel-delivered-bram-en')
 
-  // Verify Mission Log tracks all 3 completed daily activities
+  // Verify Mission Log tracks completed daily activities & supplies
   await key.press('Tab')
   await page.waitForFunction(()=>window.ogRead.mode==='log')
   await wait(350)
   const logText=await page.locator('.panel').innerText()
-  assert.ok(logText.includes('(3/3)'),`Expected (3/3) daily tasks in log, got: ${logText}`)
+  assert.ok(logText.includes('(3/4)'),`Expected (3/4) daily tasks in log, got: ${logText}`)
+  assert.ok(logText.includes('Warm Flatbread'),'Mission log displays Warm Flatbread supply')
   await shot('05-journal-daily-3of3-en')
   await key.press('Tab')
   await page.waitForFunction(()=>window.ogRead.mode==='play')
@@ -145,10 +146,22 @@ try{
         await page.waitForFunction(()=>window.ogRead.mode==='play')
         await wait(200)
         await shot('08-reality-fracture-hi')
-        // Verify Fracture FX fallback toggle disables Fracture cleanly
+        // Verify optional isolated WebGL cel-shaded 3D arena spike
         await key.press('Escape')
         await page.waitForFunction(()=>window.ogRead.mode==='pause')
         await page.locator('[data-do=settings]').click()
+        await page.locator('[data-do=fracture3d]').click()
+        await page.locator('[data-do=back]').click()
+        await page.locator('[data-do=resume]').click()
+        await page.waitForFunction(()=>window.ogRead.mode==='play')
+        await wait(250)
+        assert.equal((await read()).fracture.d3,true,'Fracture 3D spike enabled cleanly')
+        await shot('10-reality-fracture-3d-spike')
+        // Disable 3D spike (2D default) & verify Fracture FX fallback toggle disables Fracture cleanly
+        await key.press('Escape')
+        await page.waitForFunction(()=>window.ogRead.mode==='pause')
+        await page.locator('[data-do=settings]').click()
+        await page.locator('[data-do=fracture3d]').click()
         await page.locator('[data-do=fractureFx]').click()
         await page.locator('[data-do=back]').click()
         await page.locator('[data-do=resume]').click()

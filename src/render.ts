@@ -10,9 +10,10 @@ import type {Game,SlashFx} from './game.ts'
 import type {Lang} from './save.ts'
 import {asset} from './assets.ts'
 import type {Camera} from './camera.ts'
-import {gardenPlots,parcelSpot,observatoryConsole,liveNpcPos} from './daily.ts'
+import {gardenPlots,parcelSpot,observatoryConsole,watchtowerConsole,liveNpcPos} from './daily.ts'
 import {timeOfDay,lightGrades,lerpGrade} from './lighting.ts'
 import {renderFracture} from './fracture.ts'
+import {renderFracture3D} from './fracture3d.ts'
 type Frame=Pick<Camera,'x'|'top'|'width'|'height'|'pitch'>
 const titleFrame:Frame={x:3,top:32,width:576,height:324,pitch:1}
 function marker(c:Pen,x:number,y:number,t:number,color=gold){
@@ -155,7 +156,8 @@ export class Render{
   }
   play(g:Game,q:number,motion:boolean,lang:Lang='en'){
     if(g.fracture.phase!=='off'){
-      renderFracture(this.c,g,g.cam,lang,motion)
+      if(g.fracture3d){renderFracture3D(this.c,g,g.cam,lang,motion,asset);return}
+      renderFracture(this.c,g,g.cam,lang,motion,asset)
       return
     }
     const targetGrade=lightGrades[timeOfDay(g.stage.region,g.stage.id,g.run.board)]
@@ -271,6 +273,16 @@ export class Render{
     }
     if(m.room==='Observatory'&&g&&!g.run.observed){
       marker(c,observatoryConsole.x,row(observatoryConsole.y)-22,a,cyan)
+    }
+    if(m.room==='Watchtower'&&g&&!g.run.watchtowerChecked){
+      marker(c,watchtowerConsole.x,row(watchtowerConsole.y)-22,a,gold)
+    }
+    // Subtle animated waterfall mist & petal drift in Aven outdoor plateau
+    if(m.region==='aven'&&!m.room&&motion){
+      for(let i=0;i<5;i++){
+        const mx=940+((i*19)%65),my=1425+((a*26+i*11)%34)
+        rect(c,mx,my,4,2,'rgba(126,250,241,0.38)')
+      }
     }
     if(m.room){ellipse(c,288,row(263),21,cyan,.53*pitch);marker(c,288,row(269),a,cyan)}
     const target=g?.target

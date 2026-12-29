@@ -104,7 +104,7 @@ function apply(){
   cameraButton.title=s.switchTo+' '+locView(opts.lang,otherView(opts.camera),views[otherView(opts.camera)])+' ('+shortcut+')'
   cameraButton.setAttribute('aria-label',s.cameraAria+', '+locView(opts.lang,opts.camera,views[opts.camera])+'. '+s.switchTo+' '+locView(opts.lang,otherView(opts.camera),views[otherView(opts.camera)]))
   cameraButton.setAttribute('aria-keyshortcuts',shortcut)
-  if(g){g.cam.mode=opts.camera;g.trailOn=opts.guideTrail;g.fractureFx=opts.fractureFx}
+  if(g){g.cam.mode=opts.camera;g.trailOn=opts.guideTrail;g.fractureFx=opts.fractureFx;g.fracture3d=opts.fracture3d}
   write('settings',opts)
   updateHotbar()
 }
@@ -153,6 +153,7 @@ function load(retry=false,camera=new Camera(opts.camera)){
   g=new Game(stage,run,sound.play,camera)
   g.trailOn=opts.guideTrail
   g.fractureFx=opts.fractureFx
+  g.fracture3d=opts.fracture3d
   lastHud=""
   if(run.board){board();return}
   if(retry)notice=t(opts.lang).checkpointRestored
@@ -487,7 +488,7 @@ function doAction(id:string){
     else if(id==='defaults'){opts=structuredClone(defaults);bind=undefined}
     else if(id==='quality')opts.quality=(opts.quality+1)%3
     else if(id==='camera')opts.camera=otherView(opts.camera)
-    else if(id==='type'||id==='motion'||id==='assist'||id==='large'||id==='muted'||id==='guideTrail'||id==='cinematics'||id==='fractureFx')opts[id]=!opts[id]
+    else if(id==='type'||id==='motion'||id==='assist'||id==='large'||id==='muted'||id==='guideTrail'||id==='cinematics'||id==='fractureFx'||id==='fracture3d')opts[id]=!opts[id]
     apply();show('settings',settings(opts,bind))
   }
 }
@@ -596,7 +597,7 @@ function tick(now:number){
     )
   }
   if(mode==='play'){
-    g.assist=opts.assist;g.trailOn=opts.guideTrail;g.fractureFx=opts.fractureFx;acc+=dt
+    g.assist=opts.assist;g.trailOn=opts.guideTrail;g.fractureFx=opts.fractureFx;g.fracture3d=opts.fracture3d;acc+=dt
     g.cam.motion=opts.motion&&!reducedMotion.matches
     const found=run.finds.length,waterCount=run.watered.length,parcelPrev=run.parcel
     const hadBoss=g.foes.some(e=>e.boss),hadFoes=g.foes.length>0
@@ -643,7 +644,7 @@ if(location.search.includes('qa=1'))Object.defineProperty(window,'ogRead',{get:(
   trailOn:g?.trailOn,seenScenes:[...run.seenScenes],tasks:[...run.tasks],
   tod:g?timeOfDay(g.stage.region,g.stage.id,run.board):'morning',
   daily:dailySummary(run),
-  fracture:g&&{phase:g.fracture.phase,beat:g.fracture.beat,chain:g.fracture.chain,fx:g.fractureFx},
+  fracture:g&&{phase:g.fracture.phase,beat:g.fracture.beat,chain:g.fracture.chain,fx:g.fractureFx,d3:g.fracture3d},
   starmap:{zoom:starmap.zoom,selected:starmap.selected,revealed:revealedPlanets(starmap.zoom+.06),unlocked:transitUnlocked(run)},
   audio:{volume:opts.volume,musicVol:opts.musicVol,voiceVol:opts.voiceVol,muted:opts.muted,cue:sound.currentCue}
 })})

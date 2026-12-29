@@ -5,9 +5,9 @@ import {fresh,preferences,checkpoint} from '../src/save.ts'
 import {allStages} from '../src/data.ts'
 import {outside,interior} from '../src/world.ts'
 import {timeOfDay,lightGrades,lerpGrade} from '../src/lighting.ts'
-import {gardenPlots,parcelSpot,observatoryConsole,skyReadings,liveNpcPos,dailySummary,contextualNpcReply} from '../src/daily.ts'
+import {gardenPlots,parcelSpot,observatoryConsole,watchtowerConsole,skyReadings,liveNpcPos,dailySummary,contextualNpcReply} from '../src/daily.ts'
 import {
-  FRACTURE_BEAT,FRACTURE_WINDOW,FRACTURE_ENTER_DUR,FRACTURE_EXIT_DUR,
+  FRACTURE_BEAT,FRACTURE_WINDOW,FRACTURE_ENTER_DUR,FRACTURE_EXIT_DUR,FRACTURE_EXPECTED_SHEETS,
   inResonanceWindow,skipFractureTransition,triggerFractureBreak,endFracture
 } from '../src/fracture.ts'
 import {enemy} from '../src/enemies.ts'
@@ -65,9 +65,22 @@ test('interactive morning routine: water plants, deliver parcel, observe sky and
   assert.equal(g.focus?.action,'parcel-deliver')
   tick(g,1,[],['act'])
   assert.equal(run.parcel,'bram')
-  assert.equal(g.p.max,startMax+5)
+  assert.equal(g.p.max,startMax+2,'Bram gives Warm Flatbread supply instead of generic max HP')
+  assert.ok(run.supplies.includes('bakery-flatbread'))
   assert.ok(contextualNpcReply('Bram',run,'hi')?.match(/[\u0900-\u097F]/))
   assert.ok(contextualNpcReply('Jan',run,'en')?.includes('Thank you'))
+
+  // Alternate parcel choice: delivering to Tala gives distinct Dock Ledger supply & higher energy
+  const runTala=fresh()
+  const gTala=new Game(allStages.find(s=>s.id==='promise'),runTala,()=>{})
+  runTala.parcel='carried'
+  const tala=m.npcs.find(n=>n.label==='Tala')
+  Object.assign(gTala.p,{x:tala.x,y:tala.y+6})
+  assert.equal(gTala.focus?.action,'parcel-deliver')
+  tick(gTala,1,[],['act'])
+  assert.equal(runTala.parcel,'tala')
+  assert.ok(runTala.supplies.includes('market-ledger'))
+  assert.ok(gTala.energy>=50)
 
   // Observatory sky observation inside Observatory room
   const obs=interior('aven','Observatory')
@@ -79,8 +92,20 @@ test('interactive morning routine: water plants, deliver parcel, observe sky and
   assert.equal(skyReadings.length,4)
   for(const r of skyReadings)assert.match(r.hi,/[\u0900-\u097F]/)
   run.observed=true
-  assert.equal(dailySummary(run).completed,3)
   assert.ok(contextualNpcReply('Ivara',run,'en')?.includes('Neris'))
+
+  // Watchtower beacon inspection inside Watchtower room
+  const watch=interior('aven','Watchtower')
+  g.m=watch
+  Object.assign(g.p,{x:watchtowerConsole.x,y:watchtowerConsole.y+8})
+  assert.equal(g.focus?.action,'watchtower')
+  tick(g,1,[],['act'])
+  assert.equal(run.watchtowerChecked,true)
+  assert.ok(run.supplies.includes('beacon-sync'))
+  assert.equal(dailySummary(run).completed,4)
+  assert.ok(contextualNpcReply('Vey',run,'en')?.includes('echo'))
+  assert.ok(contextualNpcReply('Nera',run,'hi')?.match(/[\u0900-\u097F]/))
+  assert.ok(FRACTURE_EXPECTED_SHEETS.includes('sprites/characters/nicris-fracture-idle'))
 
   // NPC patrol moves gently when player is far, stops when player approaches
   const farPos1=liveNpcPos(bram,0,{x:300,y:300},false)

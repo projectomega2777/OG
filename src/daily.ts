@@ -11,6 +11,7 @@ export const gardenPlots:GardenPlot[]=[
 
 export const parcelSpot:Pt={x:446,y:262}
 export const observatoryConsole:Pt={x:288,y:126}
+export const watchtowerConsole:Pt={x:322,y:160}
 
 export interface SkyReading {
   planet:'aven'|'neris'|'thalos'|'veyra'
@@ -51,7 +52,8 @@ export function liveNpcPos(n:Npc,t:number,player:Pt,activeCombat:boolean):Pt{
 export interface DailyProgress {
   wateredCount:number; totalPlots:number; gardenDone:boolean
   parcelState:'none'|'carried'|'bram'|'tala'; parcelDone:boolean
-  observed:boolean
+  observed:boolean; watchtowerChecked:boolean
+  supplies:string[]
   completed:number; total:number
 }
 
@@ -61,6 +63,8 @@ export function dailySummary(run:Run):DailyProgress{
   const gardenDone=watered.length>=gardenPlots.length
   const parcelDone=parcel==='bram'||parcel==='tala'
   const observed=Boolean(run.observed)
+  const watchtowerChecked=Boolean(run.watchtowerChecked)
+  const supplies=Array.isArray(run.supplies)?run.supplies:[]
   return {
     wateredCount:watered.length,
     totalPlots:gardenPlots.length,
@@ -68,8 +72,10 @@ export function dailySummary(run:Run):DailyProgress{
     parcelState:parcel,
     parcelDone,
     observed,
-    completed:Number(gardenDone)+Number(parcelDone)+Number(observed),
-    total:3
+    watchtowerChecked,
+    supplies,
+    completed:Number(gardenDone)+Number(parcelDone)+Number(observed)+Number(watchtowerChecked),
+    total:4
   }
 }
 
@@ -99,6 +105,16 @@ export function contextualNpcReply(label:string,run:Run,lang:'en'|'hi'):string|n
     return lang==='hi'
       ?'ताला: एकदम सही समय पर! बाक़ी कूरियर भी कह रहे थे कि उत्तरी डॉक पर कुछ अजीब हुआ है।'
       :'Tala: Right on time! Two couriers mentioned strange light drops near the outer docks.'
+  }
+  if(label==='Vey'&&d.watchtowerChecked){
+    return lang==='hi'
+      ?'वे: वह अनजान गूँज अभी भी चार-ग्रह चार्ट से मेल नहीं खाती। कमांडर के सामने इसे ज़रूर रखना।'
+      :'Vey: That premature echo still matches none of our four worlds. Keep your guard up.'
+  }
+  if(label==='Nera'&&(d.watchtowerChecked||d.observed)){
+    return lang==='hi'
+      ?'नेरा: बिना मुहर वाली नेरिस सूची और बीकन की गूँज—दोनों एक ही तरफ़ इशारा कर रहे हैं।'
+      :'Nera: An unstamped Neris manifest and an early beacon echo—both point to trouble past the docks.'
   }
   if((label==='Rook'||label==='Ivara')&&d.observed){
     return lang==='hi'

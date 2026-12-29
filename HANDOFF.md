@@ -8,9 +8,10 @@
 |---|---|---|---|
 | `development/codex` (`codex-overhead-20261229`) | `f5dfbae` | Local Codex (GPT-6 based) | Preserved untouched |
 | `checkpoint/codex-camera-20261229` (`codex-camera-20261229`) | `7f85938` | Local Codex (preserved dual-camera work) | Preserved untouched + `qa-output/OG-Codex-Camera-Uncommitted-20261229.zip` |
-| `development/antigravity` (`antigravity-checkpoint-20261229`) | `134fad0` | Antigravity (Gemini Helium) | Prior Antigravity milestone (cliff-top Aven, 4 blades, Star Map, EN/HI, audio hooks) |
-| `development/antigravity` (`antigravity-aven-v2-20261229`) | `44db26f` | Antigravity (Gemini Helium) | Prior Antigravity milestone + backup `qa-output/OG-Antigravity-AvenV2-44db26f-20261229.zip` |
-| `development/antigravity` (`antigravity-fracture-daily-20261229`) | current HEAD | **Antigravity** (Gemini Helium) | Latest verified local non-submission build |
+| `development/antigravity` (`antigravity-checkpoint-20261229`) | `134fad0` | Antigravity (Gemini) | Prior Antigravity milestone |
+| `development/antigravity` (`antigravity-aven-v2-20261229`) | `44db26f` | Antigravity (Gemini) | Prior Antigravity milestone |
+| `development/antigravity` (`antigravity-fracture-daily-20261229`) | `f184b33` | Antigravity (Gemini) | Prior verified baseline |
+| `development/antigravity` | current HEAD | **Antigravity** (Gemini) | Latest verified local non-submission build |
 
 **Contest rule update (29 Dec 2026):** Latest creator update allows any available ChatGPT model, not solely GPT-6.3 Astra. **Eligibility of non-ChatGPT (Antigravity) modifications has NOT been confirmed.** Never misrepresent authorship or submit/publish without creator approval.
 
@@ -18,55 +19,49 @@ Zero remote pushes, deployments, purchases, external uploads, new npm dependenci
 
 ---
 
-## 2. Changes Since Checkpoint `44db26f`
+## 2. Changes Since Checkpoint `f184b33`
 
-**Preserved intact:** Dual switchable cameras (`src/camera.ts`), expanded `2320×1520` cliff-top Aven with 4 river bridges and waterfall, 5-slot mouse weapon hotbar & wheel cycling, glowing BFS walkable quest trail + toggle, 4 neighbor fallback cinematics + Flow manifest, 4-planet Star Map, 43 main stages + 6 optional Aven assignments, 114 EN/HI dialogue lines, layered audio/music/voice hooks, and backward-compatible `og.district.2` saves.
+**Preserved intact:** `2320×1520` Aven, dual switchable cameras, 4-planet Star Map, 5-slot mouse weapon hotbar & wheel cycling, glowing BFS walkable quest trail, 43 main stages + 6 optional assignments, 114 EN/HI dialogue lines, morning/day/evening/night lighting progression, and backward-compatible `og.district.2` saves.
 
 **Implemented:**
-1. **Reality Fracture 2D Illustrated Combat Prototype** (`src/fracture.ts`, `src/combat.ts`, `src/player.ts`, `src/game.ts`, `src/render.ts`, `src/audio.ts`, `src/main.ts`, `src/ui.ts`):
-   - Activates on **Training Warden Phase 3** (toggleable via **Settings → Fracture FX** for clean 2.5D pixel fallback).
-   - **Original high-detail cel-shaded 2D presentation** rendered at `2×` crisp logical resolution (`imageSmoothingEnabled = true`): ink-outlined silhouettes of NICRIS (flowing violet cape, pale streak, cyan Iris prism, active weapon) and the ceremonial Training Warden (fractured floating halo, shoulder pylons, core slit), glowing crescent horizon arc, stylized mountain silhouettes, halftone streaks, graphic slash ribbons, parry diamond rings, radial speed lines, and polygon shatter-shard transitions (`0.68 s` enter / `0.45 s` exit, skippable with `Q` without blocking player controls).
-   - **Interactive combat rhythm (NOT a video):** Adds a live **Resonance Beat** bar (`1.60 s` cycle, hot window `0.72..1.00`) and closing diamond ring around the Warden. Timed strikes, 3rd combos, parries, or evades trigger **FRACTURE BREAK ×N**, bonus damage (`+3`), `42 ms` hitstop, `breakHit`/`fracture` Web Audio cues, and camera punch. Preserves exact world coordinates, mouse aiming (`1:1` projection match), weapon hotbar, wheel cycling, HP, quests, and retry resets.
-   - **Optional Three.js note:** Deliberately stayed zero-dependency pure 2D Canvas (`~60 FPS` verified, `204.5 kB` JS bundle) rather than installing Three.js prematurely. An optional lightweight Three.js cel-shaded arena experiment remains open pending creator approval.
-2. **Aven Time-of-Day Lighting Progression** (`src/lighting.ts`, `src/render.ts`, `src/ui.ts`):
-   - Smooth story-driven atmospheric grades (zero forced wall-clock waits): **Morning** (warm golden sunlight & diagonal rays — `promise`, `rook`), **Day** (crisp daylight — `range`..`hold`), **Evening** (amber sunset glow — `scout`..`arena`), and **Night** (deep twilight with stronger lamp halos — `brief`, board, and later districts). Shown in the HUD location tag (`AVEN · MORNING`, etc.) in both EN & HI.
-3. **Interactive Morning Routine & Contextual NPC Life** (`src/daily.ts`, `src/game.ts`, `src/render.ts`, `src/ui.ts`, `src/main.ts`, `src/save.ts`, `src/i18n.ts`):
-   - **Garden watering (`0/3` → `3/3`):** Three interactive unobstructed plots (`plot-west` at `276,284`, `plot-south` at `621,418`, and Lina's unopened seedling `plot-seedling` at `698,322` — shifted clear of Lina's `33 px` talk radius and prioritized when standing directly adjacent). Dry soil shifts visibly to lush green blooms; completing all 3 grants `+2 max HP`, `+150` score, and warm Lina reaction dialogue.
-   - **Estate parcel pickup & optional delivery choice:** Collect the parcel on Vale Estate's porch (`446,262`), HUD shows **Carrying parcel**, then choose to deliver it to **Bram** (Cliff Bakery) or **Tala** (Market Hall). Delivered box visibly appears beside the recipient; grants `+3 max HP`, `+200` score, and unique reactions from Jan and the recipient.
-   - **Observatory sky sweep:** Interact with the console inside the Observatory (`288,126`) for a harmless 4-world reading (`Aven`, `Neris`, `Thalos`, `Veyra` — subtle early Neris beacon & Thalos drift clues, zero multiverse spoilers). Grants `+2 max HP`, `+150` score, and contextual Rook/Ivara reactions.
-   - **Living NPC routines:** `Jan`, `Tala`, `Bram`, `Vey`, and `Nera` gently patrol short scenic loops when the player is far (`>72 px`) and stop cleanly to face NICRIS on approach.
-   - **Tracked non-mandated progress:** **Mission Log (`Tab`)** displays **Morning & neighborhood (`completed/3`)**. Fully optional — `test:story` verified completing all 43 main stages with `watered: []`, `parcel: "none"`, `observed: false`.
-   - Backward-compatible save migration preserves `watered`, `parcel`, and `observed` on older v2 saves.
-4. **Mid-Toast Localization Polish** (`src/i18n.ts`): `locNotice` now maps weapon names cleanly so switching between English and Hindi while a weapon toast is visible stays fully localized.
+1. **Priority 1 — Reality Fracture 2D Polish & Optional Isolated 3D Spike** (`src/fracture.ts`, `src/fracture3d.ts`, `src/render.ts`, `src/game.ts`, `src/save.ts`, `src/ui.ts`, `src/i18n.ts`, `src/main.ts`):
+   - **High-detail illustrated 2D combat (`src/fracture.ts`, default):** Upgraded NICRIS with articulated poses (`idle`, `run`, `slash`, `dodge`, `sidearm`), flowing multi-segment bezier violet cape, dodge afterimage, Iris wrist prism, weapon-specific slash ribbons (`pulse`, `sabre`, `pike` shockcone, `tonfa` twin arcs), 8-point parry starbursts, controlled visual-only camera punch (preserving `1:1` `cam.aim()`), cached slate/halftone arena disc texture, layered parallax ridges, and floating resonance motes.
+   - **Creator art sheet hook + explicit fallback (`FRACTURE_EXPECTED_SHEETS`):** Checks `sprites/characters/nicris-fracture-{idle,run,slash,dodge}` and `sprites/enemies/warden-fracture-{idle,windup,charge}` via `asset(...)` before falling back to real-time illustrated 2D rendering.
+   - **Isolated optional WebGL cel-shaded 3D arena spike (`src/fracture3d.ts`):** Zero-dependency WebGL toon-shader prototype (`Settings → Fracture 3D (Beta)`, default `false`). Evaluated in Chrome at `~59 FPS` with intact controls, aiming, and HUD; 2D remains default because its silhouettes, cape motion, and readability are significantly richer.
+2. **Priority 2 — Differentiated Aven Morning Choices & Return Visits** (`src/daily.ts`, `src/game.ts`, `src/save.ts`, `src/ui.ts`, `src/i18n.ts`):
+   - **Parcel delivery choice now gives distinct supplies & clues:**
+     - **Bram (Cliff Bakery):** Grants `Warm Flatbread` (`bakery-flatbread` — full HP heal + `+25` energy, `+200` score) and Neris flour-shuttle rumor.
+     - **Tala (Market Hall):** Grants `Dock Spice Ledger` (`market-ledger` — `+50` energy, `+250` score) and dawn quay-light drop report.
+   - **Watchtower Beacon Check (`watchtowerChecked`):** Inspecting the Watchtower console uncovers an organic early anomaly echo from beyond the south waterfall matching none of the four worlds, awards `Beacon Sync` (`beacon-sync` — `+30` energy, `+180` score), and unlocks changed return-visit dialogue from **Vey** and **Nera**.
+   - **Mission Log (`Tab`)** tracks `Morning & neighborhood (completed/4)` plus active supplies (`Warm Flatbread`, `Dock Ledger`, `Beacon Sync`), with backward-compatible save migration.
+3. **Priority 3 — Character & World Detail** (`src/actors.ts`, `src/render.ts`):
+   - Distinct pixel silhouettes/costumes for `Bram` (baker toque & apron), `Tala` (headscarf & satchel), `Nera` (courier visor & dispatch pack), `Vey` (watch cloak & shoulder crests), `Lina`, and `Ivara`.
+   - Watchtower beacon marker and subtle animated waterfall mist on Aven.
+4. **Priority 4 — Media Integration Readiness:** Verified `D:\Gaming\OG-AssetDesign\Voice-Cinematic-Pack-20261229` (126 bilingual line IDs, 16 planned 10–20s clips, 5 music cues with `setDuck` and silent fallbacks in `src/audio.ts` / `src/assets.ts`).
 
 ---
 
 ## 3. Verification Results (Final Build)
 
-Build output: `dist/assets/index-DGkqdCLd.js` (`204.52 kB`, gzip `76.23 kB`) + `dist/assets/index-CXsTLmZo.css` (`13.07 kB`, gzip `4.07 kB`).
+Build output: `dist/assets/index-B8P1DWEL.js` (`219.90 kB`, gzip `81.55 kB`) + `dist/assets/index-CXsTLmZo.css` (`13.07 kB`, gzip `4.07 kB`).
 
 | Check | Result | Timing / Key Facts |
 |---|---|---|
-| `npm run build` | **PASS** | `tsc --noEmit && vite build`, `394 ms`, 0 errors (final build after `[Q] Skip FX` reposition) |
-| `npm test` | **34/34 PASS** | `7.06 s` (final run after `[Q] Skip FX` reposition); includes 3 new suites (`Aven lighting`, `interactive morning routine + NPC patrols + reactions`, `Reality Fracture trigger/skip/resonance break/hitstop/fallback/save migration`) |
-| `npm run test:fracture` | **PASS** | Chrome 159.0.8154.113, **`~60 fps`**, 0 errors (final run after `[Q] Skip FX` reposition) — verified morning light, parcel pickup, watering 3/3 plots (`+2` HP), Observatory 4-world sweep (`+2` HP), Bram delivery (`+3` HP), Mission Log `(3/3)`, Warden Phase 3 Fracture EN & HI, wheel swap during Fracture, `Fracture FX` Off fallback, checkpoint retry reset |
-| `npm run test:camera` | **PASS** | Chrome 159.0.8154.113, 0 errors (prior run before minor Fracture visual/skip-chip tweaks; camera untouched) |
-| `npm run test:features` | **PASS** | Chrome 159.0.8154.113, 0 errors (prior run before minor Fracture visual/skip-chip tweaks; hotbar/trail/map untouched) |
-| `npm run test:recovery` | **PASS** | Chrome 159.0.8154.113, 0 errors (prior run before minor Fracture visual/skip-chip tweaks; recovery untouched) |
-| `npm run test:media` | **PASS** | C01 skip `55 ms`, error `48 ms`, timeout `2991 ms`, all resumed at `01.3` (prior run before minor Fracture visual/skip-chip tweaks; media untouched) |
-| `npm run test:story` | **PASS** | Chrome 159.0.8154.113, **0 deaths**, **60 mean FPS**, **114/114 canonical lines matched**, all 6 boss phases (`warden1..3` incl. Fracture shatter + `sentinel1..3`), 10 rescues, 3/3 packets, 4/4 medals, all 4 blades unlocked, score `38160`, main story finished with zero optional chores required (prior run before 4-line skip-chip coordinate move). **Automated timing (NOT human):** Aven briefing `142.54 s` wall / `141.80 s` game clock (`~2m22s`); full 43-stage route `473.21 s` wall (`~7m53s`) / `471.24 s` game clock. |
+| `npm run build` | **PASS** | `tsc --noEmit && vite build`, `361 ms`, 0 errors |
+| `npm test` | **34/34 PASS** | `8.07 s`; includes differentiated Bram/Tala supplies, Watchtower beacon, Vey/Nera EN/HI reactions, `FRACTURE_EXPECTED_SHEETS`, and Fracture break/fallback |
+| `npm run test:fracture` | **PASS** | Chrome 159.0.8154.113, **`fps~59`**, 0 errors — verified morning routine, Bram Warm Flatbread supply, Mission Log `(3/4)`, Reality Fracture EN/HI, optional 3D spike toggle, FX fallback, retry reset |
+| `npm run test:camera` | **PASS** | Chrome 159.0.8154.113, 0 errors |
+| `npm run test:features` | **PASS** | Chrome 159.0.8154.113, 0 errors |
+| `npm run test:recovery` | **PASS** | Chrome 159.0.8154.113, 0 errors |
+| `npm run test:media` | **PASS** | C01 skip `49 ms`, error `50 ms`, timeout `2998 ms`, resumed at `01.3` |
+| `npm run test:story` | **PASS** | Chrome 159.0.8154.113, **0 deaths**, **59 mean FPS**, **114/114 canonical lines**, all 6 boss phases (`warden1..3`, `sentinel1..3`), 43 stages, score `38240`. **Automated timing (NOT human):** Mandatory Aven `149.77 s` wall / `147.50 s` game clock (`~2m30s`); full 43-stage route `492.09 s` wall (`~8m12s`) / `485.42 s` game clock. |
 
-**Before / After Screenshots Saved & Inspected:**
-- Before (`qa-output/before-fracture/`): `promise.png`, `warden3.png`, `arena.png`, `aven-garden-seedling.png`
-- After (`qa-output/after-fracture/`): `01-aven-morning-start-en.png`, `02-aven-morning-garden-watered-en.png`, `03-observatory-sweep-en.png`, `04-parcel-delivered-bram-en.png`, `05-journal-daily-3of3-en.png`, `06-arena-evening-pixel-before.png`, `07-reality-fracture-en.png`, `08-reality-fracture-hi.png`, `09-arena-fracture-fallback-off.png`
-- Mid-shatter capture: `qa-output/district/warden3.png`
+**Inspected Screenshots (`qa-output/after-fracture/`):** `07-reality-fracture-en.png`, `08-reality-fracture-hi.png`, `10-reality-fracture-3d-spike.png`.
 
 ---
 
-## 4. Remaining Gaps, Design Backlog & Local Preview
+## 4. Remaining Gaps & Local Preview
 
-- **Actual playtime vs target:** Automated straight-line Aven opening took `~2m22s` and full 43-stage route `~7m53s` (excluding optional 3 daily tasks, 4 neighbor cinematics, 8 discoveries, and 6 Aven assignments). **Human blind playtesting and organic pacing expansion remain pending.** Never pad with waits or filler.
-- **Unapproved design backlog:** **Borrowed Future** and **Cost of Victory** remain favored concepts awaiting creator approval; **Echo Combat**, **World Remembers**, and **Living Battlefield** remain drafts (`docs/10-Creative-Options.md`). None auto-enabled; zero spoilers in demo.
-- **Missing external media (placeholders/silent fallbacks active):** creator sprites, portraits, tiles, `title.png`, `C01`–`C12` + `NB_*` clips (`docs/12-Asset-Generation-Checklist.md`, `docs/13-Cinematic-Production-Manifest.md`), original music loops, and EN/HI voice lines (`docs/11-Audio-And-Voice-Production.md`).
-- **Open creator choices:** (1) Approve prototyping **Borrowed Future** / **Cost of Victory** or extending **Reality Fracture** to **The Sentinel**, (2) confirm whether to try an optional lightweight Three.js boss arena prototype, (3) confirm `docs/04` line `08.10` pronoun, (4) decide on bundling `@fontsource/noto-sans-devanagari` (OFL 1.1).
-- **Local preview:** Started detached at **`http://127.0.0.1:46129/`**.
+- **Missing external media (silent/procedural fallbacks active):** Creator sprite/pose sheets (`FRACTURE_EXPECTED_SHEETS`), portraits, tiles, `C01`–`C12` + `NB_*` clips, original music loops, and 126 EN/HI voice lines (`D:\Gaming\OG-AssetDesign\Voice-Cinematic-Pack-20261229`).
+- **Human blind playtesting** for 15m opening / 60m chapter pacing remains pending (automated shortest route is `~2m30s` Aven / `~8m12s` full chapter).
+- **Local preview:** **`http://127.0.0.1:46129/`**.

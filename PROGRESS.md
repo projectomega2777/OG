@@ -8,18 +8,18 @@
 |---|---|---|---|
 | `development/codex` (`codex-overhead-20261229`) | `f5dfbae` | Local Codex (GPT-6) | Preserved untouched baseline |
 | `checkpoint/codex-camera-20261229` (`codex-camera-20261229`) | `7f85938` | Local Codex | Preserved dual-camera work |
-| `development/antigravity` (`antigravity-checkpoint-20261229`) | `134fad0` | Antigravity (Gemini Helium) | Cliff-top Aven, 4 blades, Star Map, EN/HI, audio hooks |
-| `development/antigravity` (`antigravity-aven-v2-20261229`) | `44db26f` | Antigravity (Gemini Helium) | Expanded `2320×1520` Aven, hotbar, trail, neighbor scenes |
-| `development/antigravity` (`antigravity-fracture-daily-20261229`) | current HEAD | **Antigravity** (Gemini Helium) | Reality Fracture 2D prototype, lighting progression, morning routine |
+| `development/antigravity` (`antigravity-checkpoint-20261229`) | `134fad0` | Antigravity (Gemini) | Cliff-top Aven, 4 blades, Star Map, EN/HI, audio hooks |
+| `development/antigravity` (`antigravity-aven-v2-20261229`) | `44db26f` | Antigravity (Gemini) | Expanded `2320×1520` Aven, hotbar, trail, neighbor scenes |
+| `development/antigravity` (`antigravity-fracture-daily-20261229`) | `f184b33` | Antigravity (Gemini) | Reality Fracture 2D prototype, lighting progression, morning routine |
+| `development/antigravity` | current HEAD | **Antigravity** (Gemini) | Illustrated 2D Fracture polish + optional 3D WebGL spike + differentiated Aven choices + Watchtower beacon |
 
 ## Current Milestone Coverage
 
 | Area | Implemented & Verified | Pending / Blocked |
 |---|---|---|
-| Reality Fracture (Warden P3) | Original `2×` cel-shaded 2D combat renderer, polygon shatter transition (`Q` skip), Resonance Beat bar & bonus break/hitstop, `Fracture FX` toggle fallback, EN/HI HUD, exact aiming/weapon/HP parity (`~60 FPS`) | Optional Sentinel expansion; optional lightweight Three.js spike (only if creator approves dep) |
-| Time-of-Day Lighting | Aven morning sunbeams → day → evening amber → starry night tied to mission beats (zero forced waits) | Creator final palette review |
-| Interactive Morning Routine | Garden watering (3 plots incl. Lina's seedling, dry→blooming, `+2 HP`), parcel pickup & Bram/Tala delivery choice (`+3 HP`), Observatory 4-world sky sweep (`+2 HP`), gentle NPC patrols, contextual post-task replies, Mission Log `(completed/3)` | Human blind pacing measurement |
-| World, Hotbar & Star Map | `2320×1520` Aven, 4 bridges, 5-slot mouse hotbar & wheel cycling, glowing BFS route trail toggle, 4-planet Star Map, 4 neighbor fallback cinematics + Flow manifest | Creator art, `C01`–`C12`/`NB_*` clips, original music/voice files |
-| Design Backlog & QA | `34/34` unit, `fracture` (`~60 fps`), `story` (`43` stages, `114/114` lines, `60 fps`), `camera`, `features`, `recovery`, `media` | **Borrowed Future** & **Cost of Victory** awaiting approval; **human playtime timing** (automated: `2m22s` Aven / `7m53s` chapter) |
+| Reality Fracture (Warden P3) | Articulated NICRIS/Warden poses, flowing cape, weapon arcs, parry starbursts, camera punch, textured arena, `FRACTURE_EXPECTED_SHEETS` hook + optional WebGL 3D spike (`~59 FPS`) | Creator sprite/pose sheets; optional Sentinel expansion |
+| Living Aven Choices | Garden watering (`+2 max HP`), Bram (`Warm Flatbread`) vs Tala (`Dock Ledger`), Observatory 4-world sweep, Watchtower beacon check (`Beacon Sync`), Vey/Nera return replies, `(completed/4)` log | Human blind pacing measurement |
+| Character & World Detail | Distinct pixel silhouettes (`Bram`, `Tala`, `Nera`, `Vey`, `Lina`, `Ivara`, `NICRIS`), animated waterfall mist, Watchtower marker | Creator sprites, portraits, tiles |
+| Media & QA | `34/34` unit, `fracture` (`~59 fps`), `camera`, `features`, `recovery`, `media`, `story` (`43` stages, `114/114` lines, `59 fps`) | External EN/HI voice & Flow/Gemini clips |
 
-See [HANDOFF.md](HANDOFF.md) for full outputs, before/after screenshots, and exact next steps.
+See [HANDOFF.md](HANDOFF.md) for full outputs, inspected screenshots, and exact next steps.

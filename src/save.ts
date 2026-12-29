@@ -8,7 +8,7 @@ export const labels:Record<Action,string>={left:'West',right:'East',up:'North',d
 export const actions=Object.keys(defaultKeys) as Action[]
 export const defaults={
   volume:40,musicVol:55,voiceVol:85,muted:false,quality:2,motion:true,type:true,large:false,assist:false,
-  guideTrail:true,cinematics:true,fractureFx:true,
+  guideTrail:true,cinematics:true,fractureFx:true,fracture3d:false,
   camera:'cinematic' as View,lang:'en' as Lang,keys:{...defaultKeys}
 }
 export type Settings=typeof defaults
@@ -19,6 +19,7 @@ export function preferences(saved:Partial<Settings>):Settings{
   if(typeof opts.guideTrail!=='boolean')opts.guideTrail=true
   if(typeof opts.cinematics!=='boolean')opts.cinematics=true
   if(typeof opts.fractureFx!=='boolean')opts.fractureFx=true
+  if(typeof opts.fracture3d!=='boolean')opts.fracture3d=false
   if(!Number.isFinite(opts.volume))opts.volume=defaults.volume
   if(!Number.isFinite(opts.musicVol))opts.musicVol=defaults.musicVol
   if(!Number.isFinite(opts.voiceVol))opts.voiceVol=defaults.voiceVol
@@ -44,7 +45,7 @@ export function fresh(hard=false){
     unlockedBlades:['pulse'] as BladeKey[],visited:['aven'] as Region[],
     activeWeapon:'sidearm' as WeaponSlot,seenScenes:[] as string[],tasks:[] as string[],
     tutSteps:[] as string[],watered:[] as string[],parcel:'none' as 'none'|'carried'|'bram'|'tala',
-    observed:false}
+    observed:false,watchtowerChecked:false,supplies:[] as string[]}
 }
 export type Run=ReturnType<typeof fresh>
 
@@ -75,6 +76,8 @@ export function checkpoint():Run|null{
   r.watered=Array.isArray(r.watered)?r.watered:[]
   r.parcel=['none','carried','bram','tala'].includes(r.parcel)?r.parcel:'none'
   r.observed=Boolean(r.observed)
+  r.watchtowerChecked=Boolean(r.watchtowerChecked)
+  r.supplies=Array.isArray(r.supplies)?r.supplies:[]
   return r
 }
 export function clock(time:number){
