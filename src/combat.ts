@@ -53,6 +53,7 @@ export function combat(g:Game,i:Input,dt:number){
     const step=p.comboTimer>0?(p.combo%3)+1:1
     p.combo=step;p.comboTimer=.95
     p.swing=step===3?blade.cooldown*.92:blade.cooldown
+    p.squash=step===3?.52:.28
     const mult=step===3?1.4:step===2?1.15:1
     const reach=blade.reach+(step===3?8:0)
     // Aim melee strictly toward cursor when clicking, else auto-orient to closest foe.
@@ -85,7 +86,7 @@ export function combat(g:Game,i:Input,dt:number){
       if(aim)p.dir=angle(p,aim)
     }
     markTut(g,'aim')
-    p.shot=.19;g.fire(p,p.dir,315,true,1);g.sound('fire')
+    p.shot=.19;p.squash=-.22;g.fire(p,p.dir,315,true,1);g.sound('fire')
     g.fx(p.x+Math.cos(p.dir)*13,p.y+Math.sin(p.dir)*13-11,'#7efaf1',2)
   }
   for(const b of g.bolts){
@@ -98,7 +99,7 @@ export function combat(g:Game,i:Input,dt:number){
         markTut(g,'parry')
         if(inResonanceWindow(g.fracture))triggerFractureBreak(g,'PARRY')
         g.parryFx.push({x:p.x,y:p.y-12,t:.26})
-        g.fx(b.x,b.y-12,'#b8fffa',12);g.shake=2;g.sound('parry')
+        p.squash=.45;g.fx(b.x,b.y-12,'#b8fffa',14);g.shake=2.4;g.sound('parry')
       }
     }
     for(const box of g.boxes)if(box.hp&&distance(box,b)<14){

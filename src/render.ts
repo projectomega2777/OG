@@ -1,7 +1,8 @@
 import {type Pen,pen,rect,line,disk,glow,gold,night,cyan,ice,grade} from './paint.ts'
 import {landscape,object,ellipse} from './scenery.ts'
 import {type World,type Prop,outside} from './world.ts'
-import {polygon,type Point} from './illustration.ts'
+import {polygon,gardenPlanter,courierParcel,supplyCrate,type Point} from './illustration.ts'
+import type {Region} from './data.ts'
 import type {Motion} from './costume.ts'
 import {walker,robot,seedling} from './actors.ts'
 import {armored} from './enemies.ts'
@@ -16,11 +17,13 @@ import {gardenPlots,parcelSpot,observatoryConsole,watchtowerConsole,liveNpcPos} 
 import {timeOfDay,lightGrades,lerpGrade} from './lighting.ts'
 import {renderFracture} from './fracture.ts'
 import {renderFracture3D} from './fracture3d.ts'
+
 type Frame=Pick<Camera,'x'|'top'|'width'|'height'|'pitch'>
 const titleFrame:Frame={x:3,top:32,width:576,height:324,pitch:1}
+
 function marker(c:Pen,x:number,y:number,t:number,color=gold){
   y+=Math.sin(t*3)*2
-  glow(c,x,y,14,color+'69')
+  glow(c,x,y,13,color+'5c')
   for(let j=-6;j<=6;j++){
     const w=6-Math.abs(j)
     rect(c,x-w-1,y+j,w*2+3,1,night)
@@ -55,44 +58,44 @@ function drawSlash(c:Pen,s:SlashFx,pitch:number){
     const start=s.a-sweep*.5*flip,end=start+sweep*(.3+.7*p)*flip
     const outer:Point[]=[],inner:Point[]=[]
     for(let k=0;k<=18;k++){
-      const f=k/18,aa=start+(end-start)*f,rad=s.r*(.74+.22*Math.sin(f*Math.PI)),width=(s.blade==='sabre'?4:7)*Math.sin(f*Math.PI)
+      const f=k/18,aa=start+(end-start)*f,rad=s.r*(.74+.22*Math.sin(f*Math.PI)),width=(s.blade==='sabre'?4:8)*Math.sin(f*Math.PI)
       outer.push([s.x+Math.cos(aa)*rad,s.y*pitch-14+Math.sin(aa)*rad*pitch])
       inner.unshift([s.x+Math.cos(aa)*(rad-width),s.y*pitch-14+Math.sin(aa)*(rad-width)*pitch])
     }
-    polygon(c,col+'ab',[...outer,...inner])
-    for(let i=1;i<outer.length;i++)line(c,...outer[i-1],...outer[i],i>12?ice:spec.trail)
+    polygon(c,col+'c4',[...outer,...inner])
+    for(let i=1;i<outer.length;i++)line(c,...outer[i-1],...outer[i],i>12?ice:spec.trail,i>13?2:1)
   }
   c.restore()
 }
+
 const shapes=new WeakMap<Prop,HTMLCanvasElement>()
 const ground=new WeakMap<World,HTMLCanvasElement>()
-function propImage(o:Prop){
-
+function propImage(o:Prop,region:Region){
   const variant=o.label.toLowerCase().replaceAll(' ','-')
   const art=(variant&&asset('tiles/'+o.kind+'-'+variant))||asset('tiles/'+o.kind)
   if(art)return {img:art,pad:0}
   let img=shapes.get(o)
   if(!img){
     const off=pen(Math.max(108,o.w+48),o.kind==='house'?186:112)
-    off.translate(off.canvas.width/2,off.canvas.height-6);object(off,o)
+    off.translate(off.canvas.width/2,off.canvas.height-6);object(off,o,region)
     img=off.canvas;shapes.set(o,img)
   }
   return {img,pad:6}
 }
 const silhouettes=new WeakMap<HTMLCanvasElement|HTMLImageElement,HTMLCanvasElement>()
-function castShadow(c:Pen,o:Prop,y:number,light:number){
-  const {img,pad}=propImage(o)
+function castShadow(c:Pen,o:Prop,region:Region,y:number,light:number){
+  const {img,pad}=propImage(o,region)
   let shape=silhouettes.get(img)
   if(!shape){
     const off=pen(img.width,img.height);off.drawImage(img,0,0)
-    off.globalCompositeOperation='source-in';off.fillStyle='#302d43';off.fillRect(0,0,img.width,img.height)
+    off.globalCompositeOperation='source-in';off.fillStyle='#242038';off.fillRect(0,0,img.width,img.height)
     shape=off.canvas;silhouettes.set(img,shape)
   }
-  c.save();c.translate(o.x,y);c.transform(1,0,-.39+light*.21,-.21,0,0)
-  c.globalAlpha=.31-light*.13;c.drawImage(shape,-Math.round(img.width/2),-img.height+pad);c.restore()
+  c.save();c.translate(o.x,y);c.transform(1,0,-.34+light*.18,-.18,0,0)
+  c.globalAlpha=.26-light*.10;c.drawImage(shape,-Math.round(img.width/2),-img.height+pad);c.restore()
 }
-function drawProp(c:Pen,o:Prop,t:number){
-  const {img,pad}=propImage(o)
+function drawProp(c:Pen,o:Prop,region:Region,t:number){
+  const {img,pad}=propImage(o,region)
   const left=Math.round(o.x-img.width/2),top=o.y-img.height+pad
   const breeze=t&&Math.abs(Math.sin(t*.85+o.seed))>.77?Math.sign(Math.sin(t*.85+o.seed)):0
   if(breeze&&(o.kind==='tree'||o.kind==='pine')){
@@ -101,7 +104,7 @@ function drawProp(c:Pen,o:Prop,t:number){
     c.drawImage(img,0,cut,img.width,img.height-cut,left,top+cut,img.width,img.height-cut)
   }else c.drawImage(img,left,top)
 }
-// Keep the player and nearby combatants legible behind broad canopies and rooflines.
+
 export function obscures(o:Prop,p:Pt,pitch:number){
   const roof=o.kind==='house'
   if(!roof&&o.kind!=='tree'&&o.kind!=='pine')return false
@@ -109,6 +112,7 @@ export function obscures(o:Prop,p:Pt,pitch:number){
   const height=roof?(o.w>=135?158:108):o.kind==='pine'?74:90
   return p.y<o.y&&Math.abs(o.x-p.x)<width&&(o.y-p.y)*pitch<height
 }
+
 function edge(c:Pen,cam:Frame,player:Pt,dest:Pt,t:number,threat=false,warning=false){
   const {width:w,height:h,x,top,pitch}=cam
   const left=x+14,right=x+w-14,high=top+h*.18,low=top+h*.86
@@ -131,6 +135,7 @@ function edge(c:Pen,cam:Frame,player:Pt,dest:Pt,t:number,threat=false,warning=fa
     line(c,ax,ay,ex+4*cs,ey+4*sn,color,3)
   }
 }
+
 export function chart(c:Pen,g:Game){
   const {m}=g
   c.imageSmoothingEnabled=false
@@ -139,7 +144,6 @@ export function chart(c:Pen,g:Game){
   c.translate((c.canvas.width-m.w*s)/2,(c.canvas.height-m.h*s)/2)
   c.scale(s,s)
   rect(c,0,0,m.w,m.h,'#13152a')
-  // Subtle cliff-rim outline on atlas
   rect(c,18,18,m.w-36,m.h-36,'#1e233b')
   for(const w of m.waters){
     rect(c,w.left,0,w.right-w.left,m.h,'#1d6379')
@@ -167,12 +171,15 @@ export function chart(c:Pen,g:Game){
   disk(c,g.p.x,g.p.y,20,ice);disk(c,g.p.x,g.p.y,14,cyan)
   c.restore()
 }
+
 export class Render{
   c=document.querySelector('canvas')!.getContext('2d',{alpha:false})!
   private curGrade=lightGrades.morning
+  private lastZone=''
   title(t:number,q:number){
     const c=this.c
     this.curGrade=lightGrades.morning
+    this.lastZone='title'
     this.draw(outside('aven'),titleFrame,t,q)
     const cover=asset('ui/title')
     if(cover)c.drawImage(cover,0,0,576,324)
@@ -187,7 +194,9 @@ export class Render{
       return
     }
     const targetGrade=lightGrades[timeOfDay(g.stage.region,g.stage.id,g.run.board)]
-    this.curGrade=motion?lerpGrade(this.curGrade,targetGrade,0.035):targetGrade
+    const snap=!motion||this.lastZone!==g.stage.region
+    this.curGrade=snap?targetGrade:lerpGrade(this.curGrade,targetGrade,0.04)
+    this.lastZone=g.stage.region
     this.draw(g.m,g.cam,g.t,q,g,motion)
   }
   draw(m:World,cam:Frame,t:number,q:number,g?:Game,motion=true){
@@ -198,26 +207,22 @@ export class Render{
       disk(c,x,row(y),r,color+'26',.78*pitch);ellipse(c,x,row(y),r,color,.78*pitch,2)
     }
     const a=motion?t:0
-    // One native canvas pixel per sprite pixel at every zoom. CSS scales the
-    // finished frame to the viewport. Never interpolate the sprite sheets.
     if(c.canvas.width!==w)c.canvas.width=w
     if(c.canvas.height!==h)c.canvas.height=h
     c.imageSmoothingEnabled=false
     let bg=ground.get(m)
     if(!bg){bg=landscape(m);ground.set(m,bg)}
     c.save();c.translate(-px,-top)
-    // Source-cropped blit: only draw the visible slice of the cached terrain canvas (huge FPS boost!).
     const sy=Math.max(0,Math.floor(top/pitch)),sh=Math.min(m.h-sy,Math.ceil(h/pitch)+2)
     c.drawImage(bg,px,sy,w,sh,px,row(sy),w,row(sy+sh)-row(sy))
-    // Animated water ripples & cliffside waterfall mist spray!
+    // Animated water ripples & cliffside waterfall mist spray
     for(const b of m.waters){
       for(let j=0;j<Math.ceil(m.h/4);j++){
         const y=(j*4+Math.floor(a*9))%m.h
         if(row(y)<top||row(y)>top+h)continue
-        if(b.crossings.every(k=>Math.abs(k-y)>42))rect(c,b.left+7+(j*113)%(b.right-b.left-27),row(y),6+Math.sin(a+j)*5,1,'#89e9ff89')
+        if(b.crossings.every(k=>Math.abs(k-y)>42))rect(c,b.left+7+(j*113)%(b.right-b.left-27),row(y),6+Math.sin(a+j)*5,1,'#89e9ff7a')
       }
       if(!m.room&&q){
-        // South cliff waterfall animated streaks & billowing mist puffs
         for(let i=0;i<6;i++){
           const fx=b.left+(b.right-b.left)*(.29+i*.076)
           const fy=row(m.h-140)+((a*43+i*17)%row(100))
@@ -229,12 +234,11 @@ export class Render{
         }
       }
     }
-    // Gentle valley mist wisps drifting outside Aven's mountain rim.
     if(!m.room&&q){
       for(let i=0;i<8;i++){
         const mx=((i*240+a*12)%m.w)
-        if(row(m.h-6)>=top&&row(m.h-6)<=top+h+24)glow(c,mx,row(m.h-6),68,'#8582b822')
-        if(top<38)glow(c,((i*260+a*9)%m.w),row(12),58,'#7c77ad1c')
+        if(row(m.h-6)>=top&&row(m.h-6)<=top+h+24)glow(c,mx,row(m.h-6),64,'#8582b81f')
+        if(top<38)glow(c,((i*260+a*9)%m.w),row(12),54,'#7c77ad1a')
       }
     }
     const nearby=(o:Pt)=>o.x>px-144&&o.x<px+w+144&&o.y>py-30&&row(o.y)<top+h+186
@@ -242,14 +246,14 @@ export class Render{
     const add=(y:number,draw:()=>void)=>list.push({y,draw})
     const objects=m.props.filter(nearby)
     for(const o of objects){
-      if(!m.room&&['house','tree','pine','lamp','fountain','stall'].includes(o.kind))castShadow(c,o,row(o.y),this.curGrade.starAlpha)
+      if(!m.room&&['house','tree','pine','lamp','fountain','stall'].includes(o.kind))castShadow(c,o,m.region,row(o.y),this.curGrade.starAlpha)
       add(o.y,()=>{
         if(obscures(o,p,pitch))c.globalAlpha=.30
         else if(g&&(g.foes.some(e=>obscures(o,e,pitch))||g.escort&&obscures(o,g.escort,pitch)))c.globalAlpha=.46
-        drawProp(c,o,motion&&q?a:0);c.globalAlpha=1
+        drawProp(c,o,m.region,motion&&q?a:0);c.globalAlpha=1
       })
     }
-    // Lina's potted unopened seedling & interactive daily garden plots (dry → lush!).
+    // Handcrafted garden planters & Lina's potted seedling (dry → blooming!)
     if(m.region==='aven'&&!m.room){
       const watered=g?.run.watered||[]
       for(const plot of gardenPlots){
@@ -258,79 +262,47 @@ export class Render{
         if(plot.id==='plot-seedling'){
           add(plot.y,()=>{
             seedling(c,plot.x,plot.y,a)
-            if(!wet&&g){
-              // Subtle dry soil indicator & gentle dew droplet marker
-              rect(c,plot.x-4,plot.y-9,8,2,'#c48e66')
-              marker(c,plot.x,plot.y-29,a,'#7efaf1')
-            }else if(wet){
-              disk(c,plot.x+4,plot.y-14,2,'#ff96ba')
-              glow(c,plot.x,plot.y-12,14,'#7efaf138')
-            }
+            if(!wet&&g)marker(c,plot.x,plot.y-30,a,'#7efaf1')
+            else if(wet){disk(c,plot.x+4,plot.y-14,2,'#ff96ba');glow(c,plot.x,plot.y-12,14,'#7efaf138')}
           })
         }else{
           add(plot.y,()=>{
-            rect(c,plot.x-14,plot.y-10,28,12,night)
-            rect(c,plot.x-13,plot.y-9,26,10,wet?'#2d5e4c':'#785240')
-            for(let i=-9;i<=9;i+=6){
-              rect(c,plot.x+i-1,plot.y-12-(wet?2:0),3,wet?6:4,wet?'#68c484':'#a68755')
-              if(wet)rect(c,plot.x+i-1,plot.y-15,3,3,i===0?'#f497bc':'#ffd27e')
-            }
-            if(!wet&&g)marker(c,plot.x,plot.y-26,a,'#7efaf1')
-            else if(wet)glow(c,plot.x,plot.y-10,16,'#65ffcc2e')
+            gardenPlanter(c,plot.x,plot.y,wet,a)
+            if(!wet&&g)marker(c,plot.x,plot.y-28,a,'#7efaf1')
           })
         }
       }
-      // Estate parcel pickup on porch OR visible delivered box beside Bram/Tala!
       const pState=g?.run.parcel||'none'
       if(pState==='none'&&nearby(parcelSpot)){
         add(parcelSpot.y,()=>{
-          rect(c,parcelSpot.x-8,parcelSpot.y-12,16,12,night)
-          rect(c,parcelSpot.x-7,parcelSpot.y-11,14,10,'#b87c54')
-          rect(c,parcelSpot.x-1,parcelSpot.y-11,2,10,gold)
-          rect(c,parcelSpot.x-7,parcelSpot.y-7,14,2,gold)
-          if(g)marker(c,parcelSpot.x,parcelSpot.y-24,a,gold)
+          courierParcel(c,parcelSpot.x,parcelSpot.y)
+          if(g)marker(c,parcelSpot.x,parcelSpot.y-25,a,gold)
         })
       }else if(pState==='bram'||pState==='tala'){
         const dx=pState==='bram'?1965:1985,dy=pState==='bram'?978:578
-        if(nearby({x:dx,y:dy}))add(dy,()=>{
-          rect(c,dx-8,dy-12,16,12,night);rect(c,dx-7,dy-11,14,10,'#b87c54')
-          rect(c,dx-1,dy-11,2,10,gold);rect(c,dx-7,dy-7,14,2,cyan)
-        })
+        if(nearby({x:dx,y:dy}))add(dy,()=>courierParcel(c,dx,dy))
       }
     }
-    if(m.room==='Observatory'&&g&&!g.run.observed){
-      marker(c,observatoryConsole.x,row(observatoryConsole.y)-22,a,cyan)
-    }
-    if(m.room==='Watchtower'&&g&&!g.run.watchtowerChecked){
-      marker(c,watchtowerConsole.x,row(watchtowerConsole.y)-22,a,gold)
-    }
-    // Subtle animated waterfall mist & petal drift in Aven outdoor plateau
-    if(m.region==='aven'&&!m.room&&motion){
-      for(let i=0;i<5;i++){
-        const mx=940+((i*19)%65),my=1425+((a*26+i*11)%34)
-        rect(c,mx,my,4,2,'rgba(126,250,241,0.38)')
-      }
-    }
+    if(m.room==='Observatory'&&g&&!g.run.observed)marker(c,observatoryConsole.x,row(observatoryConsole.y)-22,a,cyan)
+    if(m.room==='Watchtower'&&g&&!g.run.watchtowerChecked)marker(c,watchtowerConsole.x,row(watchtowerConsole.y)-22,a,gold)
     if(m.room){ellipse(c,288,row(263),21,cyan,.53*pitch);marker(c,288,row(269),a,cyan)}
+
+    // Refined glowing walkable BFS route trail (soft diamond stepping lights along real streets!)
     const target=g?.target
     if(g&&g.trailOn&&target&&!g.foes.length&&distance(p,target)>42){
-      // Crisp animated pixel-art glowing trail along the actual walkable BFS route
-      // (zero per-bead radial gradients for locked 60 FPS even on software renderers).
       let prev=p,travel=0
       for(const [x,y] of g.path){
         const d=Math.hypot(x-prev.x,y-prev.y)
-        for(let l=0;l<d;l+=10){
-          const xx=prev.x+(x-prev.x)*l/d,yy=prev.y+(y-prev.y)*l/d
+        for(let l=0;l<d;l+=12){
+          const xx=Math.round(prev.x+(x-prev.x)*l/d),yy=prev.y+(y-prev.y)*l/d
           const distFromStart=travel+l
-          if(distFromStart>22&&distFromStart<290){
-            const pulse=.42+.45*Math.max(0,Math.sin(distFromStart*.09-a*5.2))
-            const fade=pulse*(1-distFromStart/340)
-            const ry=row(yy)
-            c.globalAlpha=fade*.42
-            rect(c,xx-3,ry-3,7,7,gold)
+          if(distFromStart>24&&distFromStart<290){
+            const pulse=.36+.48*Math.max(0,Math.sin(distFromStart*.085-a*5))
+            const fade=pulse*(1-distFromStart/330),ry=row(yy)
+            c.globalAlpha=fade*.38
+            polygon(c,gold,[[xx,ry-4],[xx+4,ry],[xx,ry+4],[xx-4,ry]])
             c.globalAlpha=fade
-            rect(c,xx-1,ry-1,3,3,gold)
-            if(pulse>.78)rect(c,xx,ry,1,1,ice)
+            polygon(c,ice,[[xx,ry-2],[xx+2,ry],[xx,ry+2],[xx-2,ry]])
           }
         }
         travel+=d;prev={x,y}
@@ -338,6 +310,7 @@ export class Render{
       }
       c.globalAlpha=1
     }
+
     const actors=[...m.npcs]
     if(g&&g.here&&g.stage.actor&&!actors.some(o=>o.label===g.stage.actor)&&!g.escort){
       actors.push({...g.center,label:g.stage.actor,line:''})
@@ -349,7 +322,7 @@ export class Render{
       add(lp.y,()=>{
         walker(c,o.label,lp.x,lp.y,walking?Math.atan2(lp.y-earlier.y,lp.x-earlier.x):distance(lp,p)<93?Math.atan2(p.y-lp.y,p.x-lp.x):1.4,a,walking?t*5:0)
         if(g&&o.line.startsWith('nb:')&&!g.run.seenScenes.includes(o.line)&&!g.foes.length){
-          marker(c,lp.x,lp.y-42,a,'#6ef0d8')
+          marker(c,lp.x,lp.y-46,a,'#6ef0d8')
         }
       })
     }
@@ -365,11 +338,7 @@ export class Render{
         if(phase<.8)glow(c,x,row(y),57,'#ff492acb')
       }
       if(!m.room){
-        for(const b of g.boxes)if(b.hp>0)add(b.y,()=>{
-          rect(c,b.x-11,b.y-21,22,22,night);rect(c,b.x-9,b.y-19,18,17,'#8e5b63')
-          rect(c,b.x-8,b.y-19,16,5,'#d89868');rect(c,b.x-3,b.y-12,6,6,cyan)
-          rect(c,b.x-5,b.y-10,10,2,cyan)
-        })
+        for(const b of g.boxes)if(b.hp>0)add(b.y,()=>supplyCrate(c,b.x,b.y,m.region))
         for(const o of g.orbs){
           const y=row(o.y)
           glow(c,o.x,y-6,18,'#7cfbd888');rect(c,o.x-5,y-8,11,4,cyan);rect(c,o.x-2,y-11,5,11,cyan)
@@ -430,14 +399,19 @@ export class Render{
       if(v.inv>0&&Math.floor(t*14)%2)c.globalAlpha=.56
       const facing=Math.atan2(Math.sin(v.dir)*pitch,Math.cos(v.dir))
       const blade=g.run.loadout.blade
+      const moving=Math.hypot(v.vx||0,v.vy||0)>8
+      const baseExtras={sway:v.sway||(moving?0:Math.sin(t*2.1)*.18),squash:v.squash||0,lean:v.lean||0,blink:Math.sin(t*.9)>.96}
       let action:Motion|undefined
-      const anim=(pose:Motion['pose'],progress:number)=>({pose,phase:clamp(Math.floor(progress*8),0,7),blade})
+      const anim=(pose:Motion['pose'],progress:number):Motion=>({pose,phase:clamp(Math.floor(progress*8),0,7),blade,...baseExtras})
       if(v.hit)action=anim('hit',1-v.hit/.2)
       else if(v.dodge)action=anim(v.dodge>.09?'sprint':'dodge',1-v.dodge/.17)
       else if(g.parryFx.length)action=anim('parry',1-g.parryFx[0].t/.26)
       else if(v.swing)action=anim('strike',1-v.swing/blades[blade].cooldown)
       else if(v.shot)action=anim('recoil',1-v.shot/.19)
       else if(g.gestureEnd>t)action=anim(g.gesture,1-(g.gestureEnd-t)/.72)
+      else if(v.stopT>0)action=anim('stop',1-v.stopT/.14)
+      else if(moving)action={pose:'walk',phase:Math.floor((v.run/6.28)*8)%8,blade,...baseExtras}
+      else action={pose:'idle',phase:Math.floor((t*.48)*8)%8,blade,...baseExtras}
       walker(c,'NICRIS',p.x,p.y,facing,a,v.run,v.shot>0,g.run.loadout,action)
       c.globalAlpha=1
       if(g.pulse>0){
@@ -471,18 +445,20 @@ export class Render{
         glow(c,o.x,row(o.y)-24,45+Math.sin(a*3+o.x)*3,o.kind==='lamp'?'#ff9a385a':'#62fffa50')
       }
       c.globalAlpha=1
-      for(let j=0;j<q*32;j++){
-        const x=px+((j*113+Math.sin(a+j)*8+3800-px*1.12)%768),y=py+((j*47-a*5%480+3500-py*1.12)%480)
-        rect(c,x,row(y),2,1,j%2?'#fff4aeaf':'#f8aedfbc')
+      // Region-tailored ambient atmosphere particles!
+      const pCount=q*22
+      for(let j=0;j<pCount;j++){
+        const bx=px+((j*113+Math.sin(a+j)*10+3800-px*1.12)%768)
+        const by=m.region==='thalos'?py+((j*47+a*22)%480):py+((j*47-a*7%480+3500-py*1.12)%480)
+        const col=m.region==='thalos'?'#dff6ffbe':m.region==='veyra'?(j%2?'#ffbe7bcc':'#f77d8dcc'):m.region==='neris'?'#ffca8088':m.region==='port'?'#ff945eb8':(j%2?'#fff4ae99':'#f8aedfaa')
+        rect(c,bx,row(by),m.region==='thalos'?2:2,m.region==='thalos'?2:1,col)
       }
-      // Subtle floating rose/lilac petals over Aven garden & orchard.
       if(m.region==='aven'&&!m.room&&q===2){
         for(let j=0;j<12;j++){
           const bx=540+((j*37+a*14)%260),by=210+((j*29+a*7)%190)
           rect(c,bx+Math.sin(a+j)*5,row(by),2,1,j%2?'#eb7da5cc':'#d4a6ffbb')
         }
       }
-
     }
     if(g){
       if(q)for(const s of g.sparks)rect(c,s.x,row(s.y),2,2,s.c)
@@ -507,7 +483,15 @@ export class Render{
       c.globalCompositeOperation='multiply'
       rect(c,0,0,w,h,'rgba('+gr.tint.slice(0,3).map(Math.round).join(',')+','+gr.tint[3]+')')
       c.restore()
-      // Lit pools are local to real lamps and doors. Preserve bright emissive sources.
+      // Subtle diagonal morning/evening sunlight shafts (zero fog wash!)
+      if(q&&gr.rayAlpha>.02){
+        c.save();c.globalAlpha=gr.rayAlpha
+        for(let i=0;i<3;i++){
+          const rx=i*210+60
+          polygon(c,gr.rayColor,[[rx,0],[rx+68,0],[rx-40,h],[rx-108,h]])
+        }
+        c.restore()
+      }
       if(q&&gr.lampAlpha>.22)for(const o of objects){
         if(o.kind!=='lamp'&&o.kind!=='house')continue
         c.save();c.globalAlpha=gr.lampAlpha;c.translate(o.x-px,row(o.y)-top)

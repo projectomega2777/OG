@@ -19,6 +19,8 @@ export class Camera{
   private cx=0
   private cy=0
   private lead=0
+  private lookX=0
+  private lookY=0
   private zoom:number
   private combat=0
   constructor(mode:View='cinematic'){
@@ -31,7 +33,7 @@ export class Camera{
     const d=Math.hypot(actor.x-p.x,actor.y-p.y)
     return clamp((actor.x-p.x)*.30,-76,76)*ease(clamp((430-d)/150,0,1))
   }
-  follow(p:Pt,m:Bounds,dt:number,fighting:boolean,shake=0,actor?:Pt){
+  follow(p:Pt&{vx?:number;vy?:number},m:Bounds,dt:number,fighting:boolean,shake=0,actor?:Pt){
     // Distance along the same easing curve reverses cleanly on repeated taps.
     this.zoom=approach(this.zoom,this.mode==='cinematic',this.motion?dt/.36:1)
     this.combat=approach(this.combat,fighting,this.motion?dt/.42:1)
@@ -40,18 +42,24 @@ export class Camera{
     this.width=Math.round(wide+(448+64*battle-wide)*close)
     this.height=Math.round(this.width*9/16)
     this.pitch=Math.round(m.h*(1-.10*close))/m.h
-    const follow=1-Math.exp(-dt*9)
+    const follow=1-Math.exp(-dt*10)
+    const lookBlend=1-Math.exp(-dt*5.5)
+    // Gentle velocity-based lookahead (zero drift when standing still; clamped tightly).
+    const wantLX=this.motion&&p.vx?clamp(p.vx*.13,-14,14):0
+    const wantLY=this.motion&&p.vy?clamp(p.vy*.10,-10,10):0
     this.cx+=(p.x-this.cx)*follow
     this.cy+=(p.y-this.cy)*follow
+    this.lookX+=(wantLX-this.lookX)*lookBlend
+    this.lookY+=(wantLY-this.lookY)*lookBlend
     this.lead+=(this.framing(p,actor)-this.lead)*follow
     // Keep the foot anchor below center to leave room for roofs and attack tells.
     const lift=10+close*(18-12*battle)
-    this.x=clamp(Math.round(this.cx+this.lead*close-this.width/2),0,m.w-this.width)
-    this.top=clamp(Math.round(this.cy*this.pitch-this.height/2-lift-(this.motion?shake:0)),0,this.row(m.h)-this.height)
+    this.x=clamp(Math.round(this.cx+this.lookX+this.lead*close-this.width/2),0,m.w-this.width)
+    this.top=clamp(Math.round((this.cy+this.lookY)*this.pitch-this.height/2-lift-(this.motion?shake:0)),0,this.row(m.h)-this.height)
     this.y=this.top/this.pitch
   }
   snap(p:Pt,m:Bounds,actor?:Pt){
-    this.cx=p.x;this.cy=p.y
+    this.cx=p.x;this.cy=p.y;this.lookX=0;this.lookY=0
     this.lead=this.framing(p,actor)
     this.follow(p,m,0,false,0,actor)
   }

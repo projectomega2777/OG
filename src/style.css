@@ -151,31 +151,34 @@ html[lang="hi"] .cinema-box p{font-size:1.42cqw;line-height:1.5}
 @media(prefers-reduced-motion:reduce){.fade{animation:none}}
 
 /* Engraved metal edges, amber key light and oxide-blue instruments. */
-:root{--ice:#abe0d9;--gold:#eac88f;--muted:#d0c6ce;--line:#837582}
-.health,.goal,.tip,.meter,.action,.notice,#game>#camera{background:linear-gradient(115deg,#201e2bf2,#181925ee);border:1px solid #706171;box-shadow:0 2px 4px #231b284a}
-.health,.goal{padding:.63cqw .95cqw}
-.health{width:19.8%;border-left:3px solid #b3d5c8}
-.goal{max-width:40%;border-right:3px solid #dac090;line-height:1.28}
-.health small,.goal small{letter-spacing:.035em}
-.health .track{height:.4cqw;background:#47454d}
-.track i{background:linear-gradient(90deg,#649b97,#c2e6d7)}
-.track.amber i{background:linear-gradient(90deg,#976849,#dab786)}
-.meter{width:24%;top:3.6%}
-.tip{max-width:48%;line-height:1.36}
-.action{max-width:60%;white-space:normal}
-.notice{max-width:62%;white-space:normal}
-#game>#hotbar{background:#24212adc;padding:.22cqw;gap:.18cqw;border:1px solid #75636c}
-#hotbar button{background:linear-gradient(145deg,#383642,#211e2d);border:1px solid #64596a}
-#hotbar button.active{color:#d6f1db;border-color:#cfb88e;box-shadow:inset 0 -.21cqw #d4b67f}
-#hotbar button kbd{border:0;background:transparent;color:#d1c8cb}
+:root{--ice:#abe0d9;--gold:#eac88f;--muted:#d8ced6;--line:#8c7d8a}
+.health,.goal,.tip,.meter,.action,.notice,#game>#camera{background:linear-gradient(115deg,#211e2cf5,#171825f0);border:1px solid #7a6b7c;box-shadow:0 2px 6px #18122466,inset 0 1px #f2dec022}
+.health,.goal{padding:.68cqw 1.05cqw}
+.health{width:21.2%;border-left:3px solid #9fe0d0}
+.health .row{gap:.6cqw}
+.goal{max-width:41%;border-right:3px solid #e2be84;line-height:1.32}
+.health small,.goal small{letter-spacing:.04em;font-size:.92cqw;line-height:1.4}
+html[lang="hi"] .health small,html[lang="hi"] .goal small{letter-spacing:0;font-size:1cqw}
+.health .track{height:.44cqw;background:#3e3c4a;margin-top:.32cqw}
+.track i{background:linear-gradient(90deg,#599e9b,#c6f0df)}
+.track.amber i{background:linear-gradient(90deg,#a36c46,#ebd094)}
+.meter{width:25%;top:3.6%;border-top:2px solid #e2be84}
+.tip{max-width:48%;line-height:1.38;font-size:1.18cqw;padding:.62cqw 1.1cqw}
+.action{max-width:60%;white-space:normal;border:1px solid #e2be84;padding:.58cqw 1.05cqw}
+.notice{max-width:62%;white-space:normal;border:1px solid #9fe0d0}
+#game>#hotbar{background:#1c1926e8;padding:.26cqw;gap:.24cqw;border:1px solid #7d6d7c;box-shadow:0 2px 6px #18122466}
+#hotbar button{background:linear-gradient(145deg,#383447,#221e2f);border:1px solid #6e6278;width:3.3cqw;height:3.3cqw}
+#hotbar button.active{color:#e0fff4;border-color:#e5c58d;background:linear-gradient(145deg,#464059,#2b263d);box-shadow:inset 0 -.24cqw #e5c58d,0 0 .5cqw #7efaf136}
+#hotbar button.locked{opacity:.56;border-style:dashed;background:#1b1826}
+#hotbar button kbd{border:0;background:transparent;color:#e0d6dc;font-size:.7cqw}
 #hotbar button svg{filter:drop-shadow(1px 1px #171725)}
-.panel,.talk,.cinema-box{background:linear-gradient(117deg,#282433fa,#191825fb 70%);border-color:#99858a;box-shadow:0 .35cqw 0 #17142099,inset 0 1px #d6c3a44d}
-.panel{border-top:2px solid #cab386}
-.panel h2,.talk h3{font-family:Georgia,'Nirmala UI',serif;font-weight:500;letter-spacing:.015em;color:#f1d5ab}
+.panel,.talk,.cinema-box{background:linear-gradient(117deg,#282433fa,#191825fb 70%);border-color:#9e8b90;box-shadow:0 .4cqw 0 #141020a8,inset 0 1px #e2cda855}
+.panel{border-top:2px solid #d4b986}
+.panel h2,.talk h3{font-family:Georgia,'Nirmala UI',serif;font-weight:500;letter-spacing:.015em;color:#f4dab0}
 .panel h2{font-size:2.75cqw}
 .talk h3{font-size:2.05cqw;line-height:1.1}
-.talk canvas,.cinema-box canvas{border-color:#ab927c;background:radial-gradient(ellipse at 37% 30%,#6d626e,#3d354e 67%,#232532)}
-.talk{border-left:.28cqw solid #c8ad7e}
+.talk canvas,.cinema-box canvas{border-color:#b59a82;background:radial-gradient(ellipse at 37% 30%,#736675,#3e3552 67%,#212232)}
+.talk{border-left:.32cqw solid #d4b986}
 button:focus-visible{outline:2px solid #c7eddf;outline-offset:2px}
 .menu button:not(.primary){background:linear-gradient(100deg,#292532ef,#201d29cc);border-color:#82717d}
 .starmap-top,.starmap-bottom{border-color:#8c7f80;background:linear-gradient(115deg,#2a2734f5,#161827f2)}

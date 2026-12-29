@@ -1,8 +1,8 @@
 # OG · Boundary 01
 
-A browser-native, original elevated top-down 2.5D pixel-art sci-fi action RPG starring **NICRIS**. Features full **English and Hindi (हिन्दी)** support, dual switchable cameras, an expanded **`2320×1520` cliff-top Aven neighborhood** with **morning/day/evening/night lighting progression**, **interactive daily-life morning routine** (garden watering, estate parcel delivery choice, Observatory 4-world sky sweep, living NPC patrols & contextual reactions), a **5-slot weapon hotbar with mouse-wheel & left-click combat**, a **glowing walkable quest trail**, bilingual **neighbor cinematics**, an interactive **4-planet Star Map**, a **layered audio/music/voice system**, and the playable **Reality Fracture** cel-shaded 2D boss phase prototype on **Training Warden Phase 3**.
+A browser-native, original elevated top-down 2.5D pixel-art sci-fi action RPG starring **NICRIS**. Features full **English and Hindi (हिन्दी)** support, dual switchable cameras with gentle lookahead, compact expressive characters with snappy locomotion & secondary cape sway, clean 64×64 portraits, an expanded **`2320×1520` cliff-top Aven neighborhood** with **morning/day/evening/night lighting**, culturally distinct **Neris docks**, **Thalos arctic array**, **Veyra festival world**, and **Outer Port** evacuation zones, **interactive daily-life morning routine**, a **5-slot mouse weapon hotbar**, a **glowing walkable quest trail**, bilingual **neighbor cinematics**, an interactive **4-planet Star Map**, layered audio/music/voice hooks, and the playable **Reality Fracture** cel-shaded 2D boss phase prototype on **Training Warden Phase 3** (`Fracture 3D` beta off by default).
 
-**Active branch:** `development/antigravity` (non-submission Antigravity continuation; Codex baselines remain preserved on `development/codex` at `f5dfbae` and `checkpoint/codex-camera-20261229` at `7f85938`). No deployment or competition submission has been performed.
+**Active branch:** `development/antigravity-visual-20261229` (non-submission Antigravity continuation of Astra's preserved `4ac58dd` visual pass). Codex checkpoints remain untouched on `development/codex` (`f5dfbae`), `checkpoint/codex-camera-20261229` (`7f85938`), and `checkpoint/astra-visual-20261229` (`4ac58dd`). No deployment or competition submission has been performed.
 
 ## Play Locally
 
@@ -18,30 +18,31 @@ npm run preview
 
 | Action | Default |
 |---|---|
-| Move | `WASD` or Arrow keys (8-way normalized) |
+| Move | `WASD` or Arrow keys (8-way normalized, snappy accel/brake) |
 | Dodge / Resonance Evade | `Space` or `Shift` |
 | Select weapon | Click **Hotbar**, scroll **Mouse Wheel** (in play), or keys `1`–`5` (`Sidearm`, `Pulse Blade`, `Vane Sabre`, `Rift Tonfas`, `Lumen Pike`) |
 | Attack (mouse) | **Left-click** world (aimed ranged fire or directional melee combo) |
 | Ranged / Melee (keys) | `J` (auto-tracking fire) / `K` (3-hit melee combo, parry, **Resonance Break** in Fracture) |
-| Interact / Daily Routine | `E` (water plants, pick up/deliver parcel, Observatory sky sweep, talk, doors, scan, discoveries) |
+| Interact / Daily Routine | `E` (water plants, pick up/deliver parcel, Observatory sky sweep, Watchtower beacon, talk, doors, scan, discoveries) |
 | Null Relic | `F` (after Veyra acquisition, when charged) |
 | Switch camera | `C` or bottom-right button (**Exploration View** ↔ **Cinematic View**) |
 | District map & Trail toggle | `M` (toggle **Route trail** On/Off or jump to Star Map) |
 | Interactive Star Map | `G` (scroll or `+`/`−` to reveal **Aven → Neris → Thalos → Veyra**) |
-| Pause / Mission Log / Replay Scenes | `Esc` / `Tab` (shows **Morning & neighborhood (x/3)**, **Armory**, **Star Map**, **Replay scenes**, **Design Lab**) |
-| Settings | Toggle **Language (`EN`/`हिन्दी`)**, **Fracture FX** (2D cel vs pixel fallback), **Route trail**, **Cinematics**, and independent **SFX / Music / Voice** sliders |
+| Pause / Mission Log / Replay Scenes | `Esc` / `Tab` |
+| Settings | Toggle **Language (`EN`/`हिन्दी`)**, **Fracture FX**, **Fracture 3D (Beta)** (default Off), **Route trail**, **Cinematics**, and independent **SFX / Music / Voice** sliders |
 | Skip FX / Dialogue / Scenes | `Q` or `Esc` |
 
 ## Verification Commands
 
 - `npm run build` — `tsc --noEmit && vite build`
 - `npm test` — 34 deterministic unit & route tests
-- `npm run test:fracture` — Chrome morning routine (3/3), lighting, parcel, Observatory, contextual NPCs, Warden Phase 3 Reality Fracture EN/HI, wheel swap, FX fallback, retry reset (`~60 fps`)
-- `npm run test:camera` · `npm run test:features` · `npm run test:recovery` · `npm run test:media`
-- `npm run test:story` — Full Chrome 43-stage playthrough (`114/114` lines, both 3-phase bosses, `60 fps`, replay)
+- `npm run test:camera` · `npm run test:features` · `npm run test:fracture` · `npm run test:recovery` · `npm run test:media`
+- `node tests/gallery.mjs after` — 10-shot visual gallery (`qa-output/astra-visual-20261229/after/`)
+- `node tests/showcase.mjs before|after` — 16-shot matched showcase across Aven & all 5 locales (`qa-output/visual-v2/`)
+- `npm run test:story` — Full Chrome 43-stage playthrough (`114/114` lines, both 3-phase bosses, `59 fps`, `0` deaths)
 
 ## Key Documents
 
 - [HANDOFF.md](HANDOFF.md) · [PROGRESS.md](PROGRESS.md) · [AGENTS.md](AGENTS.md)
-- [docs/04-Demo-Dialogue-Script.md](docs/04-Demo-Dialogue-Script.md) · [docs/10-Creative-Options.md](docs/10-Creative-Options.md)
+- [docs/09-Future-Features.md](docs/09-Future-Features.md) (approved 3D spaceship flight & **The World Without You** notes) · [docs/10-Creative-Options.md](docs/10-Creative-Options.md)
 - [docs/11-Audio-And-Voice-Production.md](docs/11-Audio-And-Voice-Production.md) · [docs/12-Asset-Generation-Checklist.md](docs/12-Asset-Generation-Checklist.md) · [docs/13-Cinematic-Production-Manifest.md](docs/13-Cinematic-Production-Manifest.md)

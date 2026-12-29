@@ -6,71 +6,130 @@ import {polygon} from './illustration.ts'
 import {asset} from './assets.ts'
 export type Expression='neutral'|'warm'|'alert'|'determined'|'worried'|'quiet'
 const styles:Record<string,string[]>={
-  NICRIS:['#303049','#8e66fe','#211930','#b87058'],
-  Lina:['#525472','#c394ff','#a14e42','#d68b62'],Jan:['#474365','#ffbb76','#e9d7c5','#a26047'],
-  Rook:['#545065','#ffc05a','#412331','#b67557'],Ivara:['#383652','#fdb870','#514057','#b4765b'],
-  Sol:['#c9ccdc','#ad8cf8','#f4ede1','#b9765d'],Sera:['#924135','#f19e64','#311b26','#8b4d39'],
-  Survivor:['#564564','#85daca','#e4a386','#9c604a'],'Dock operator':['#956050','#ffcd91','#594363','#bb7454'],
-  Resident:['#4b4564','#e898a8','#4e3a46','#be7b5e'],
-  Tala:['#6b4558','#ffca75','#2d1c30','#b77258'],
-  Bram:['#7d503e','#f8e2b5','#5e4a44','#c48462'],
-  Nera:['#2f566c','#7efaf1','#1d182f','#b06b55'],
-  Vey:['#3b425c','#ffc572','#8a839e','#9e624d']
+  NICRIS:['#303049','#8e66fe','#211930','#c47c60'],
+  Lina:['#545276','#c394ff','#a65042','#dc926a'],Jan:['#474365','#ffbb76','#e9d7c5','#a8674e'],
+  Rook:['#545065','#ffc05a','#412331','#bd7c5f'],Ivara:['#353252','#fdb870','#514057','#b87a5f'],
+  Sol:['#c9ccdc','#ad8cf8','#f4ede1','#bf7d63'],Sera:['#944236','#f19e64','#311b26','#94543e'],
+  Survivor:['#564564','#85daca','#4f3a4a','#aa6d55'],'Dock operator':['#87584a','#ffcd91','#594363','#bf7858'],
+  Resident:['#4b4564','#e898a8','#4e3a46','#c27f62'],
+  Tala:['#6b4558','#ffca75','#2d1c30','#bd785d'],
+  Bram:['#7d503e','#f8e2b5','#5e4a44','#c98968'],
+  Nera:['#2f566c','#7efaf1','#1d182f','#b6725a'],
+  Vey:['#3b425c','#ffc572','#8a839e','#a36752']
 }
+const ink='#1a1529'
 export const slug=(s:string)=>s.toLowerCase().replaceAll(' ','-')
+
+// Single cohesive handcrafted pixel silhouettes for every enemy & boss role
+// (fixes the prior double-drawn flat-rect + polygon overlap bug!).
 export function robot(c:Pen,e:Enemy,t:number){
   const {role:r,warning,flash,dir:facing}=e
   const dir=Math.cos(facing)<0?-1:1
-  const boss=r==='sentinel'||r==='warden',col=flash?ice:warning?gold:'#ff5f69',shell=flash?'#ffe3d8':r==='warden'?'#4e496b':'#462440'
-  c.save();c.translate(Math.round(e.x),Math.round(mid(e)));c.scale(dir,1)
-  if(boss)c.scale(2,2)
+  const boss=r==='sentinel'||r==='warden'
+  const hot=warning>0?gold:r==='warden'?cyan:'#ff626d'
+  const armor=flash?'#fff4ea':r==='warden'?'#424a6e':r==='sentinel'?'#593151':'#473c5c'
+  const plate=flash?'#fffaf2':r==='warden'?'#6c7aa0':r==='sentinel'?'#8a4e73':'#786c8c'
+  const trim=flash?ice:r==='warden'?'#8ef2f2':r==='sentinel'?'#f7ba74':'#b8adc9'
+  const bob=r==='target'?0:Math.round(Math.sin(t*(r==='scout'?7:4.5)+e.x*.05)*1.4)
+
+  c.save()
+  c.translate(Math.round(e.x),Math.round(mid(e)+bob))
+  c.scale(dir,1)
+  if(boss)c.scale(1.85,1.85)
+
   const pic=asset('sprites/enemies/'+r)
   if(pic){
-    // Support native 128x128 boss cells cleanly without doubling pixels.
     if(boss&&pic.naturalWidth>=128)c.scale(.5,.5)
     const size=boss&&pic.naturalWidth>=128?96:36
     c.drawImage(pic,-size/2,-size/2,size,size)
   }else if(r==='target'){
-    disk(c,0,0,13,night);disk(c,0,0,11,col);disk(c,0,0,8,night);disk(c,0,0,4,col)
-  }else if(r==='scout'||r==='turret'){
+    // Clean wood-and-enamel training target post with concentric crisp rings
+    rect(c,-2,6,4,10,ink);rect(c,-1,7,2,8,'#7c5a52')
+    disk(c,0,0,12,ink);disk(c,0,0,10,'#e8d5bd');disk(c,0,0,7,hot);disk(c,0,0,4,'#2b223d');disk(c,0,0,2,hot)
+  }else if(r==='scout'){
+    // Hovering winged reconnaissance drone — compact, expressive, distinct silhouette
     for(const d of [-1,1]){
-      rect(c,d*14-4,-8,8,15,night);rect(c,d*14-3,-7,6,3,col)
-      rect(c,d*14-2,8,4,Math.sin(t*23)*2+5,gold)
+      polygon(c,ink,[[d*7,-5],[d*16,-8],[d*15,2],[d*8,4]])
+      polygon(c,plate,[[d*8,-4],[d*14,-6],[d*13,1],[d*8,2]])
+      rect(c,d*10-1,2,3,2+Math.round(Math.abs(Math.sin(t*19))*3),cyan)
     }
-    disk(c,0,0,11,shell,.83);disk(c,0,0,8,night,.8);disk(c,0,0,4,col)
+    polygon(c,ink,[[-9,-7],[0,-11],[9,-7],[10,2],[4,9],[-4,9],[-10,2]])
+    polygon(c,armor,[[-8,-6],[0,-9],[8,-6],[8,1],[3,7],[-3,7],[-8,1]])
+    polygon(c,plate,[[-6,-5],[0,-7],[6,-5],[4,-1],[-4,-1]])
+    rect(c,-5,-2,10,4,ink);rect(c,-3,-1,7,2,hot);rect(c,2,-1,2,1,ice)
+  }else if(r==='turret'){
+    // Heavy tripod emitter turret with brass pivot ring
+    for(const d of [-1,1]){line(c,d*4,4,d*10,12,ink,4);line(c,d*4,4,d*9,11,plate,2)}
+    disk(c,0,2,10,ink,.75);disk(c,0,1,8,armor,.7)
+    polygon(c,ink,[[-9,-8],[9,-8],[11,-1],[6,5],[-6,5],[-11,-1]])
+    polygon(c,plate,[[-7,-6],[7,-6],[9,-1],[5,3],[-5,3],[-9,-1]])
+    rect(c,4,-3,10,4,ink);rect(c,5,-2,8,2,hot)
+    disk(c,0,-2,3.5,ink);disk(c,0,-2,2,hot)
   }else{
+    // Armored walker / rusher / guard / Warden / Sentinel — clean cohesive crest & shoulder plates
+    const wide=boss?12:r==='guard'?10:8
+    // Grounded piston legs
+    const stride=warning>0?1:0
     for(const d of [-1,1]){
-      rect(c,d*5-3,4,11,6,night);rect(c,d*5-3,4,6,11,night);rect(c,d*6-2,6,5,3,shell)
-      rect(c,d*9-4,-6,8,11,night);rect(c,d*9-4,-6,8,3,col)
-      if(boss){
-        line(c,3*d,-8,10*d,-20,'#d9ccbf',3)
-        line(c,10*d,-6,17*d,9,r==='warden'?'#3b5575':'#793c66',4);rect(c,d*15,1,2,7,col)
+      rect(c,d*(wide*.5)-3,5+stride*d,6,8,ink)
+      rect(c,d*(wide*.5)-2,6+stride*d,4,6,plate)
+      rect(c,d*(wide*.5)-3,11+stride*d,7,3,ink)
+    }
+    // Swept shoulder pauldrons
+    for(const d of [-1,1]){
+      polygon(c,ink,[[d*4,-10],[d*(wide+6),-12],[d*(wide+7),-2],[d*(wide+1),4],[d*5,1]])
+      polygon(c,plate,[[d*5,-9],[d*(wide+4),-10],[d*(wide+5),-2],[d*(wide),2],[d*6,0]])
+      line(c,d*6,-9,d*(wide+4),-10,trim)
+      rect(c,d*(wide+2)-1,-5,2,5,hot)
+    }
+    // Armored torso chassis
+    polygon(c,ink,[[-wide,-10],[wide,-10],[wide-1,5],[4,9],[-4,9],[-wide+1,5]])
+    polygon(c,armor,[[-wide+1,-8],[wide-1,-8],[wide-2,4],[3,7],[-3,7],[-wide+2,4]])
+    polygon(c,plate,[[-wide+2,-7],[0,-7],[wide-3,-4],[0,1],[-wide+2,-2]])
+    // Glowing chest core diamond
+    polygon(c,ink,[[0,-4],[4,0],[0,5],[-4,0]])
+    polygon(c,hot,[[0,-2],[2.5,0],[0,3],[-2.5,0]])
+    rect(c,-1,-1,2,2,ice)
+    // Distinct head/helmet visor silhouette
+    if(boss){
+      // Ceremonial floating crown crest (Warden cyan prism / Sentinel crimson horns)
+      if(r==='warden'){
+        polygon(c,ink,[[-6,-21],[0,-26],[6,-21],[0,-17]])
+        polygon(c,cyan,[[-4,-21],[0,-24],[4,-21],[0,-19]])
+      }else{
+        for(const d of [-1,1]){
+          polygon(c,ink,[[d*4,-15],[d*12,-24],[d*8,-14]])
+          polygon(c,gold,[[d*5,-16],[d*10,-21],[d*7,-15]])
+        }
       }
     }
-    rect(c,-8,-7,16,15,shell);rect(c,-7,-15,15,10,boss?(r==='warden'?'#5acee4':'#d4c6c9'):night)
-    rect(c,-5,-12,14,5,night);rect(c,1,-11,8,2,col);rect(c,-2,-5,4,8,col)
-    if(warning>0&&boss){rect(c,-1,-28,2,6,gold);rect(c,-1,-21,2,2,ice)}
-    if(shielding(e)){rect(c,12,-17,5,32,'#cd5c36');rect(c,15,-15,3,29,gold)}
-    if(e.open>0){rect(c,-4,-21,2,3,'#e7e4f8');rect(c,2,-23,2,4,'#ffd790')}
-  }
-  if(!pic&&r!=='target'){
-    const lift=warning?2:flash?-2:Math.round(Math.sin(t*4)*.6)
-    c.save();c.translate(0,lift)
-    for(const side of [-1,1]){
-      const length=boss?17:r==='scout'?15:10
-      polygon(c,flash?ice:boss?'#817991':'#746476',[[side*3,-8],[side*9,-12],[side*length,-10],[side*(length-3),-3],[side*9,0],[side*8,-5]])
-      line(c,side*9,-11,side*length,-10,flash?ice:'#c5b9b7')
-      line(c,side*(length-2),-8,side*(length-5),-4,col)
-      if(boss){line(c,side*6,5,side*10,9,'#8e8190',3);line(c,side*10,9,side*13,12,'#574c66',3);rect(c,side*10,9,2,2,col)}
+    polygon(c,ink,[[-7,-17],[7,-17],[8,-10],[5,-8],[-5,-8],[-8,-10]])
+    polygon(c,r==='warden'?'#7ab5d6':r==='sentinel'?'#d9c6c9':plate,[[-6,-16],[6,-16],[6,-11],[4,-9],[-4,-9],[-6,-11]])
+    rect(c,-5,-14,11,4,ink)
+    rect(c,-2,-13,7,2,hot);rect(c,3,-13,2,1,ice)
+    // Heavy directional riot shield for guard units
+    if(shielding(e)){
+      polygon(c,ink,[[10,-15],[17,-12],[17,11],[10,14]])
+      polygon(c,'#c95e36',[[11,-13],[15,-11],[15,10],[11,12]])
+      line(c,14,-11,14,10,gold,2)
+      rect(c,12,-4,2,6,'#ffe7b0')
     }
-    polygon(c,flash?ice:'#8e8899',[[-6,-6],[-4,-9],[4,-9],[7,-6],[5,-2],[0,2],[-5,-2]])
-    polygon(c,'#3b3a50',[[0,-6],[5,-6],[4,-3],[0,0],[-2,-3]])
-    line(c,-3,-5,3,-5,col,2);rect(c,0,-5,2,1,ice);c.restore()
+    // Staggered / open vulnerable sparks
+    if(e.open>0){
+      rect(c,-4,-22,2,3,'#e7e4f8');rect(c,2,-24,2,4,'#ffd790')
+    }
   }
-  if(warning>0){rect(c,-1,-28,2,6,gold);rect(c,-1,-21,2,2,ice);glow(c,0,-7,22,'#ff74577c')}
+  if(warning>0){
+    rect(c,-1,-27,2,6,gold);rect(c,-1,-20,2,2,ice)
+    glow(c,0,-8,20,'#ff7c4d66')
+  }
   c.restore()
-  if(!boss&&e.hp<e.max){rect(c,e.x-11,mid(e)-21,22,2,night);rect(c,e.x-11,mid(e)-21,22*e.hp/e.max,2,'#ff8c71')}
+  if(!boss&&e.hp<e.max){
+    rect(c,e.x-11,mid(e)-23,22,3,ink)
+    rect(c,e.x-10,mid(e)-22,Math.round(20*e.hp/e.max),1,'#ff8c71')
+  }
 }
+
 export function portrait(canvas:HTMLCanvasElement,name:string,expr:Expression='neutral'){
   const c=canvas.getContext('2d')!;c.imageSmoothingEnabled=false
   c.clearRect(0,0,canvas.width,canvas.height)
@@ -84,29 +143,43 @@ export function portrait(canvas:HTMLCanvasElement,name:string,expr:Expression='n
     }
     glow(c,32,32,26,expr==='alert'?'#ffca7577':'#98fff777')
   }else if(name==='Sentinel'){
-    c.save();c.translate(32,51);c.scale(1.5,1.5)
+    c.save();c.translate(32,48);c.scale(1.4,1.4)
     robot(c,{x:0,y:29,boss:true,role:'sentinel',dir:1,hp:1,max:1,open:0,warning:0,flash:0} as Enemy,0)
     c.restore()
   }else{
     likeness(c,name,expr,styles[name]||styles.Survivor)
   }
 }
+
 export function seedling(c:Pen,x:number,y:number,t:number){
   const sway=Math.round(Math.sin(t*2.1))
   c.save();c.translate(Math.round(x),Math.round(y))
-  disk(c,0,0,7,'#0b0b2388',.38)
-  rect(c,-5,-8,10,8,night);rect(c,-4,-7,8,6,'#995453');rect(c,-5,-9,10,2,'#c7755f')
-  rect(c,-3,-9,6,2,'#3f282a')
-  // Two fresh sprout leaves and one closed violet-rose bud (unopened in demo).
-  rect(c,-1,-15,2,7,'#4e9e68')
-  rect(c,-5+sway,-14,4,2,'#78b872');rect(c,1+sway,-13,4,2,'#9fe5aa')
-  rect(c,-1+sway,-17,3,3,'#c394ff');rect(c,sway,-16,1,1,'#ffd2ea')
+  disk(c,0,0,8,'#0e0a2088',.36)
+  // Glazed terracotta planter with curved rim & dark damp soil
+  polygon(c,ink,[[-6,-9],[6,-9],[5,0],[-5,0]])
+  polygon(c,'#9c574e',[[-5,-8],[5,-8],[4,-1],[-4,-1]])
+  rect(c,-4,-8,2,7,'#c47864')
+  rect(c,-6,-10,12,3,ink);rect(c,-5,-9,10,1,'#d48b6e')
+  rect(c,-4,-9,8,2,'#3a2729')
+  // Two fresh sprout leaves and one closed violet-rose bud (unopened in demo!)
+  line(c,0,-9,sway,-16,'#4d9e66',2)
+  polygon(c,'#67be7e',[[0,-13],[-5+sway,-15],[-6+sway,-12],[-1,-11]])
+  polygon(c,'#91e39e',[[1,-13],[5+sway,-14],[6+sway,-11],[1,-11]])
+  disk(c,sway,-17,2.4,'#c394ff');rect(c,sway-1,-18,2,2,'#ffd8ee')
   c.restore()
 }
+
 export function walker(c:Pen,name:string,x:number,y:number,a:number,t:number,step=0,gun=false,loadout?:Loadout,action?:Motion){
   const style=coats[loadout?.look||'envoy']
-  const colors=name==='NICRIS'?[style.cloth,style.trim,style.hair,'#bc805f']:styles[name]||styles.Survivor
-  const motion:Motion=action||{pose:gun?'recoil':step?'walk':'idle',phase:Math.floor((step?step/6.28:t*.48)*8)%8,blade:loadout?.blade||'pulse'}
+  const colors=name==='NICRIS'?[style.cloth,style.trim,style.hair,'#c47c60']:styles[name]||styles.Survivor
+  const blink=Math.sin(t*.85+x*.03)>.965
+  const motion:Motion=action||{
+    pose:gun?'recoil':step?'walk':'idle',
+    phase:Math.floor((step?step/6.28:t*.48)*8)%8,
+    blade:loadout?.blade||'pulse',
+    blink,
+    sway:Math.sin(t*2.6+x*.04)*.25
+  }
   const base='sprites/characters/'+slug(name),sheet=asset(base+'-'+motion.pose)
   const d=(Math.round(a/(Math.PI/4))+8)%8
   if(sheet&&sheet.width>=512&&sheet.height>=512){
@@ -120,5 +193,5 @@ export function walker(c:Pen,name:string,x:number,y:number,a:number,t:number,ste
     c.drawImage(pic,pic.width>64*frame?64*frame:0,pic.height>row*64?64*row:0,64,64,-18,-36,36,36)
     c.restore();return
   }
-  figure(c,name,colors,x,y,a,motion)
+  figure(c,name,colors,x,y,a,{...motion,blink:motion.blink??blink})
 }

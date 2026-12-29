@@ -1,161 +1,407 @@
-import {type Pen,pen,rect,line,disk,gold,cyan} from './paint.ts'
+import {type Pen,pen,rect,line,disk,glow,gold,cyan,ice} from './paint.ts'
 import {polygon,type Point} from './illustration.ts'
 import {blades,type BladeKey} from './equipment.ts'
 import type {Expression} from './actors.ts'
 
-export type Pose='idle'|'walk'|'sprint'|'dodge'|'water'|'pickup'|'interact'|'strike'|'recoil'|'parry'|'hit'
-export interface Motion {pose:Pose;phase:number;blade:BladeKey}
-const outline='#282431',boot='#4c414b',leather='#745653',silver='#bbb7be',ivory='#f0d9b8'
+export type Pose='idle'|'walk'|'sprint'|'dodge'|'water'|'pickup'|'interact'|'strike'|'recoil'|'parry'|'hit'|'stop'
+export interface Motion {
+  pose:Pose; phase:number; blade:BladeKey
+  blink?:boolean; sway?:number; squash?:number; lean?:number
+}
+
+// Cohesive deep plum-charcoal ink outline inspired by handcrafted indie action-RPG sprites
+// (original OG palette and silhouettes, zero borrowed designs).
+const ink='#1c172b',boot='#3a3144',leather='#6e4e4a',silver='#d0cad6',ivory='#f6e6cf'
+const shadeSkin=(skin:string)=>skin==='#d68b62'?'#b56947':skin==='#8b4d39'?'#633428':skin==='#9e624d'?'#784536':skin==='#a26047'?'#7c4331':'#945443'
+
+// Clean, appealing, expressive 64x64 three-quarter pixel portraits.
+// Balanced round-jaw proportions, crisp large eyes, subtle nose, readable expression, clean hair masses.
 export function likeness(c:Pen,name:string,expr:Expression,colors:string[]){
-  const [coat,trim,hair,skin]=colors,hero=name==='NICRIS',lina=name==='Lina'
-  const P=(color:string,pts:Point[])=>polygon(c,color,pts)
-  // Shoulder-length three-quarter study lit by a high window on the left.
-  P('#292338',[[0,64],[1,57],[12,51],[23,47],[25,40],[17,35],[14,22],[17,11],[27,5],[40,5],[49,10],[52,23],[46,38],[40,44],[41,48],[57,53],[64,60],[64,64]])
-  P(coat,[[0,64],[3,56],[22,48],[38,47],[55,53],[63,61],[63,64]])
-  P('#ffffff28',[[3,57],[18,51],[25,51],[19,54],[8,57],[3,62]])
-  P('#232337',[[38,46],[52,52],[49,56],[45,55],[48,64],[31,64]])
-  P(hero?'#6d548d':trim,[[2,60],[7,55],[20,50],[24,47],[39,47],[34,54],[18,58],[7,64],[1,64]])
-  P(hero?'#8f73ac':'#e5c294',[[7,55],[23,48],[28,47],[22,51]])
-  P(skin,[[28,39],[39,36],[38,46],[34,50],[28,51],[25,47]])
-  P('#88565a',[[28,40],[39,35],[37,43],[30,47],[25,47]])
-  // A continuous jawline, cheek planes, ear, temples and nose bridge.
-  P(hair,[[15,27],[14,16],[20,10],[32,6],[42,8],[48,13],[50,22],[46,31],[42,40],[29,43],[22,38],[17,36]])
-  P(skin,[[23,19],[32,13],[43,15],[47,20],[46,27],[49,31],[46,32],[44,38],[37,43],[32,44],[26,40],[22,33],[19,29]])
-  P('#f0af86',[[27,19],[34,16],[40,17],[39,22],[33,23],[30,27],[25,27],[23,25]])
-  P('#e5a17d',[[26,31],[32,29],[38,29],[37,34],[32,37],[28,35]])
-  P('#92555a',[[41,19],[44,19],[46,24],[44,26],[46,30],[43,32],[41,31],[42,29],[41,25]])
-  line(c,42,26,45,30,'#f3b590');rect(c,43,32,3,1,'#91545a')
-  P('#a46960',[[25,35],[31,39],[37,40],[42,38],[38,42],[32,43],[27,40]])
-  P(skin,[[18,25],[23,26],[24,32],[22,34],[19,32],[17,28]])
-  line(c,19,27,22,29,'#96545b');rect(c,20,32,2,2,gold)
-  const quiet=expr==='quiet',brow=expr==='worried'?-1:expr==='determined'?1:0
-  P('#513842',[[26,23+brow],[31,21],[36,22-brow],[36,23],[31,23],[27,25]])
-  line(c,42,22,46,22+brow,'#573b42')
-  line(c,28,26,35,25,outline);line(c,42,25,46,25,outline)
-  if(!quiet){rect(c,29,26,6,2,ivory);rect(c,32,25,2,3,'#535048');rect(c,32,25,1,1,'#ffefd2');rect(c,43,25,2,2,'#35303e')}
-  line(c,35,36,41,35+(expr==='worried'?1:0),'#8f5358')
-  if(expr==='warm')rect(c,34,35,1,1,'#8f5358')
-  rect(c,37,37,3,1,'#e9a486')
-  // Hair masses are interlocking curved locks; value changes describe their direction.
-  P(hair,[[12,27],[14,18],[12,19],[17,11],[15,11],[23,6],[34,3],[45,6],[50,11],[52,17],[47,21],[42,17],[39,16],[34,22],[34,18],[28,23],[29,18],[24,22],[23,28],[20,25],[18,26],[19,35],[14,32],[16,28]])
-  P(lina?'#c17559':'#ffffff25',[[15,18],[19,11],[28,7],[36,6],[27,10],[24,14],[26,10],[20,14]])
-  P(lina?'#db966e':'#ffffff20',[[33,6],[40,6],[47,10],[49,15],[45,12],[39,10],[36,13]])
+  const [coat,trim,hair,skin]=colors
+  const hero=name==='NICRIS',lina=name==='Lina',ivara=name==='Ivara'
+  const jan=name==='Jan',rook=name==='Rook',sol=name==='Sol',sera=name==='Sera'
+  const bram=name==='Bram',tala=name==='Tala',nera=name==='Nera',vey=name==='Vey'
+  const shadow=shadeSkin(skin),hiSkin=hero||lina||bram?'#e6a686':'#d49574'
+  const P=(col:string,pts:Point[])=>polygon(c,col,pts)
+  const quiet=expr==='quiet',alert=expr==='alert',worried=expr==='worried',det=expr==='determined',warm=expr==='warm'
+
+  // Soft outer rim / shoulders framing
+  P(ink,[[0,64],[2,56],[12,49],[22,45],[22,39],[14,32],[13,20],[18,9],[32,4],[46,9],[51,21],[49,33],[42,41],[42,45],[52,50],[62,57],[64,64]])
+  // Coat / torso silhouette
+  P(coat,[[2,64],[4,57],[13,50],[25,46],[41,46],[52,51],[60,58],[62,64]])
+  P('#ffffff1e',[[4,57],[14,50],[24,48],[20,53],[10,58],[5,64]])
+  P('#18132648',[[40,46],[52,51],[60,58],[60,64],[38,64]])
+  // Distinctive collar / scarf / cape wrap
   if(hero){
-    P('#b5b1c3',[[31,5],[37,5],[42,8],[43,12],[40,17],[39,19],[40,12],[38,9],[39,13],[36,16],[37,11],[35,8]])
-    line(c,35,6,40,9,'#e5dedb')
-    P('#474056',[[18,34],[22,37],[25,41],[25,45],[18,40],[18,43],[15,37]])
-    P(trim,[[16,49],[22,43],[27,47],[36,47],[39,45],[38,50],[23,53]])
-    line(c,7,59,18,54,'#b7a1c4');disk(c,22,52,2,gold);rect(c,22,51,1,2,ivory)
-    line(c,34,55,27,64,leather,3)
-  }else if(lina||name==='Ivara'){
-    for(let i=0;i<6;i++){const x=15+Math.sin(i)*2,y=29+i*3;disk(c,x,y,4-i*.32,hair);line(c,x-2,y-1,x,y-2,lina?'#d58a66':silver)}
-    rect(c,13,43,5,2,trim)
-    if(lina){P('#d6bea2',[[24,52],[28,55],[41,51],[42,64],[20,64]]);line(c,25,51,27,56,ivory)}
-  }else if(name==='Rook'||name==='Sol'){
-    for(const x of [27,41]){rect(c,x,23,9,5,outline);rect(c,x+1,24,6,3,'#78969b');rect(c,x+2,24,3,1,'#cde5d4')}
-    line(c,35,24,41,24,outline)
-  }else if(['Bram','Sera','Dock operator','Tala','Nera','Vey'].includes(name)){
-    const hat=name==='Bram'?'#e2d7c2':trim
-    P(hat,[[15,17],[16,9],[21,5],[31,3],[42,5],[46,10],[49,15],[47,17],[35,13],[23,14]])
-    line(c,16,17,34,13,'#745764',2);line(c,35,13,50,16,'#b69a86',2)
-  }else if(name==='Jan'){
-    P('#cec2b2',[[32,34],[38,33],[42,34],[43,35],[37,35],[33,36]])
-    line(c,30,54,35,58,gold);rect(c,36,58,2,2,gold)
+    P('#5e4386',[[3,64],[6,55],[19,47],[29,47],[41,47],[38,54],[22,59],[9,64]])
+    P('#9472c9',[[6,55],[19,47],[26,47],[19,53],[10,58]])
+    P('#b9a0e6',[[8,54],[18,48],[22,49],[14,54]])
+    // Silver envoy clasp + strap
+    line(c,35,51,29,64,leather,3)
+    rect(c,34,50,3,3,silver);rect(c,35,50,1,1,ivory)
+    disk(c,21,51,3,gold);rect(c,20,50,2,2,'#fff2c2')
+    // Subtle cyan Iris collar pin glint
+    rect(c,14,57,3,3,'#2f8394');rect(c,15,58,2,2,cyan)
+  }else if(lina){
+    P('#d4bdd6',[[8,54],[20,47],[42,47],[49,54],[46,64],[14,64]])
+    P('#8d65b8',[[14,50],[23,46],[39,46],[44,51],[33,57],[20,54]])
+    rect(c,26,51,3,3,gold)
+  }else if(ivara){
+    P('#2b2740',[[4,64],[7,53],[21,46],[43,46],[54,53],[58,64]])
+    P(trim,[[8,54],[20,47],[42,47],[50,53],[46,56],[33,51],[14,56]])
+    for(const x of [16,44]){rect(c,x,52,4,2,gold);rect(c,x+1,52,2,1,ivory)}
+  }else if(bram){
+    P('#eee4d2',[[14,52],[46,52],[52,64],[10,64]])
+    line(c,18,52,22,64,'#c9b8a0',2);line(c,42,52,38,64,'#c9b8a0',2)
+  }else if(tala){
+    P(trim,[[6,56],[19,47],[43,47],[53,55],[49,64],[12,64]])
+    for(let x=14;x<48;x+=6)rect(c,x,56,3,2,'#fff0cc88')
+  }else if(nera){
+    P(trim,[[6,56],[20,47],[43,47],[52,55],[47,64],[12,64]])
+    line(c,38,49,26,64,leather,3);rect(c,32,54,3,3,cyan)
+  }else if(vey){
+    P('#282e44',[[4,64],[7,52],[22,46],[42,46],[55,53],[58,64]])
+    line(c,14,51,48,51,trim,2);disk(c,32,53,2,gold)
+  }else if(sol){
+    P('#e4e6f2',[[6,56],[20,47],[43,47],[54,55],[52,64],[10,64]])
+    P(trim,[[18,48],[26,47],[38,48],[34,55],[21,54]])
+  }else{
+    P(trim,[[8,55],[20,47],[41,47],[48,54],[43,57],[22,57]])
+    if(jan){line(c,29,51,36,56,gold);rect(c,36,56,2,2,gold)}
+  }
+
+  // Neck with soft cast chin shadow
+  P(skin,[[26,39],[39,39],[39,49],[32,52],[25,49]])
+  P(shadow,[[26,39],[39,39],[39,44],[31,46],[25,43]])
+
+  // Back hair layer (behind head & shoulders)
+  if(lina||ivara){
+    P(hair,[[14,22],[13,39],[18,48],[23,46],[21,30]])
+    P(hair,[[45,22],[49,38],[44,47],[40,44],[42,29]])
+  }else if(hero){
+    P(hair,[[14,24],[14,36],[19,40],[24,38],[22,25]])
+  }else{
+    P(hair,[[15,24],[15,34],[22,36],[22,24]])
+  }
+
+  // Clean expressive rounded three-quarter head
+  P(ink,[[19,21],[21,13],[32,9],[44,12],[49,21],[49,31],[44,39],[36,43],[28,42],[22,37],[19,30]])
+  P(skin,[[20,21],[22,14],[32,10],[43,13],[48,21],[48,31],[43,38],[36,42],[28,41],[23,36],[20,30]])
+  // Warm cheek/brow light plane & subtle left ear
+  P(hiSkin,[[23,18],[32,14],[41,16],[44,21],[41,24],[31,24],[24,22]])
+  P(shadow,[[22,32],[28,39],[36,41],[43,38],[39,41],[30,42],[23,37]])
+  P(skin,[[17,26],[21,25],[22,32],[19,33],[17,30]])
+  line(c,18,27,20,30,shadow);if(hero||lina)rect(c,19,32,2,2,gold)
+  // Soft rosy cheek accents for warmth & appeal
+  if(warm||lina||hero||tala){rect(c,26,31,4,2,'#e88b8744');rect(c,43,31,3,2,'#e88b8744')}
+
+  // Clean large expressive eyes (symmetric three-quarter spacing)
+  const eyeY=26,browShift=worried?-1:det?1:alert?-1:0
+  // Left (near) eye
+  if(quiet){
+    line(c,26,eyeY+1,33,eyeY+1,ink,2)
+  }else{
+    const eh=alert?5:det?4:5
+    rect(c,26,eyeY-1,8,eh,ink)
+    rect(c,27,eyeY,6,eh-1,ivory)
+    rect(c,29,eyeY,4,eh-1,hero?'#2a3552':lina?'#633c36':'#352b3f')
+    rect(c,30,eyeY+1,2,eh-2,ink)
+    rect(c,28,eyeY,2,2,'#fffdf8') // lively catchlight!
+  }
+  // Right (far) eye
+  if(quiet){
+    line(c,40,eyeY+1,45,eyeY+1,ink,2)
+  }else{
+    const eh=alert?5:det?4:5
+    rect(c,40,eyeY-1,6,eh,ink)
+    rect(c,41,eyeY,4,eh-1,ivory)
+    rect(c,42,eyeY,3,eh-1,hero?'#2a3552':lina?'#633c36':'#352b3f')
+    rect(c,43,eyeY+1,2,eh-2,ink)
+    rect(c,41,eyeY,1,2,'#fffdf8')
+  }
+  // Expressive eyebrows
+  line(c,26,22+browShift,33,21-browShift,ink,2)
+  line(c,40,21-browShift,46,22+browShift,ink,2)
+  // Clean spectacles for Rook / Sol
+  if(rook||sol){
+    for(const [x,w] of [[25,10],[39,8]] as const){
+      rect(c,x,eyeY-2,w,7,ink);rect(c,x+1,eyeY-1,w-2,5,'#78a7b444')
+      line(c,x+1,eyeY-1,x+3,eyeY-1,'#e6fbff88')
+    }
+    line(c,35,eyeY,39,eyeY,ink,2)
+  }
+  // Subtle clean nose dot/line (no awkward protruding triangle!)
+  rect(c,38,31,2,1,shadow);rect(c,37,30,1,1,hiSkin)
+  // Clean expressive mouth
+  if(warm){
+    line(c,32,35,38,35,'#7b4248',1);rect(c,31,34,1,1,'#7b4248');rect(c,39,34,1,1,'#7b4248')
+  }else if(alert){
+    rect(c,34,34,4,3,'#6b3540');rect(c,35,35,2,1,'#e8b8a8')
+  }else if(worried){
+    line(c,32,36,38,35,'#7b4248',1);rect(c,38,36,1,1,'#7b4248')
+  }else if(det){
+    line(c,32,35,39,35,'#7b4248',2)
+  }else{
+    line(c,33,35,38,35,'#7b4248',1)
+  }
+  if(jan)P('#e2d7c8',[[29,33],[35,32],[40,33],[41,35],[36,34],[28,35]])
+
+  // Sculpted front hair bangs & signature headpieces
+  P(ink,[[13,26],[13,15],[20,7],[32,3],[45,6],[51,14],[52,23],[47,20],[42,16],[36,18],[30,15],[23,19],[19,25],[15,30]])
+  P(hair,[[14,25],[14,16],[21,8],[32,4],[44,7],[50,14],[50,21],[46,18],[41,15],[35,17],[30,14],[23,18],[19,24],[16,28]])
+  // Glossy hair curve highlight
+  P(lina?'#d68462':'#ffffff28',[[18,14],[24,9],[34,7],[41,9],[34,10],[25,13]])
+  if(hero){
+    // Iconic pale silver-cream streak sweeping cleanly across NICRIS's dark fringe!
+    P('#dad4e4',[[31,5],[37,6],[41,11],[38,18],[35,16],[36,11],[32,9]])
+    line(c,33,6,39,10,'#f7f3f0',2)
+  }else if(lina){
+    // Braided auburn side tail with violet hair tie
+    for(let i=0;i<5;i++){disk(c,15+Math.sin(i)*1.5,31+i*4,4-i*.25,hair);line(c,13,30+i*4,16,29+i*4,'#e09a72')}
+    rect(c,12,43,6,3,trim)
+  }else if(ivara){
+    // High braided bun + commander gold clip
+    disk(c,32,5,6,ink);disk(c,32,5,4.5,hair);line(c,29,4,35,4,gold,2)
+  }else if(bram){
+    // Fluffy crisp baker toque
+    P(ink,[[15,17],[14,9],[20,3],[32,2],[43,3],[48,9],[47,17]])
+    P('#f4ead9',[[16,16],[16,10],[21,5],[32,3],[42,5],[46,10],[46,16]])
+    rect(c,16,14,30,3,'#e0d1ba');line(c,22,7,22,13,'#d3c2ab');line(c,32,5,32,13,'#d3c2ab');line(c,41,7,41,13,'#d3c2ab')
+  }else if(tala){
+    // Warm patterned market headscarf
+    P(ink,[[14,22],[14,12],[22,5],[34,4],[46,8],[50,16],[44,17],[32,11],[20,16]])
+    P('#d47f5d',[[15,21],[15,13],[22,6],[34,5],[45,9],[49,15],[42,16],[32,10],[20,15]])
+    line(c,18,13,44,12,gold,2)
+  }else if(nera){
+    // Courier peaked cap with cyan comms band
+    P(ink,[[14,18],[15,9],[25,4],[40,5],[48,11],[52,16],[35,15],[18,17]])
+    P('#2b5268',[[15,16],[16,10],[25,6],[40,6],[47,11],[49,14],[34,13],[18,15]])
+    line(c,17,14,48,14,cyan,2)
+  }else if(sera){
+    // Mechanic bandana & forehead goggles
+    P(ink,[[14,18],[16,10],[28,6],[44,8],[49,15],[34,13],[18,16]])
+    P('#b85340',[[15,17],[17,11],[28,7],[43,9],[48,14],[34,12],[18,15]])
+    for(const x of [22,36]){rect(c,x,9,10,6,ink);rect(c,x+1,10,8,4,'#8feae6');rect(c,x+2,10,3,2,'#ffffffcc')}
+  }else if(vey){
+    // Watchman slate cap with amber badge
+    P(ink,[[13,18],[15,9],[26,4],[42,6],[50,13],[53,16],[32,14],[15,17]])
+    P('#343c56',[[15,16],[17,10],[26,6],[41,7],[48,13],[32,12],[17,15]])
+    disk(c,33,10,2.5,gold)
   }
 }
 
+// Crisp cached 8-directional character sprites (~42% head-to-body charming heroic ratio!).
+// Anchor point stays locked at exact ground contact (40, 62) in an 80x76 frame.
 const frames=new Map<string,HTMLCanvasElement>()
 export function figure(c:Pen,name:string,colors:string[],x:number,y:number,a:number,m:Motion){
   const direction=(Math.round(a/(Math.PI/4))+8)%8
-  const key=[name,colors[0],direction,m.pose,m.phase,m.blade].join('/')
+  const swayStep=Math.round((m.sway||0)*4)
+  const sqStep=Math.round((m.squash||0)*10)
+  const leanStep=Math.round((m.lean||0)*3)
+  const key=[name,colors[0],direction,m.pose,m.phase,m.blade,m.blink?1:0,swayStep,sqStep,leanStep].join('/')
   let img=frames.get(key)
   if(!img){
-    const v=pen(80,75);v.translate(40,61)
-    const rad=direction*Math.PI/4,hand=Math.cos(rad)<-.2?-1:1
-    v.scale(hand,1);paintBody(v,name,colors,Math.abs(Math.cos(rad)),Math.round(Math.sin(rad)*10)/10,m)
-    img=v.canvas;if(frames.size>=1600)frames.clear();frames.set(key,img)
+    const v=pen(80,76);v.translate(40,62)
+    const rad=direction*Math.PI/4,cos=Math.cos(rad),sin=Math.sin(rad)
+    const hand=cos<-.2?-1:1
+    const sx=1+(sqStep*.02),sy=1-(sqStep*.02)
+    v.scale(hand*sx,sy)
+    paintCompactCharacter(v,name,colors,Math.abs(cos),Math.round(sin*10)/10,m,swayStep/4,leanStep/3)
+    img=v.canvas;if(frames.size>=2400)frames.clear();frames.set(key,img)
   }
-  c.drawImage(img,Math.round(x)-40,Math.round(y)-61)
+  c.drawImage(img,Math.round(x)-40,Math.round(y)-62)
 }
-function paintBody(c:Pen,name:string,colors:string[],side:number,dy:number,m:Motion){
-  const [cloth,trim,hair,skin]=colors,{phase,pose}=m,hero=name==='NICRIS',lina=name==='Lina'
-  const north=dy<-.3,walk=pose==='walk'||pose==='sprint',low=pose==='dodge'||pose==='pickup'||pose==='water'
-  const cycle=[0,.65,1,.6,0,-.65,-1,-.6][phase],breathe=phase>=4?1:0
-  const bend=low?4+Math.round(2*Math.sin(phase*Math.PI/7)):pose==='hit'?2:0
-  const lean=low?3:pose==='recoil'&&phase<3?-2:0,wide=1-side*.48
+
+function paintCompactCharacter(
+  c:Pen,name:string,colors:string[],side:number,dy:number,m:Motion,sway:number,lean:number
+){
+  const [cloth,trim,hair,skin]=colors
+  const hero=name==='NICRIS',lina=name==='Lina',ivara=name==='Ivara',bram=name==='Bram'
+  const tala=name==='Tala',nera=name==='Nera',vey=name==='Vey',sera=name==='Sera',sol=name==='Sol',rook=name==='Rook',jan=name==='Jan'
+  const {phase,pose}=m
+  const north=dy<-.35,walk=pose==='walk'||pose==='sprint',low=pose==='dodge'||pose==='pickup'||pose==='water',stopping=pose==='stop'
+  const cycle=[0,.7,1,.65,0,-.7,-1,-.65][phase]
+  const bounce=walk?Math.round(Math.abs(cycle)*1.8):phase>=4&&phase<=6?1:0
+  const bend=low?3.5:stopping?1.5:pose==='hit'?2:0
+  const tilt=(low?2.5:stopping?-1.2:pose==='recoil'&&phase<3?-1.8:lean*1.5)
+  const wide=1-side*.42
+  const capeDrag=sway*3.6+(walk?cycle*2.1:Math.sin(phase*.78)*.9)
   const P=(col:string,pts:Point[])=>polygon(c,col,pts)
-  const limb=(a:Point,b:Point,d:Point,col:string)=>{
-    line(c,...a,...b,outline,4);line(c,...b,...d,outline,4)
-    line(c,a[0],a[1],b[0],b[1],col,3);line(c,b[0],b[1],d[0],d[1],col,2)
-  }
-  disk(c,0,-1,9,'#21203070',.32)
+  const shadowCol='#17122668'
+
+  // Ground contact shadow anchors character firmly to terrain
+  disk(c,0,-1,9,'#14102488',.34)
+  disk(c,0,-1,6,'#100b2055',.28)
+
+  // Compact grounded boots & legs with believable alternating planting
   for(const d of [-1,1]){
-    const stride=walk?cycle*d*(pose==='sprint'?5:3):0,x=d*3*wide
-    const knee:Point=[x+side*stride*.5+(low?2:0),-9+bend*.4+stride*dy*.45]
-    const sole:Point=[x+side*stride,-3+dy*stride*.65-Math.max(0,stride)*.55]
-    limb([x,-16+bend],knee,sole,d<0?'#494452':'#605765')
-    line(c,knee[0],knee[1]+1,sole[0],sole[1],boot,3)
-    line(c,sole[0]-1,sole[1]+2,sole[0]+2+side*2,sole[1]+2,outline,2)
-    rect(c,sole[0],sole[1]+1,3,1,'#9c8580')
+    const stride=walk?cycle*d*(pose==='sprint'?4.8:3.4):stopping?d*1.6:0
+    const lift=walk?Math.max(0,d*cycle)*2.1:0
+    const hipX=d*2.7*wide,footX=hipX+side*stride
+    const footY=-1.5-lift+dy*stride*.45
+    const kneeY=-6.5+bend*.4-lift*.35
+    line(c,hipX,-11+bend,footX,kneeY,ink,4)
+    line(c,footX,kneeY,footX,footY,ink,4)
+    line(c,hipX,-11+bend,footX,kneeY,d<0?'#383344':'#4f485e',2.5)
+    line(c,footX,kneeY,footX,footY,boot,2.5)
+    // Cute rounded boot toe
+    rect(c,footX-2,footY-1,4+Math.round(side*1.5),3,ink)
+    rect(c,footX-1,footY,2+Math.round(side*1.2),1,'#8c767c')
   }
-  c.save();c.translate(lean,bend-(walk?Math.round(Math.abs(cycle)):breathe))
-  const tail=walk?cycle*2:breathe
-  if(hero||name==='Ivara'){
-    P('#443751',[[-6,-29],[3,-27],[1,-18],[-3-tail,-8],[-8-tail,-11],[-12-tail,-9],[-9,-17]])
-    P('#765991',[[-6,-28],[-3,-26],[-5,-19],[-10-tail,-11],[-8,-19]])
-    line(c,-11-tail,-11,-6-tail,-13,'#a78eb0')
+
+  c.save()
+  c.translate(tilt,bend-bounce)
+
+  // Billowing iconic cape tab (back layer for NICRIS, Ivara, Vey)
+  if(hero||ivara||vey){
+    const cBase=hero?'#5c3e8a':ivara?'#4a3560':'#2c334a'
+    const cLight=hero?'#9b76d4':ivara?'#7e5d9e':'#4b5678'
+    const cEdge=hero?'#c8aff2':ivara?gold:'#8a96bd'
+    const hem=hero?-5:-4
+    P(ink,[[-7,-22],[5,-22],[4,-12],[-3-capeDrag,hem+1],[-11-capeDrag,hem-2],[-10,-14]])
+    P(cBase,[[-6,-21],[4,-21],[3,-12],[-3-capeDrag,hem],[-10-capeDrag,hem-2.5],[-9,-14]])
+    P(cLight,[[-6,-21],[-1,-21],[-3,-13],[-9-capeDrag,hem-3],[-8,-14]])
+    line(c,-9-capeDrag,hem-2,-3-capeDrag,hem,cEdge)
   }
-  P(outline,[[-6,-30],[3,-31],[7,-28],[5,-19],[7,-11],[3,-9],[0,-12],[-5,-10],[-7,-13],[-5,-20],[-8,-26]])
-  P(cloth,[[-6,-28],[3,-29],[6,-27],[3,-19],[6,-12],[2,-11],[-1,-14],[-5,-12],[-3,-20]])
-  P('#ffffff24',[[-5,-28],[-1,-29],[0,-21],[-2,-17],[-5,-14],[-4,-20]])
-  line(c,-4,-19,5,-20,leather,2);rect(c,1,-20,2,2,gold)
-  if(!north){line(c,-4,-28,4,-20,lina?'#ded0b5':leather,2);rect(c,1,-24,2,1,gold)}
-  if(lina||name==='Bram')P('#d9c4a6',[[-3,-23],[3,-23],[4,-13],[-4,-12]])
-  if(north&&hero){P('#6f558b',[[-6,-29],[5,-28],[2,-17],[-4,-11],[-7,-13],[-4,-20]]);line(c,-4,-27,2,-26,'#b89dbe')}
-  const metal=name==='Ivara'||name==='Vey'?gold:hero?silver:trim
-  // Arms carry a discrete shoulder, elbow, cuff and hand on the same foot anchor.
+
+  // Tapered compact torso (broader shoulders for Vey/Bram, sleek envoy coat for NICRIS)
+  const tw=bram?8:vey?7:6.2
+  P(ink,[[-tw,-22],[tw-0.5,-22],[tw+1,-10],[3.5,-8],[0,-9.5],[-4,-8],[-tw-1,-11]])
+  P(cloth,[[-tw+1,-21],[tw-1.5,-21],[tw,-11],[3,-9],[0,-10.5],[-3.5,-9],[-tw,-12]])
+  P('#ffffff26',[[-tw+1,-21],[-1,-21],[-1,-14],[-tw+1,-13]])
+  P(shadowCol,[[1,-21],[tw-1.5,-21],[tw,-11],[3,-9],[1,-10]])
+
+  // Distinctive costume accents (readable at tiny 32-44px gameplay scale!)
+  if(hero){
+    // High violet scarf collar, silver shoulder clasps, asymmetrical utility belt, gold buckle
+    P('#7a54ba',[[-6,-22],[5,-22],[4,-18],[-5,-18]])
+    line(c,-5,-21,4,-21,'#c7b0f5')
+    if(!north){
+      line(c,-4,-19,4,-12,leather,2)
+      rect(c,-5,-13,10,2,leather);rect(c,0,-13,3,2,gold)
+    }else{
+      P('#6f50a6',[[-5,-20],[4,-20],[2,-12],[-5,-11]])
+      line(c,-3,-19,2,-19,'#cfb9fa')
+    }
+    for(const d of [-1,1])rect(c,d*5-1,-21,3,2,silver)
+  }else if(lina){
+    P('#dcd1de',[[-4,-18],[4,-18],[5,-9],[-5,-9]])
+    line(c,-4,-19,4,-19,trim,2);rect(c,-1,-19,2,2,gold)
+  }else if(bram){
+    P('#f0e5d3',[[-4.5,-17],[4.5,-17],[5,-9],[-5,-9]])
+    line(c,-5,-13,5,-13,'#cbb89e')
+  }else if(tala){
+    P(trim,[[-5,-21],[5,-21],[5,-16],[-4,-15]])
+    line(c,-5,-13,5,-13,gold)
+  }else if(nera){
+    line(c,-4,-21,4,-11,leather,2);rect(c,-4,-18,4,2,cyan)
+  }else if(ivara){
+    line(c,-5,-20,5,-20,gold,2);rect(c,1,-15,3,2,gold)
+  }else if(sol){
+    P('#e4e7f4',[[-4,-18],[4,-18],[4.5,-9],[-4.5,-9]])
+    line(c,-5,-19,5,-19,trim,2)
+  }else if(jan){
+    line(c,-5,-14,5,-14,gold);rect(c,1,-18,2,2,gold)
+  }else if(sera){
+    line(c,-5,-13,5,-13,leather,2);rect(c,-2,-13,4,2,gold)
+  }
+
+  // Arms, weapon blade/parry arc, watering can, and cyan Iris wrist prism
   for(const d of [-1,1]){
-    const shoulder:Point=[d*5*wide,-28],elbow:Point=[d*7*wide,-23],palm:Point=[d*6*wide,-18]
-    if(walk){elbow[0]-=side*d*cycle*2;palm[0]-=side*d*cycle*4;palm[1]+=dy*d*cycle*2}
-    const swing=m.blade==='pike'?0:(phase/7-.38)*(m.blade==='tonfa'?2.7:2)
+    const shX=d*(tw-.6)*wide,shY=-19.5
+    let hx=d*(tw+1.1)*wide,hy=-12
+    if(walk){hx-=side*d*cycle*2.8;hy+=dy*d*cycle*1.5}
+    if(stopping){hx-=side*d*1.4;hy-=1}
+    const swing=m.blade==='pike'?0:(phase/7-.4)*(m.blade==='tonfa'?2.8:2.1)
     if((pose==='strike'||pose==='parry'||pose==='recoil')&&(d===1||m.blade==='tonfa'||pose==='parry')){
-      const angle=Math.atan2(dy,side)+(pose==='strike'?swing:pose==='parry'?-.65:0)
-      const length=pose==='recoil'?11-(phase<2?3:0):pose==='parry'?7:7+Math.sin(phase/7*Math.PI)*4
-      palm[0]=Math.cos(angle)*length+d*2;palm[1]=-24+Math.sin(angle)*length
-      elbow[0]=(palm[0]+d*6)/2-2;elbow[1]=palm[1]+2
-      const len=pose==='recoil'?7:m.blade==='pike'?22:m.blade==='tonfa'?8:15
-      const tip:Point=[palm[0]+Math.cos(angle)*len,palm[1]+Math.sin(angle)*len]
-      line(c,...palm,...tip,outline,4);line(c,...palm,...tip,pose==='recoil'?silver:blades[m.blade].color,2)
-      if(pose==='recoil'&&phase===0){disk(c,...tip,4,'#f4cca1',.7);disk(c,...tip,2,'#edfff5')}
+      const ang=Math.atan2(dy,side)+(pose==='strike'?swing:pose==='parry'?-.6:0)
+      const reach=pose==='recoil'?9-(phase<2?2.5:0):pose==='parry'?6.5:6.5+Math.sin(phase/7*Math.PI)*4
+      hx=Math.cos(ang)*reach+d*2;hy=-16+Math.sin(ang)*reach
+      const len=pose==='recoil'?7:m.blade==='pike'?23:m.blade==='tonfa'?9:16
+      const tx=hx+Math.cos(ang)*len,ty=hy+Math.sin(ang)*len
+      line(c,hx,hy,tx,ty,ink,4)
+      line(c,hx,hy,tx,ty,pose==='recoil'?silver:blades[m.blade].color,2)
+      if(pose==='strike'||pose==='parry')line(c,hx,hy,tx,ty,ice,1)
+      if(pose==='recoil'&&phase===0){disk(c,tx,ty,4.5,'#ffdfa8',.85);disk(c,tx,ty,2,ice)}
     }else if(d===1&&(pose==='water'||pose==='interact'||pose==='pickup')){
-      palm[0]=11;palm[1]=pose==='pickup'?-12:-20+breathe;elbow[0]=8
+      hx=9.5;hy=pose==='pickup'?-8:-14
       if(pose==='water'){
-        P('#75a7a1',[[9,-20],[15,-20],[18,-17],[20,-18],[21,-17],[17,-14],[9,-15]])
-        for(let k=0;k<3;k++)rect(c,20+k, -15+k*3+(phase%3),1,2,'#abe0d9')
+        P(ink,[[7,-15],[15,-15],[19,-11],[18,-8],[7,-9]])
+        P('#6bbab5',[[8,-14],[14,-14],[17,-11],[15,-9],[8,-10]])
+        for(let k=0;k<3;k++)rect(c,18+k*1.2,-10+k*2.5+(phase%3),2,2,'#b8fff9')
       }
-    }else if(low){palm[0]+=3;palm[1]-=2}
-    limb(shoulder,elbow,palm,cloth);line(c,shoulder[0]-1,shoulder[1],shoulder[0]+2,shoulder[1]+1,metal,2)
-    rect(c,palm[0],palm[1],3,3,skin)
-    if(d<0&&hero){rect(c,palm[0],palm[1]-2,3,2,'#42999f');rect(c,palm[0]+1,palm[1]-2,2,1,cyan)}
+    }else if(low){hx+=2.5;hy-=1.5}
+    line(c,shX,shY,hx,hy,ink,4)
+    line(c,shX,shY,hx,hy,cloth,2.2)
+    rect(c,hx-1.5,hy-1.5,3.5,3.5,ink)
+    rect(c,hx-1,hy-1,2.5,2.5,skin)
+    // Iconic cyan Iris wrist prism on NICRIS's left wrist (crisp bright pixel glint!)
+    if(d<0&&hero){
+      rect(c,hx-1,hy-3,3,2,'#194c5c');rect(c,hx,hy-3,2,2,cyan)
+      if(pose==='interact'||pose==='parry')glow(c,hx,hy-2,6,'#7efaf166')
+    }
   }
-  c.translate(side*1.2,0)
-  P(hair,[[-6,-35],[-5,-40],[-1,-43],[4,-42],[7,-39],[7,-33],[5,-29],[0,-28],[-5,-30]])
+
+  // Expressive oversized compact head (~42% of total height for instant charm & readability!)
+  c.translate(side*.9,0)
+  const hx=0,hy=-29
+  // Back hair halo outline
+  P(ink,[[hx-9,hy+1],[hx-9,hy-7],[hx-4,hy-12],[hx+4,hy-12],[hx+9,hy-7],[hx+9,hy+2],[hx+5,hy+7],[hx-5,hy+7]])
+  P(hair,[[hx-8,hy+1],[hx-8,hy-6],[hx-4,hy-11],[hx+4,hy-11],[hx+8,hy-6],[hx+8,hy+2],[hx+5,hy+6],[hx-5,hy+6]])
   if(!north){
-    P(skin,[[-4,-36],[3,-39],[6,-36],[6,-33],[7,-32],[5,-31],[4,-29],[0,-28],[-3,-30]])
-    P('#e4a27c',[[-3,-35],[1,-36],[3,-34],[2,-32],[-2,-32]])
-    rect(c,2+side*2,-34,2,2,outline);rect(c,2+side*2,-34,1,1,ivory)
-    if(side<.4)rect(c,-3,-34,2,1,outline)
-    rect(c,3,-30,2,1,'#985c59')
+    // Rounded warm face plate inside clean bangs
+    P('#1e172a',[[hx-6,hy-3],[hx+7,hy-3],[hx+7,hy+3],[hx+4,hy+6],[hx-3,hy+6],[hx-6,hy+3]])
+    P(skin,[[hx-5,hy-2],[hx+6,hy-2],[hx+6,hy+3],[hx+3.5,hy+5.5],[hx-2.5,hy+5.5],[hx-5,hy+3]])
+    // Warm rosy cheek pixel
+    if(hero||lina||tala)rect(c,hx-4+side*1.5,hy+3,2,1,'#e68b8b66')
+    // Clear, charming expressive pixel eyes (with natural blink frame!)
+    const ex1=hx-3+side*2.2,ex2=hx+3.5+side*1.6,ey=hy+1
+    if(m.blink){
+      rect(c,ex1,ey+1,2,1,ink)
+      if(side<.55)rect(c,ex2,ey+1,2,1,ink)
+    }else{
+      rect(c,ex1,ey-1,2.6,3.5,ink);rect(c,ex1,ey-1,1.2,1.2,ivory)
+      if(side<.55){rect(c,ex2,ey-1,2.4,3.5,ink);rect(c,ex2,ey-1,1.2,1.2,ivory)}
+    }
+    if(rook||sol){
+      rect(c,ex1-1,ey-1,4,3,'#78a8b555');rect(c,ex1-1,ey-2,4,1,ink)
+      if(side<.55){rect(c,ex2-1,ey-1,4,3,'#78a8b555');rect(c,ex2-1,ey-2,4,1,ink)}
+    }
+    if(jan)rect(c,hx-1+side*2,hy+4,4,1,'#e6d8c5')
   }
-  P(hair,[[-7,-34],[-6,-39],[-8,-38],[-4,-42],[1,-44],[6,-42],[8,-39],[7,-36],[4,-38],[2,-35],[2,-38],[-2,-34],[-3,-32],[-4,-35],[-5,-30]])
-  line(c,-5,-39,0,-42,'#ffffff37',2)
-  if(hero){line(c,1,-42,4,-40,'#e3dcda',2);line(c,4,-40,3,-37,'#b9b7c9');line(c,-4,-29,1,-28,trim,2)}
-  if(lina||name==='Ivara'){for(let j=0;j<4;j++)disk(c,-5+Math.sin(j+tail*.3),-35+j*3,2,hair);rect(c,-6,-26,3,2,gold)}
-  if(['Rook','Sol'].includes(name)&&!north){rect(c,-3,-35,10,3,outline);rect(c,0,-35,5,1,'#a4c1c2')}
-  if(['Bram','Tala','Vey','Sera','Nera','Dock operator'].includes(name)){
-    const col=name==='Bram'?ivory:trim
-    P(col,[[-6,-38],[-5,-42],[-2,-44],[4,-43],[6,-40],[8,-38],[4,-38],[0,-39]])
-    line(c,-5,-39,7,-38,leather)
+  // Crisp sculpted top hair silhouette + curved shine highlight
+  P(ink,[[hx-9,hy-3],[hx-9,hy-8],[hx-4,hy-12],[hx+4,hy-12],[hx+9,hy-8],[hx+9,hy-2],[hx+4,hy-3],[hx-2,hy-1],[hx-6,hy-3]])
+  P(hair,[[hx-8,hy-3],[hx-8,hy-7],[hx-4,hy-11],[hx+4,hy-11],[hx+8,hy-7],[hx+8,hy-3],[hx+4,hy-4],[hx-2,hy-2],[hx-6,hy-4]])
+  line(c,hx-5,hy-9,hx+1,hy-10,'#ffffff38',2)
+  // Signature hair/hat details readable even at wide Exploration View!
+  if(hero){
+    // Bold unmistakable pale silver-cream streak sweeping down the front fringe!
+    line(c,hx+1,hy-11,hx+4,hy-5,'#f4efe8',2)
+    line(c,hx+2,hy-10,hx+3,hy-6,'#d8d2e6',1)
+  }else if(lina){
+    for(let j=0;j<4;j++)disk(c,hx-6-sway*.8,hy-1+j*3.2,2.4,hair)
+    rect(c,hx-7,hy+8,3,2,trim)
+  }else if(ivara){
+    disk(c,hx,hy-13,4.2,ink);disk(c,hx,hy-13,3,hair);rect(c,hx-2,hy-12,4,1,gold)
+  }else if(bram){
+    P(ink,[[hx-7,hy-8],[hx-8,hy-15],[hx,hy-17],[hx+8,hy-15],[hx+7,hy-8]])
+    P('#f4eada',[[hx-6,hy-9],[hx-7,hy-14],[hx,hy-16],[hx+7,hy-14],[hx+6,hy-9]])
+    rect(c,hx-6,hy-10,12,2,'#dac8b2')
+  }else if(tala){
+    P(ink,[[hx-8,hy-5],[hx-7,hy-12],[hx+7,hy-12],[hx+8,hy-5]])
+    P('#d47f5d',[[hx-7,hy-6],[hx-6,hy-11],[hx+6,hy-11],[hx+7,hy-6]])
+    line(c,hx-6,hy-7,hx+6,hy-7,gold)
+  }else if(nera){
+    P(ink,[[hx-7,hy-6],[hx-5,hy-12],[hx+6,hy-12],[hx+9,hy-7]])
+    P('#2b5268',[[hx-6,hy-7],[hx-4,hy-11],[hx+5,hy-11],[hx+7,hy-7]])
+    line(c,hx-5,hy-7,hx+6,hy-7,cyan)
+  }else if(sera){
+    P('#b85340',[[hx-7,hy-8],[hx+7,hy-8],[hx+7,hy-5],[hx-7,hy-5]])
+    rect(c,hx-5,hy-9,4,3,'#8feae6');rect(c,hx+1,hy-9,4,3,'#8feae6')
+  }else if(vey){
+    P(ink,[[hx-7,hy-6],[hx-5,hy-12],[hx+6,hy-12],[hx+9,hy-7]])
+    P('#343c56',[[hx-6,hy-7],[hx-4,hy-11],[hx+5,hy-11],[hx+7,hy-7]])
+    rect(c,hx-1,hy-10,2,2,gold)
   }
   c.restore()
 }

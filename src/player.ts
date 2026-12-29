@@ -4,28 +4,70 @@ import {slide,distance} from './physics.ts'
 import {inResonanceWindow,triggerFractureBreak} from './fracture.ts'
 export type Input={held:Set<Action>,press:Set<Action>,mouse?:{x:number,y:number},mouseClick?:boolean}
 export function player(x:number,y:number,max:number){
-  return {x,y,max,hp:max,dir:Math.PI/2,dodge:0,cool:0,inv:0,swing:0,shot:0,run:0,hit:0,roll:0,combo:0,comboTimer:0}
+  return {
+    x,y,vx:0,vy:0,max,hp:max,dir:Math.PI/2,dodge:0,cool:0,inv:0,swing:0,shot:0,
+    run:0,hit:0,roll:0,combo:0,comboTimer:0,stopT:0,sway:0,squash:0,lean:0
+  }
 }
 export function move(g:Game,i:Input,dt:number){
   const p=g.p
-  for(const key of ['dodge','cool','inv','swing','shot','hit','comboTimer'] as const)p[key]=Math.max(0,p[key]-dt)
+  for(const key of ['dodge','cool','inv','swing','shot','hit','comboTimer','stopT'] as const){
+    p[key]=Math.max(0,p[key]-dt)
+  }
+  p.squash*=Math.exp(-dt*14)
   if(p.comboTimer<=0)p.combo=0
   const u=Number(i.held.has('right'))-Number(i.held.has('left'))
   const v=Number(i.held.has('down'))-Number(i.held.has('up'))
-  const moving=u||v
+  const moving=Boolean(u||v)
   const a=moving?Math.atan2(v,u):p.dir
+  const wasMoving=Math.hypot(p.vx,p.vy)>32
+
   if(moving&&!p.dodge&&p.shot<.06&&!p.swing)p.dir=a
   if(i.press.has('dash')&&!p.cool){
     p.roll=a;p.dodge=.17;p.inv=Math.max(p.inv,.29)
-    p.cool=g.run.upgrade==='flux'?.47:.88;g.sound('dash')
+    p.cool=g.run.upgrade==='flux'?.47:.88
+    p.squash=0.72 // crisp forward stretch feel on dash launch
+    p.vx=Math.cos(a)*350;p.vy=Math.sin(a)*350
+    g.sound('dash')
+    g.fx(p.x,p.y-2,'#c8d8e6',4)
     if(inResonanceWindow(g.fracture)&&g.foes.some(e=>e.role==='warden'&&distance(p,e)<195)){
       triggerFractureBreak(g,'EVADE')
     }
   }
-  if(moving||p.dodge){
-    const heading=p.dodge?p.roll:a,speed=p.dodge?350:104
-    slide(g.m,p,Math.cos(heading)*speed*dt,Math.sin(heading)*speed*dt)
-    p.run+=dt*12
-    if(p.dodge)g.fx(p.x,p.y-8,'#86fff5',1)
-  }else p.run=0
+
+  if(p.dodge){
+    slide(g.m,p,Math.cos(p.roll)*350*dt,Math.sin(p.roll)*350*dt)
+    p.run+=dt*14
+    g.fx(p.x,p.y-8,'#86fff5',1)
+    p.sway+=(-Math.sign(Math.cos(p.roll)||1)*.85-p.sway)*Math.min(1,dt*14)
+    p.lean+=(Math.cos(p.roll)-p.lean)*Math.min(1,dt*18)
+  }else{
+    // Snappy acceleration & deceleration (~35ms start, ~48ms stop) so controls remain
+    // razor-sharp while gaining believable foot planting, turns, and follow-through!
+    const targetVx=moving?Math.cos(a)*104:0
+    const targetVy=moving?Math.sin(a)*104:0
+    const rate=moving?38:28
+    const blend=Math.min(1,1-Math.exp(-dt*rate))
+    // Subtle reversal dust & brake pose on sharp direction snaps
+    if(moving&&wasMoving&&(u*p.vx+v*p.vy)<-180){
+      p.stopT=.11;p.squash=-.35;g.fx(p.x,p.y-2,'#d4c2a8',3)
+    }else if(!moving&&wasMoving){
+      p.stopT=.14;p.squash=-.28;g.fx(p.x,p.y-2,'#c9b8a0',2)
+    }
+    p.vx+=(targetVx-p.vx)*blend
+    p.vy+=(targetVy-p.vy)*blend
+    if(!moving&&Math.hypot(p.vx,p.vy)<4){p.vx=0;p.vy=0}
+    const speed=Math.hypot(p.vx,p.vy)
+    if(speed>1){
+      slide(g.m,p,p.vx*dt,p.vy*dt)
+      p.run+=dt*(speed/104)*12.5
+      const drag=Math.max(-1,Math.min(1,p.vx/104))
+      p.sway+=(drag*.78-p.sway)*Math.min(1,dt*11)
+      p.lean+=(drag*.45-p.lean)*Math.min(1,dt*12)
+    }else{
+      p.run=0
+      p.sway*=Math.exp(-dt*10);if(Math.abs(p.sway)<.01)p.sway=0
+      p.lean*=Math.exp(-dt*10);if(Math.abs(p.lean)<.01)p.lean=0
+    }
+  }
 }
