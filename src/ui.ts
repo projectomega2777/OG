@@ -1,5 +1,5 @@
 import {actions,labels,clock,type Action,type Settings,type Run,persistent} from './save.ts'
-import {chapter,medals,records,places} from './data.ts'
+import {chapter,medals,records,names} from './data.ts'
 import type {Game} from './game.ts'
 const paths:Record<string,string>={
  play:'M3 1h3v2h3v2h3v2h3v2h-3v2H9v2H6v2H3Z',
@@ -49,8 +49,8 @@ export function settings(o:Settings,bind?:Action){
 }
 export function guide(o:Settings){
   return panel('OG   /   Field guide','Envoy training',`<div class="grid">${actions.map(a=>'<div class="row">'+labels[a]+cap(o.keys[a])+'</div>').join('')}</div>
-  <p>Follow the amber marker. Hold jump for height and dash midair. Upper paths reward precision with gold shards. Break supply crates for health.</p>
-  <p>Hold fire to target enemies ahead, or aim and shoot with the mouse. Slice to open shields and reflect shots. Dash through red beams. Fragile floors glow orange.</p>
+  <p>Track the gold marker on your map. Blue doors lead indoors. Violet discoveries raise maximum health. Shoot supply crates for healing.</p>
+  <p>Hold fire to track nearby enemies, or aim and shoot with the mouse. Slash to open shields and reflect fire. Dodge out of orange attack lanes.</p>
   <p>${cap('Esc')} Pause &nbsp; ${cap('Tab')} Mission log &nbsp; ${cap('Q')} Skip scene &nbsp; ${cap('Enter')} Advance</p>
   <div class="row">${btn('back','Back',true)}${btn('credits','Credits')}</div>`,true)
 }
@@ -58,19 +58,24 @@ export function journal(r:Run,g:Game){
   return panel('Iris   /   Mission log',g.stage.title,`<p>${g.stage.goal} · Checkpoint ${chapter.indexOf(g.stage)+1} of ${chapter.length}</p>
     <div class="grid"><div><h3>Evidence</h3>${records.map((v,i)=>i<r.packets?'<li>'+v+'</li>':'<li class="dim">— Not recovered</li>').join('')}</div>
     <div><h3>Achievements</h3>${medals.map(m=>r.medals.includes(m)?'<li class="gold">◆ '+m+'</li>':'<li class="dim">◇ '+m+'</li>').join('')}</div></div>
-    <h3>Abilities</h3><p>Air dash · Pulse blade ${r.upgrade==='shell'?'· Reinforced suit':r.upgrade?'· Flux drive':''} ${r.relic?'· Null Relic':''}</p>
-    <p>Score ${r.score+g.points} &nbsp; / &nbsp; Rescues ${r.saved+g.rescued} &nbsp; / &nbsp; ${clock(r.elapsed)}</p>${btn('back','Back',true)}`,true)
+    <h3>Abilities</h3><p>Dodge · Pulse blade ${r.upgrade==='shell'?'· Reinforced suit':r.upgrade?'· Flux drive':''} ${r.relic?'· Null Relic':''}</p>
+    <p>Discoveries ${r.finds.length} · Score ${r.score+g.points} &nbsp; / &nbsp; Rescues ${r.saved+g.rescued} &nbsp; / &nbsp; ${clock(r.elapsed)}</p>${btn('back','Back',true)}`,true)
 }
 const bar=(amount:number,second=false)=>'<div class="track '+(second?'amber':'')+'"><i style="width:'+Math.round(100*Math.max(0,Math.min(1,amount)))+'%"></i></div>'
 export function hud(g:Game,o:Settings,notice:string){
-  const {stage:s,p,run:r}=g,boss=g.foes.find(e=>e.role==='sentinel')
-  const extra=[s.seconds?clock(Math.ceil(g.timeLeft)):'',s.escort&&g.task?'Escort '+Math.ceil(g.gate)+'%':s.defense?'Gate '+Math.ceil(g.gate)+'%':''].filter(Boolean).join('  /  ')
-  const goal=g.next?s.goal+((s.tasks?.length||0)>1?' · '+g.task+'/'+s.tasks!.length:''):s.escort?'Reach extraction':s.clear&&!g.foes.length?'Reach the exit':s.goal
+  const {stage:s,p,run:r}=g,boss=g.foes.find(e=>e.boss),focus=g.focus
+  const stats=[s.seconds?clock(Math.ceil(g.timeLeft)):'',g.escort||s.guard?'Protection '+Math.ceil(g.gate)+'%':''].filter(Boolean).join(' · ')
+  let goal=s.goal
+  if(!g.here)goal=g.m.room?'Return outside':('Enter '+s.room)
+  else if(g.foes.length)goal=boss?'Defeat the '+(boss.role==='warden'?'warden':'Sentinel'):'Clear hostiles · '+g.foes.length
+  else if(g.escort)goal='Reach the extraction ring'
+  else if(g.pending.length)goal+=' · '+g.pending.length
+  const msg=g.until>g.t?g.message:g.t<3?notice:''
   return `<div class="health"><div class="row"><small>NICRIS</small><small>${p.hp} / ${p.max}</small></div>
-  ${bar(p.hp/p.max)}${bar(1-p.cool/(r.upgrade==='flux'?.48:.86),true)}${r.relic?'<small class="gold">Relic ['+key(o.keys.burst)+'] '+Math.floor(g.energy)+'%</small>':''}</div>
-  <div class="goal"><small>${places[s.place]}</small>${g.target<p.x-48?'◀ ':''}${goal}${s.clear?' · '+g.foes.length:''}${g.target>p.x+48?' ▶':''}</div>
-  ${boss?'<div class="meter">Sentinel &nbsp; / &nbsp; Phase '+boss.phase+bar(boss.hp/boss.max,true)+'</div>':extra?'<div class="meter">'+extra+'</div>':''}
-  ${g.ready?'<div class="action">'+cap(o.keys.act)+' '+g.next![1]+'</div>':''}
-  ${notice&&g.t<3?'<div class="notice">'+notice+'</div>':s.defense?'<div class="notice">Approach '+(g.wave+1)+' / 3</div>':!persistent?'<div class="notice">Saving unavailable</div>':''}
-  <div class="tip">${s.tip&&g.t<10?hint(s.tip,o):cap('Esc')+' Pause &nbsp; '+cap('Tab')+' Mission log &nbsp; • &nbsp; '+String(r.score+g.points).padStart(6,'0')}</div>`
+  ${bar(p.hp/p.max)}${bar(1-p.cool/(r.upgrade==='flux'?.47:.88),true)}${r.relic?'<small class="gold">Relic ['+key(o.keys.burst)+'] '+Math.floor(g.energy)+'%</small>':''}</div>
+  <div class="goal"><small>${g.m.room||names[s.region]} / ${s.title}</small>${goal}</div>
+  ${boss?'<div class="meter">'+(boss.role==='warden'?'Warden':'Sentinel')+' / Phase '+boss.phase+bar(boss.hp/boss.max,true)+'</div>':stats?'<div class="meter">'+stats+'</div>':''}
+  ${focus?'<div class="action">'+cap(o.keys.act)+' '+focus.label+'</div>':''}
+  ${msg?'<div class="notice">'+msg+'</div>':!persistent?'<div class="notice">Saving unavailable</div>':''}
+  <div class="tip">${s.tip&&g.t<11?hint(s.tip,o):cap(o.keys.map)+' Map &nbsp; '+cap('Esc')+' Pause &nbsp; '+cap('Tab')+' Journal &nbsp; • &nbsp; '+String(r.score+g.points).padStart(6,'0')}</div>`
 }

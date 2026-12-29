@@ -1,60 +1,75 @@
 import {chromium} from 'playwright-core'
 import assert from 'node:assert/strict'
 import {mkdirSync} from 'node:fs'
-mkdirSync('qa-output',{recursive:true})
+import {outside,xy} from '../src/world.ts'
+import {route,distance} from '../src/physics.ts'
 const browser=await chromium.launch({channel:process.env.BROWSER||'chrome'})
-const page=await browser.newPage({viewport:{width:1366,height:768}})
-const errors=[]
+const page=await browser.newPage({viewport:{width:1280,height:720}})
+const errors=[],out='qa-output/district'
+mkdirSync(out,{recursive:true})
 page.on('pageerror',e=>errors.push(e.message))
 page.on('console',m=>{if(m.type()==='error')errors.push(m.text())})
-const key=page.keyboard
+const wait=n=>page.waitForTimeout(n),key=page.keyboard
 const read=()=>page.evaluate(()=>window.ogRead)
-const click=id=>page.locator('[data-do="'+id+'"]').click()
-const snap=async name=>{
-  await page.waitForTimeout(340)
-  await page.screenshot({path:'qa-output/'+name+'.png'})
+const shot=async n=>{await wait(360);await page.screenshot({path:out+'/'+n+'.png'})}
+const tap=async k=>{await key.press(k);await wait(100)}
+const held=new Set()
+async function hold(...keys){
+  for(const k of held)if(!keys.includes(k)){await key.up(k);held.delete(k)}
+  for(const k of keys)if(k&&!held.has(k)){await key.down(k);held.add(k)}
+}
+async function walk(x,y,world=outside('aven')){
+  for(let n=0;n<460;n++){
+    const s=await read(),p=s.p
+    if(distance(p,{x,y})<13){await hold();return}
+    const path=s.room?[[x,y]]:route(world,p,{x,y})
+    const [a,b]=path.find(t=>distance(p,xy(t))>15)||[x,y]
+    await hold(Math.abs(a-p.x)>4&&(a>p.x?'KeyD':'KeyA'),Math.abs(b-p.y)>4&&(b>p.y?'KeyS':'KeyW'))
+    await wait(48)
+  }
+  throw Error('unreachable '+x+','+y)
 }
 try{
   await page.goto((process.env.URL||'http://127.0.0.1:46129/')+'?qa=1')
-  await click('settings')
-  await click('key-jump')
-  await key.press('KeyX')
-  await click('large');await click('motion');await click('quality');await click('type')
-  await snap('accessibility')
-  await key.press('Escape');await click('start')
-  assert.equal((await read()).line,'01.1')
-  await key.press('Enter');assert.equal((await read()).line,'01.2')
-  await key.press('Enter');await key.down('KeyX');await page.waitForTimeout(150);await key.up('KeyX')
-  assert.ok((await read()).p.y<240)
-  await key.down('KeyD');await page.waitForFunction(()=>window.ogRead.ready)
-  await key.up('KeyD');await key.press('KeyE')
-  await snap('garden-promise');await key.press('KeyQ')
-  assert.equal((await read()).id,'flight')
-  await page.reload();await click('start')
-  assert.equal((await read()).id,'flight')
-  assert.equal((await read()).line,'02.1')
-  await key.press('KeyQ');await key.down('KeyD')
-  await page.waitForFunction(()=>window.ogRead.mode==='lost')
-  await key.up('KeyD');await snap('fall')
-  await click('retry')
-  let state=await read()
-  assert.equal(state.mode,'play');assert.equal(state.run.deaths,1)
-  assert.equal(state.p.hp,100);assert.equal(state.p.x,64)
-  await key.press('Escape')
-  const t=(await read()).t
-  await page.waitForTimeout(280);assert.equal((await read()).t,t)
-  await click('retry')
-  assert.equal((await read()).run.deaths,2)
-  await key.press('Tab');assert.equal((await read()).mode,'log')
-  await key.press('Tab');await key.press('Escape');await click('home')
-  await click('new');await click('home');await click('new');await click('replay')
-  state=await read();assert.equal(state.id,'promise');assert.equal(state.run.deaths,0)
-  await key.press('KeyQ')
+  await page.locator('[data-do=settings]').click()
+  await shot('controls')
+  await page.locator('[data-do=key-strike]').click();await tap('KeyX')
+  await tap('Escape');await tap('Enter');await tap('KeyQ')
+  const initial=await read()
+  await hold('ArrowUp');await wait(710);await hold()
+  let s=await read();assert.ok(s.p.y>=240&&s.p.y<245)
+  await tap('Space');assert.ok((await read()).p.y>=240)
+  await tap('KeyE');assert.equal((await read()).room,'Vale Estate');await shot('estate')
+  await tap('KeyE');assert.equal((await read()).room,'')
+  await hold('ArrowDown','ArrowRight');await wait(500);await hold()
+  s=await read();assert.ok(s.cam.x>initial.cam.x+10&&s.p.y>278)
+  await tap('KeyX');assert.ok((await read()).p.swing>0)
+  await page.mouse.move(800,245);await page.mouse.down();await wait(120)
+  assert.ok((await read()).p.shot>0);await page.mouse.up()
+  await tap('KeyM');assert.equal((await read()).mode,'atlas');await shot('map');await tap('KeyM')
+  await walk(139,351);await tap('KeyE');assert.equal((await read()).run.finds.length,1)
+  await walk(192,571);await tap('KeyE');assert.equal((await read()).room,'Iris Row');await tap('KeyE')
+  await walk(660,313);await tap('KeyE');await tap('KeyQ')
+  await page.reload();await page.locator('[data-do=start]').click()
+  s=await read();assert.equal(s.id,'rook');assert.equal(s.run.finds.length,1)
+  await tap('Escape');assert.equal((await read()).mode,'pause')
+  const time=(await read()).t;await wait(320);assert.equal((await read()).t,time)
+  await page.locator('[data-do=retry]').click()
+  assert.equal((await read()).run.deaths,1)
+  await walk(448,736);await tap('KeyE');await tap('KeyQ')
+  await walk(714,528)
+  await hold('KeyJ');await page.waitForFunction(()=>window.ogRead.id==='trial')
+  await hold();await page.waitForFunction(()=>window.ogRead.mode==='lost',null,{timeout:51000})
+  await shot('defeat');await tap('Enter')
+  s=await read();assert.equal(s.mode,'play');assert.equal(s.p.hp,s.p.max);assert.equal(s.id,'trial')
+  await tap('Tab');await shot('log');await tap('Tab')
   for(const [width,height] of [[844,390],[960,900],[1920,1080]]){
     await page.setViewportSize({width,height})
     const box=await page.locator('#game').boundingBox()
     assert.ok(box.width<=width+.1&&box.height<=height+.1&&Math.abs(box.width/box.height-16/9)<.002)
   }
-  assert.deepEqual(errors,[])
-  console.log('PASS',browser.version(),'remap, assist UI, dialogue, reload into flight, pit failure, retry, pause, restart, journal, clean reset, 3 viewport sizes, 0 errors')
+  await tap('Escape');await page.locator('[data-do=home]').click()
+  await page.locator('[data-do=new]').click();await page.locator('[data-do=replay]').click()
+  assert.equal((await read()).run.deaths,0);assert.deepEqual(errors,[])
+  console.log('PASS',browser.version(),'collision, doors, camera, movement, mouse, map, discovery, reload, combat defeat/retry, resize, reset. 0 errors')
 }finally{await browser.close()}

@@ -1,6 +1,6 @@
 // Short envelopes of filtered noise and isolated frequency sweeps. No music.
 const effects:Record<string,[number,number,number,number]>={
-  fire:[680,111,.085,.12],jump:[180,533,.12,.095],dash:[450,50,.18,.2],blade:[920,80,.16,.18],
+  fire:[680,111,.085,.12],dash:[450,50,.18,.2],blade:[920,80,.16,.18],
   get:[640,1130,.1,.12],hurt:[158,31,.22,.32],break:[220,33,.21,.28],burst:[345,23,.55,.47],ui:[500,702,.055,.1]
 }
 export class Audio {

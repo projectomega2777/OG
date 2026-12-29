@@ -9,7 +9,7 @@ body{background:#060610;color:#fbf7ff;margin:0;display:grid;place-items:center;h
 canvas,video{width:100%;height:100%;image-rendering:pixelated}
 #overlay:empty,#hud{pointer-events:none}
 #world{cursor:crosshair}
-#game[data-mode=talk] #world{transform:translateY(-17%);cursor:pointer}
+#game[data-mode=talk] #world{cursor:pointer}
 #game[data-mode=talk],#game[data-mode=complete]{background:#080716}
 #game[data-mode=complete] #world{opacity:.16}
 #game[data-mode=play] #world{animation:arrival .32s steps(6)}
@@ -46,7 +46,16 @@ kbd{display:inline-block;background:#302b49;border:.1cqw solid #706689;border-bo
 .panel,.talk,.glass{background:var(--panel);border:.14cqw solid var(--line);box-shadow:0 .4cqw 0 #08061699;position:relative}
 .panel{width:43cqw;padding:2.6cqw;display:grid;gap:1.22cqw;border-top:.28cqw solid var(--ice)}
 .panel.wide{width:66cqw}
-.panel.wide button{padding-block:.62cqw}
+.panel.wide button{padding-block:.43cqw}
+.panel.wide .stack{gap:.38cqw}
+.panel.wide{padding:1.9cqw 2.25cqw;gap:.84cqw}
+.atlas{display:grid;grid-template-columns:1fr 18cqw;gap:1.4cqw;align-items:center}
+.atlas canvas{background:#17152c;border:.12cqw solid #635580}
+.atlas p{font-size:1.24cqw;margin:.82cqw 0}
+#game[data-mode=atlas] .panel{width:76cqw}
+#game[data-mode=atlas] .panel h2{font-size:2cqw}
+.tip{max-width:92%}
+.goal{max-width:34cqw}
 .panel.wide p{font-size:1.32cqw}
 #game[data-mode=complete] .panel{width:48cqw}
 #game[data-mode=talk] .map>div{margin-top:-2.35cqw}

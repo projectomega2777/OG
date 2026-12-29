@@ -1,134 +1,91 @@
 import {chromium} from 'playwright-core'
-import {mkdirSync,readFileSync} from 'node:fs'
-import {chapter} from '../src/data.ts'
 import assert from 'node:assert/strict'
-const out='qa-output'
+import {mkdirSync,readFileSync} from 'node:fs'
+const out='qa-output/district'
 mkdirSync(out,{recursive:true})
-const browser=await chromium.launch({channel:process.env.BROWSER||'chrome',headless:true})
+const browser=await chromium.launch({channel:process.env.BROWSER||'chrome'})
 const page=await browser.newPage({viewport:{width:1280,height:720}})
-const errors=[],seen=new Set(),durations={}
-const story=process.argv.includes('--story'),phases=new Set(),readLines=[]
-const script=readFileSync('docs/04-Demo-Dialogue-Script.md','utf8')
-const approved=[...script.matchAll(/^[A-Za-z ()\:]+: "(.+)"\r?$/gm)].map(m=>m[1])
-const key=page.keyboard,wait=n=>page.waitForTimeout(n),read=()=>page.evaluate(()=>window.ogRead)
-const shot=async name=>page.screenshot({path:out+'/'+name+'.png'})
-const press=async code=>{await key.press(code);await wait(65)}
-const held=new Set()
-async function hold(code,yes){
-  if(yes&&!held.has(code)){held.add(code);await key.down(code)}
-  if(!yes&&held.has(code)){held.delete(code);await key.up(code)}
-}
-async function stop(){for(const k of held)await hold(k,false)}
-page.on('pageerror',e=>{errors.push(e.message);console.error(e.message)})
+const errors=[],story=process.argv.includes('--story')
+const words=Array.from(readFileSync('docs/04-Demo-Dialogue-Script.md','utf8').matchAll(/^[A-Za-z ():]+: "(.+)"\r?$/gm),m=>m[1])
 page.on('console',m=>{if(m.type()==='error'){errors.push(m.text());console.error(m.text())}})
+page.on('pageerror',e=>{errors.push(e.message);console.error(e.message)})
+const read=()=>page.evaluate(()=>window.ogRead)
+const key=page.keyboard,wait=ms=>page.waitForTimeout(ms)
+const shot=name=>page.screenshot({path:out+'/'+name+'.png'})
+const tap=async code=>{await key.press(code);await wait(85)}
+const held=new Set()
+async function keys(...codes){
+  for(const k of held)if(!codes.includes(k)){await key.up(k);held.delete(k)}
+  for(const k of codes)if(k&&!held.has(k)){await key.down(k);held.add(k)}
+}
 try{
   console.log(browser.version())
   await page.goto((process.env.URL||'http://127.0.0.1:46129/')+'?qa=1')
-  await page.waitForFunction(()=>window.ogRead?.frames>4)
+  await page.waitForFunction(()=>window.ogRead?.frames>8)
   await page.evaluate(()=>document.fonts.ready)
-  await wait(350)
-  await shot('title')
-  await page.locator('[data-do="settings"]').click()
-  await wait(350)
-  await shot('settings')
-  await press('Escape')
-  const begin=Date.now(),f0=(await read()).frames
-  await press('Enter')
+  await wait(400);await shot('title')
+  const then=Date.now(),first=(await read()).frames
+  await tap('Enter')
   assert.equal((await read()).mode,'talk')
-  await wait(1100);await shot('dialogue')
-  if(!story){
-    await press('KeyQ')
-    assert.equal((await read()).mode,'play')
-    await shot('garden')
-  }
-  if(process.argv.includes('--smoke')){
-    await key.down('KeyD');await wait(550);await key.up('KeyD')
-    assert.ok((await read()).p.x>100)
-    await press('Space');assert.ok((await read()).p.y<256)
-    await press('ShiftLeft');assert.ok((await read()).p.cool>0)
-    await press('Escape');assert.equal((await read()).mode,'pause')
-    await shot('pause');await press('Escape');await press('Tab');await shot('log');await press('Tab')
-    await page.setViewportSize({width:900,height:760});await shot('resize')
-    await page.reload();await page.waitForSelector('.menu')
-    await press('Enter');await press('KeyQ')
-    assert.equal((await read()).id,'promise')
-    console.log('smoke checks passed')
-  }else{
-    let last='',changed=begin,retries=0,jumped=0,stuck=0,priorX=0
-    while(Date.now()-begin<900000){
-      const s=await read()
-      if(!s)throw Error('no game state')
-      if(s.id!==last){
-        await stop()
-        if(last)durations[last]=Math.round((Date.now()-changed)*.1)/100
-        changed=Date.now();last=s.id;seen.add(last);console.log(last,s.run.elapsed.toFixed(2),s.run.packets,s.run.saved)
-        await shot(last)
-      }
-      if(s.mode!=='play'){
-        await stop()
-        if(s.mode==='talk'&&story){
-          const words=approved[readLines.length]
-          assert.ok(words,s.line)
-          await page.waitForFunction(w=>document.querySelector('.talk p')?.textContent===w,words,{timeout:5000})
-          if(['01.5','03.1','04.5','07.9','10.6','11.1','11.10','12.2','12.6','12.8','12.12'].includes(s.line))await shot('line-'+s.line)
-          readLines.push(s.line)
-          await press('Enter')
-        }
-        else if(s.mode==='talk')await press('KeyQ')
-        else if(s.mode==='upgrade')await press('Enter')
-        else if(s.mode==='lost'){
-          console.log('lost',s.id,s.p.x,s.p.y,s.p.hp)
-          await shot('lost')
-          if(++retries>10)throw Error('too many retries')
-          await press('Enter')
-        }else if(s.mode==='complete'){
-          console.log('complete',JSON.stringify(s.run),'wall seconds',(Date.now()-begin)/1000,'fps',Math.round((s.frames-f0)*1000/(Date.now()-begin)),durations)
-          assert.equal(s.run.packets,3);assert.equal(s.run.medals.length,4);assert.equal(s.run.saved,10)
-          assert.deepEqual([...seen],chapter.map(s=>s.id))
-          assert.deepEqual([...phases],[1,2,3])
-          if(story)assert.equal(readLines.length,approved.length)
-          console.log('Verified stages',seen.size,'boss phases',[...phases],'dialogue matched',readLines.length)
-          await wait(390);await shot('complete')
-          if(story)await page.locator('[data-do=hard]').click()
-          else await press('Enter')
-          assert.equal((await read()).id,'promise')
-          assert.equal((await read()).run.hard,story)
-          break
-        }else throw Error('unexpected '+s.mode)
-        continue
-      }
-      const {p,foes,target}=s
-      if(s.id==='sentinel'&&foes.length&&!phases.has(foes[0].phase)){
-        phases.add(foes[0].phase)
-        await shot('boss-'+foes[0].phase)
-      }
-      if(s.id==='awakening'){await press('KeyF');continue}
-      if(s.run.relic&&s.energy>=100&&foes.some(f=>Math.abs(f.x-p.x)<220))await key.press('KeyF')
-      if(Date.now()-changed>95000)throw Error(JSON.stringify(s))
-      if(s.ready){await press('KeyE');continue}
-      const dir=target<p.x-18?-1:1
-      await hold('KeyJ',foes.length>0)
-      const foe=foes.find(f=>Math.abs(f.x-p.x)<62)
-      if(foe&&!p.swing)await key.press('KeyK')
-      const gap=s.pits?.find(([x,w])=>dir>0?x-p.x<52&&x-p.x>0:p.x-(x+w)<52&&p.x>x+w)
-      if((p.on||p.coyote>0)&&s.height&&Math.abs(target-p.x)<116){await hold('Space',true);jumped=0}
-      else if((p.on||p.coyote>0)&&gap&&!held.has('Space')){await hold('Space',true);jumped=s.t}
-      else if(p.on)await hold('Space',false)
-      if(!p.on&&jumped&&s.t-jumped>.27&&!p.cool){
-        await key.press('ShiftLeft');jumped=0
-      }
-      const moving=!(foes.length&&Math.abs(target-p.x)<34&&p.on)&&!(s.height&&Math.abs(target-p.x)<18)
-      await hold('KeyD',moving&&dir>0);await hold('KeyA',moving&&dir<0)
-      if(Math.abs(p.x-priorX)<1)stuck++
-      else stuck=0
-      priorX=p.x
-      if(stuck>52){console.log('stuck',s.id,p.x,s.target);stuck=0;await stop()}
-      await wait(s.pits?22:38)
+  if(!story){await tap('KeyQ');await wait(390);await shot('start')}
+  let count=0,seen=new Set(),phases=new Set(),last='',changed=then,lost=0,done=false,samples=0
+  while(Date.now()-then<1200000){
+    const s=await read()
+    if(!s||errors.length)throw Error('invalid game state')
+    if(last!==s.id){
+      await keys();changed=Date.now();last=s.id;seen.add(last)
+      console.log(last,s.run.elapsed.toFixed(2),s.run.packets,s.run.saved)
+      await shot(last)
     }
-    assert.ok(seen.has('brief'))
-    assert.equal((await read()).id,'promise')
+    if(s.mode!=='play'){
+      await keys()
+      if(s.mode==='talk'){
+        if(story){
+          await page.waitForFunction(w=>document.querySelector('.talk p')?.textContent===w,words[count],{timeout:4500})
+          count++
+          if(['01.5','03.1','11.1','12.8'].includes(s.line))await shot('line-'+s.line)
+          await tap('Enter')
+        }else await tap('KeyQ')
+      }else if(s.mode==='lost'){
+        console.log('retry',s.id);await shot('lost')
+        if(++lost>5)throw Error('too many defeats')
+        await tap('Enter')
+      }else if(s.mode==='upgrade')await tap('Enter')
+      else if(s.mode==='milestone'||s.mode==='complete'){
+        await wait(370);await shot(s.mode)
+        if(s.mode==='milestone'&&await page.locator('[data-do=continue]').count()){
+          await tap('Enter');continue
+        }
+        const wall=(Date.now()-then)/1000
+        console.log(s.mode,seen.size,'wall',wall,'fps',Math.round((s.frames-first)/wall),'dialogue',count,'phases',[...phases],JSON.stringify(s.run))
+        if(s.mode==='complete'&&story)assert.equal(count,words.length)
+        await tap('Enter')
+        assert.equal((await read()).id,'promise')
+        done=true;break
+      }else throw Error('unexpected '+s.mode)
+      continue
+    }
+    if(Date.now()-changed>85000)throw Error('timeout '+JSON.stringify(s))
+    if(s.focus&&['door','exit','use'].includes(s.focus.action)&&Math.hypot(s.focus.x-s.target.x,s.focus.y-s.target.y)<30){
+      await keys();await tap('KeyE');continue
+    }
+    const {p,foes,target}=s
+    const dist=Math.hypot(p.x-target.x,p.y-target.y)
+    const boss=foes.find(e=>e.boss)
+    if(boss&&!phases.has(boss.role+boss.phase)){
+      phases.add(boss.role+boss.phase);await shot(boss.role+boss.phase)
+    }
+    if(s.id==='awakening'&&dist<72){await tap('KeyF');continue}
+    const [x,y]=s.path.find(([x,y])=>Math.hypot(p.x-x,p.y-y)>13)||[target.x,target.y]
+    const dx=x-p.x,dy=y-p.y,move=!foes.length||dist>42
+    await keys(foes.length&&'KeyJ',move&&Math.abs(dx)>3&&(dx>0?'KeyD':'KeyA'),move&&Math.abs(dy)>3&&(dy>0?'KeyS':'KeyW'))
+    if(foes.length){
+      if(dist<47&&!p.swing)await key.press('KeyK')
+      if(s.run.relic&&s.energy>=100&&dist<135)await key.press('KeyF')
+      if(!p.cool&&foes.some(f=>f.warning>0&&f.warning<.14))await key.press('Space')
+    }
+    if(++samples%110===0)console.log('at',s.id,p.x.toFixed(),p.y.toFixed(),s.room,'towards',target.x,target.y)
+    await wait(40)
   }
-  assert.deepEqual(errors,[])
-}finally{
-  await browser.close()
-}
+  assert.equal(done,true);assert.deepEqual(errors,[])
+}finally{await browser.close()}

@@ -16,7 +16,7 @@ S02 Training and observatory / 03–07
 Rook: "Neris called again. Something hit the outer dock."
 NICRIS: "Did they see what?"
 Rook: "Two reports. Two different answers. Same building."
-Iris: "Training systems ready. Move, jump, aim, dash. Do not confuse confidence with control."
+Iris: "Training systems ready. Move, aim, dash. Do not confuse confidence with control."
 NICRIS: "That's almost a compliment."
 Rook: "Try not to break the training wall this time."
 Iris after tutorial: "Training complete. Equipment checked."

@@ -1,5 +1,6 @@
 import {type Pen,rect,line,disk,glow,gold,cyan,ice,night} from './paint.ts'
 import {type Enemy,shielding,mid} from './enemies.ts'
+import {coats,type Loadout} from './equipment.ts'
 import {asset} from './assets.ts'
 const styles:Record<string,string[]>={
   NICRIS:['#303049','#8e66fe','#211930','#b87058'],
@@ -9,10 +10,10 @@ const styles:Record<string,string[]>={
   Survivor:['#564564','#85daca','#e4a386','#9c604a'],'Dock operator':['#956050','#ffcd91','#594363','#bb7454']
 }
 export const slug=(s:string)=>s.toLowerCase().replaceAll(' ','-')
-export function person(c:Pen,name:string,x:number,y:number,dir:number,t:number,run=0,air=false,aim?:number,back=false){
+function portraitPose(c:Pen,name:string,x:number,y:number,dir:number,t:number,run=0,air=false,aim?:number,back=false){
   const [coat,trim,hair,skin]=styles[name]||styles.Survivor
   c.save();c.translate(Math.round(x),Math.round(y));c.scale(dir,1)
-  const pic=asset('sprites/characters/'+slug(name))
+  const pic=asset('portraits/'+slug(name))
   if(pic){
     const f=aim!==undefined?6:air?5:run?1+Math.floor(run*1.4)%4:0
     c.drawImage(pic,pic.width>=64*(f+1)?64*f:0,0,64,64,-18,-36,36,36);c.restore();return
@@ -59,8 +60,9 @@ export function person(c:Pen,name:string,x:number,y:number,dir:number,t:number,r
   c.restore()
 }
 export function robot(c:Pen,e:Enemy,t:number){
-  const {role:r,warning,flash,dir}=e
-  const boss=r==='sentinel',col=flash?ice:warning?gold:'#ff5f69',shell=flash?'#ffe3d8':'#462440'
+  const {role:r,warning,flash,dir:facing}=e
+  const dir=Math.cos(facing)<0?-1:1
+  const boss=r==='sentinel'||r==='warden',col=flash?ice:warning?gold:'#ff5f69',shell=flash?'#ffe3d8':'#462440'
   c.save();c.translate(Math.round(e.x),Math.round(mid(e)));c.scale(dir,1)
   if(boss)c.scale(2,2)
   const pic=asset('sprites/enemies/'+r)
@@ -82,7 +84,7 @@ export function robot(c:Pen,e:Enemy,t:number){
         line(c,10*d,-6,17*d,9,'#793c66',4);rect(c,d*15,1,2,7,col)
       }
     }
-    rect(c,-8,-7,16,15,shell);rect(c,-7,-15,15,10,boss?'#d4c6c9':night)
+    rect(c,-8,-7,16,15,shell);rect(c,-7,-15,15,10,boss?(r==='warden'?'#5acee4':'#d4c6c9'):night)
     rect(c,-5,-12,14,5,night);rect(c,1,-11,8,2,col);rect(c,-2,-5,4,8,col)
     if(warning>0&&boss){rect(c,-1,-28,2,6,gold);rect(c,-1,-21,2,2,ice)}
     if(shielding(e)){rect(c,12,-17,5,32,'#cd5c36');rect(c,15,-15,3,29,gold)}
@@ -102,8 +104,57 @@ export function portrait(canvas:HTMLCanvasElement,name:string){
     }
     glow(c,32,32,26,'#98fff777')
   }else if(name==='Sentinel'){
-    c.translate(32,51);c.scale(1.5,1.5);robot(c,{x:0,y:32,role:'sentinel',dir:1} as Enemy,0)
+    c.translate(32,51);c.scale(1.5,1.5);robot(c,{x:0,y:29,boss:true,role:'sentinel',dir:1} as Enemy,0)
   }else{
-    c.scale(3,3);person(c,name,11,37,1,0)
+    c.scale(3,3);portraitPose(c,name,11,37,1,0)
   }
+}
+
+
+export function walker(c:Pen,name:string,x:number,y:number,a:number,t:number,step=0,gun=false,loadout?:Loadout){
+  const style=coats[loadout?.look||'envoy']
+  const [cloth,trim,hair,skin]=name==='NICRIS'?[style.cloth,style.trim,style.hair,'#c88163']:styles[name]||styles.Survivor
+  const north=Math.sin(a)<-.5,side=Math.abs(Math.cos(a))>.64,dir=Math.cos(a)<0?-1:1
+  const pic=asset('sprites/characters/'+slug(name))
+  c.save();c.translate(Math.round(x),Math.round(y));c.scale(dir,1)
+  disk(c,0,-1,11,'#0b0b23a9',.4)
+  if(pic){
+    const frame=gun?5:step?1+Math.floor(step/2)%4:0
+    const row=north?2:side?1:0
+    c.drawImage(pic,pic.width>64*frame?64*frame:0,pic.height>row*64?64*row:0,64,64,-18,-36,36,36)
+    c.restore();return
+  }
+  const b=(u:number,v:number,w:number,h:number,col:string)=>rect(c,u,v,w,h,col)
+  const k=Math.round(Math.sin(step)*2.5)
+  for(const d of [-1,1]){b(d*4-3,-9,6,8+k*d,night);b(d*4-2,-5+k*d,4,2,'#776980')}
+  c.translate(0,Math.round(step?Math.abs(k)*-.52:Math.sin(t*2)*.55))
+  b(-8,-19,16,13,night);b(-6,-20,12,12,cloth)
+  b(-6,-10,12,2,'#866157');b(-1,-10,3,2,gold)
+  b(-9,-19,18,4,'#babbcc');b(-9,-16,4,6,cloth);b(6,-16,4,6,cloth)
+  b(-9,-12,4,3,skin);b(6,-12,4,3,skin);b(-9,-14,4,2,cyan)
+  if(name==='NICRIS'||name==='Lina'){
+    const dx=side?-8:north?1:7
+    for(let j=0;j<10;j++)b(dx-j*.4+Math.sin(t*5+j*.35)*2,-17+j,5,1,trim)
+  }
+  b(-7,-19,14,3,trim)
+  if(north){b(-5,-16,10,7,trim);b(-1,-16,2,5,cyan)}
+  b(-9,-30,18,11,night);b(-7,-32,14,14,hair);b(-5,-33,10,2,hair)
+  b(-8,-30,16,10,hair)
+  if(!north){
+    const dx=side?3:0
+    b(dx-6,-26,13,7,skin);b(dx-5,-19,10,1,skin)
+    b(dx-6,-28,5,4,hair);b(dx-3,-28,5,3,hair)
+    for(const f of [-1,1]){b(dx+4*f,-24,2,3,night);b(dx+4*f,-24,1,1,ice)}
+    if(name==='Sol'||name==='Rook'){b(dx-6,-25,13,4,night);b(dx-5,-24,11,2,trim)}
+  }
+  b(-6,-31,9,2,'#ffffff30')
+  if(name==='NICRIS'){b(1,-32,4,3,ice);b(3,-29,3,2,'#c5bfd7');b(-1,-16,2,3,cyan)}
+  if(name==='Lina'||name==='Ivara'){b(-10,-29,4,12,hair);b(-9,-28,5,2,gold)}
+  if(name==='Sera'||name==='Dock operator'){b(-8,-31,16,5,gold);b(-6,-27,17,2,trim)}
+  if(gun){
+    const u=Math.abs(Math.cos(a)),v=Math.sin(a)
+    line(c,u*6-2,-13+v*6,u*19-2,-13+v*19,night,5)
+    line(c,u*9,-12+v*9,u*19,-12+v*19,cyan,2)
+  }
+  c.restore()
 }

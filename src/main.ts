@@ -1,8 +1,9 @@
 import './style.css'
+import {pos} from './world.ts'
 import {chapter,type Beat} from './data.ts'
 import {Game} from './game.ts'
 import {Cinema} from './cinema.ts'
-import {Render} from './render.ts'
+import {chart,Render} from './render.ts'
 import {Audio} from './audio.ts'
 import {portrait} from './actors.ts'
 import {lines,type Line} from './dialogue.ts'
@@ -31,6 +32,7 @@ function store(){save=structuredClone(run);write('run',save)}
 function load(retry=false){
   const stage=chapter.find(s=>s.id===run.stage)!
   g=new Game(stage,run,sound.play)
+  lastHud=""
   if(retry)notice='Checkpoint restored'
   beat(retry?undefined:stage.intro,()=>show('play'))
 }
@@ -78,7 +80,10 @@ function pause(){
 function won(){
   const s=g.stage
   beat(s.outro,()=>{
-    if(s.upgrade)show('upgrade',panel('Iris   /   Training complete','Choose a module',
+    if(s.finish)show('milestone',panel('◆  First Flight','Aven complete',
+      '<p>Training complete · Briefing received<br>Discoveries '+run.finds.length+' · '+clock(run.elapsed)+'</p>'+
+      (chapter[chapter.indexOf(s)+1]?btn('continue','Depart for Neris',true):'')+btn('replay','Replay Aven')+btn('home','Title screen')))
+    else if(s.upgrade)show('upgrade',panel('Iris   /   Training complete','Choose a module',
       '<p>Equip one for the rest of this chapter.</p>'+btn('shell','Reinforced suit   /   +30 health',true)+btn('flux','Flux drive   /   Faster dash recharge')))
     else progress()
   })
@@ -86,12 +91,17 @@ function won(){
 function progress(){
   const s=g.stage,next=chapter[chapter.indexOf(s)+1]
   run.score+=g.points+(g.p.hp===g.p.max?350:100)+Math.max(0,Math.floor(g.timeLeft))*10
-  run.kills+=g.kills;run.saved+=g.rescued
+  run.kills+=g.kills;run.saved+=s.rescue||0
   if(s.packet)run.packets=s.packet
   if(s.reward)run.medals.push(s.reward)
   if(s.relic)run.relic=true
   notice=s.reward?'◆ '+s.reward:s.packet?'Evidence archived':s.upgrade?'Module equipped':s.relic?'Null Relic linked':''
-  if(next){run.stage=next.id;store();load()}
+  if(next){
+    run.stage=next.id
+    run.spawn=next.spawn||pos(g.p)
+    run.room=next.spawn?(next.arrival||''):g.m.room
+    store();load()
+  }
   else{
     run.done=true;store()
     const k=run.hard?'best-hard':'best'
@@ -101,6 +111,12 @@ function progress(){
       <div class="grid">${run.medals.map(m=>'<b>◆ '+m+'</b>').join('')}</div>
       <h3>To be continued</h3>${btn('replay','Replay chapter',true)}${btn('hard','Challenge   /   Faster enemies, tighter escapes')}${btn('home','Title screen')}`))
   }
+}
+function atlas(){
+  parent='play'
+  show('atlas',panel('Iris / District map',g.m.room||g.stage.title,
+    '<div class="atlas"><canvas width="540" height="370"></canvas><div><h3>Objective</h3><p>'+g.stage.goal+'</p><p><b>◆ Gold</b> &nbsp; Objective<br>Blue &nbsp; Entrances<br>Violet &nbsp; Discoveries<br>Red &nbsp; Hostiles<br>White &nbsp; NICRIS</p><p>Follow the dashed line. Discoveries increase maximum health.</p>'+btn('back','Return',true)+'</div></div>',true))
+  chart(overlay.querySelector('canvas')!.getContext('2d')!,g)
 }
 function back(){
   if(mode==='pause')show('play')
@@ -120,6 +136,7 @@ function doAction(id:string){
   else if(id==='new')show('confirm',panel('OG','New game?','<p>Starting over replaces this chapter’s checkpoint. Settings and best scores stay.</p>'+btn('home','Cancel')+btn('replay','Start over',true)))
   else if(id==='replay'||id==='hard')start(fresh(id==='hard'))
   else if(id==='home')home()
+  else if(id==='continue')progress()
   else if(id==='resume')show('play')
   else if(id==='retry'){run.deaths++;store();load(true)}
   else if(id==='skip')after()
@@ -149,7 +166,7 @@ overlay.oninput=e=>{
   const el=e.target as HTMLInputElement;opts.volume=Number(el.value)
   el.parentElement!.firstChild!.textContent='SFX '+el.value+'% ';apply()
 }
-const action=(code:string)=>actions.find(a=>opts.keys[a]===code)??({ArrowLeft:'left',ArrowRight:'right',ArrowUp:'jump',ShiftRight:'dash'} as Record<string,Action>)[code]
+const action=(code:string)=>actions.find(a=>opts.keys[a]===code)??({ArrowLeft:'left',ArrowRight:'right',ArrowUp:'up',ArrowDown:'down',ShiftRight:'dash',ShiftLeft:'dash'} as Record<string,Action>)[code]
 window.onkeydown=e=>{
   const code=e.code,a=action(code)
   if(e.ctrlKey||e.metaKey||e.altKey)return
@@ -173,11 +190,12 @@ window.onkeydown=e=>{
   if(mode==='play'){
     if(code==='Escape')pause()
     else if(code==='Tab')doAction('log')
+    else if(a==='map')atlas()
     else if(a){input.held.add(a);input.press.add(a)}
     return
   }
-  if(code==='Escape'||code==='Tab'&&mode==='log'){
-    if(['log','settings','guide','pause','credits'].includes(mode))back()
+  if(code==='Escape'||code==='Tab'&&mode==='log'||mode==='atlas'&&a==='map'){
+    if(['atlas','log','settings','guide','pause','credits'].includes(mode))back()
     else if(mode==='confirm')home()
     return
   }
@@ -203,9 +221,15 @@ function tick(now:number){
   if(mode==='play'||mode==='talk')run.elapsed+=dt
   if(mode==='play'){
     g.assist=opts.assist;acc+=dt
+    const found=run.finds.length
     while(acc>=1/120){g.step(1/120,input);input.press.clear();acc-=1/120}
+    if(run.finds.length>found)store()
     if(g.status==='lost')defeat()
     else if(g.status==='won')won()
+    else if(g.side){
+      const key=g.side;g.side=''
+      beat([key],()=>show('play'))
+    }
     else if((timer-=dt)<=0){
       const h=hud(g,opts,notice)
       if(h!==lastHud||!info.firstChild)info.innerHTML=lastHud=h
@@ -218,8 +242,8 @@ function tick(now:number){
 }
 // A read-only probe for the browser regression driver. No input or save shortcuts.
 if(location.search.includes('qa=1'))Object.defineProperty(window,'ogRead',{get:()=>({
-  mode,frames,id:g?.stage.id,p:g?.p&&{...g.p},target:g?.target,ready:g?.ready,task:g?.task,
-  kills:g?.kills,foes:g?.foes.map(e=>({...e})),pits:g?.stage.pits,t:g?.t,run:structuredClone(run),line:dialogue[idx]?.id,
-  height:g?.next?.[3],wave:g?.wave,energy:g?.energy
+  mode,frames,id:g?.stage.id,p:g?.p&&{...g.p},cam:g&&{...g.cam},target:g&&{...g.target},
+  path:g?.path.map(p=>[...p]),focus:g?.focus,zone:g?.stage.region,room:g?.m.room,
+  foes:g?.foes.map(e=>({...e})),t:g?.t,run:structuredClone(run),line:dialogue[idx]?.id,energy:g?.energy
 })})
 apply();home();requestAnimationFrame(tick)
