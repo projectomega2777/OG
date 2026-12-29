@@ -1,6 +1,41 @@
 # OG · Development Handoff
 
-29 December 2026 (IST) · **Active branch:** `development/antigravity-visual-20261229` (non-submission mixed-tool Antigravity polish pass continuing Astra `4ac58dd` — NOT submitted)
+29 December 2026 (IST) · **Active branch** `development/codex-aven-district` · Codex (GPT-6), local, mixed-tool ancestry. Competition eligibility remains unconfirmed. No push, deployment or submission.
+
+## Latest district checkpoint
+
+**Baseline and authorship** — Clean `4c94ab8` is preserved as `checkpoint/pre-aven-district-20261229`. Local Codex continued that Antigravity branch on a separate branch. The three independent ChatGPT checkpoints below are unchanged. The prior verification report is retained as history.
+
+**Implemented**
+
+- First-launch 2D Top-down and existing 2.5D Angled share the same game. Use the lower-right selector, C or the remapped shortcut, or the settings control. Existing preferences retain their keys. Each backend uses the same world, equipment, movement, combat, lighting, progress, dialogue, saves and HUD. Pointer projection stays live through the transition.
+- The 2320 × 1520 Aven exterior has original runtime art for the estate, homes, market, observatory, watchtower, gardens, layered trees, weathered paving, stone and timber fences, plateau edge, river, two animated falls and four masonry bridges. Nine stalls give EN/HI local hints with E. Eleven residents follow return trips with stops and four outfit styles. NICRIS has a swept silver lock, animated violet cape, prism, revised face and footwork. Older v2 exterior spawns inside changed geometry are relocated to free ground. The optional survey guide keeps its chosen marker while detouring.
+- [Shared world and rendering contract](docs/14-World-And-Rendering.md) for DeepSeek and Gemini. The current connected outdoor estimate is 6,358,080 square units. The proposed 35 million total is about 5.50×. No expansion of the other worlds and no third world renderer were shipped.
+
+**Files**
+
+- Views and interface — `index.html`, `src/camera.ts`, `src/render.ts`, `src/main.ts`, `src/save.ts`, `src/style.css`, `src/i18n.ts`.
+- Content and simulation — `src/actors.ts`, `src/costume.ts`, `src/avenArt.ts`, `src/avenTerrain.ts`, `src/scenery.ts`, `src/terrain.ts`, `src/world.ts`, `src/daily.ts`, `src/game.ts`.
+- Verification and records — `tests/area.mjs`, `tests/aven.mjs`, `tests/aven.test.mjs`, `tests/camera.mjs`, `docs/14-World-And-Rendering.md`, `HANDOFF.md`, `PROGRESS.md`.
+
+**Verification records**
+
+- Local Chrome 159.0.8154.113 on `http://127.0.0.1:46139/` via `npm.cmd run preview -- --port 46139`. Set `$env:URL='http://127.0.0.1:46139/'` for the browser commands. QA output is ignored by Git.
+- `npm.cmd run build` passed with TypeScript and Vite. Production files include `dist/index.html`, `dist/assets/index-CG9vKbOj.js` (281.97 kB, 107.20 kB gzip) and `dist/assets/index-9is2yODU.css` (15.77 kB).
+- `npm.cmd test` passed 42/42 in 61.22 s on final geometry. Includes both Standard and Challenge full routes, six optional assignments, placement and localization tests, projection inverses, v2 recovery and deterministic combat. See `qa-output/aven-district/unit.log`.
+- `node tests/aven.mjs` passed 12/12 Chrome scene cases on `index-eSjmlhxy.js` before the estate path clearance fix. Diagonal movement, bridge crossing, bilingual display, stall interaction, camera and loadout continuity passed with zero errors. The first bridge sample measured 56 FPS. The screenshots in `qa-output/aven-district/` are `opening.png`, `garden.png`, `bridge.png`, `market.png`, `cascade.png`, `square.png`, `angled.png`, `dusk.png`, `watch.png`, `bakery.png`, `hall.png` and `counter.png`. This gallery uses staged saves. The story and camera drivers start in fresh browser contexts.
+- `npm.cmd run test:media` passed all three C01 fallback checks in an isolated copy. Skip 823 ms, decode failure 728 ms and timeout 2950 ms all resumed at line 01.3. See `qa-output/aven-district/media.log`.
+- `npm.cmd run test:story` passed on district build `dist/assets/index-BytsujVu.js` before final local polish, stall hints and optional survey guidance. Fresh start, 43 main stages, 114 canonical lines, all four worlds, three phases of both bosses, 10 evacuees, 3 packets, 4 medals, 174 kills, 5 recorded deaths, score 34,800, chapter completion and replay. Mean 55 FPS reported by the harness. Mandatory Aven took 298.716 s wall and 276.20 s game time. Complete chapter took 760.95 s wall and 728.86 s game time, including retries. Automated only. See `qa-output/aven-district/story.log` and `qa-output/district/`.
+- `node tests/area.mjs` passed. The new reachable-area method and results by world are in document 14.
+
+**Visual review and remaining work**
+
+- Compared live play captures with Image 1. A 43–45 pixel character occupies about one tenth of the 432 pixel 2D frame. The reference uses a similar proportion. The estate steps, pink canopies, foreground roofs, stalls, river, bridge and waterfall now read as separate objects. The estate and river are on successive screens to preserve the quest layout. The reference still has richer house variety, cliffs receding farther into the distance, subtler textile shading and more individually drawn faces. Some decorative foliage overlaps by design. The existing HUD, map, story and cinematic presentation are preserved.
+- Image 1 supplied direction only. No reference pixels, third-party artwork, new dependencies or generated videos are bundled. New pixel art is drawn in TypeScript. Existing external sprite, cinematic, audio and voice slots are still empty. Human timing, low-end/mobile performance and competition eligibility remain unverified. Next step is a human run from the estate through the garden and eastern bridge, then feedback on route clarity and silhouettes before expanding the four worlds.
+
+---
+
+## Previous branch report · Antigravity polish, 29 December 2026
 
 ## 1. Authorship, Preserved Checkpoints & Competition Eligibility
 
@@ -14,7 +49,7 @@
 | `development/astra-visual-20261229` (`pre-astra-art-20261229`) | `bc86a4f` | Antigravity (Gemini) | Pre-Astra baseline |
 | `checkpoint/astra-visual-20261229` (`astra-visual-20261229`) | `4ac58dd` | **Astra / ChatGPT** | Preserved untouched + `qa-output/OG-Astra-Visual-Uncommitted-20261229.zip` |
 | `development/antigravity-visual-20261229` (`antigravity-visual-v2-20261229`) | `2e664b7` | Antigravity (Gemini) continuing Astra `4ac58dd` | Preserved prior visual checkpoint |
-| `development/antigravity-visual-20261229` (`antigravity-polish-20261229`) | current HEAD | **Antigravity** (Gemini) continuing `2e664b7` | Latest verified local polish checkpoint |
+| `development/antigravity-visual-20261229` (`antigravity-polish-20261229`) | `4c94ab8` | **Antigravity** (Gemini) continuing `2e664b7` | Preserved pre-district checkpoint |
 
 **Competition eligibility notice:** Latest creator update allows any available ChatGPT model, not solely GPT-6.3 Astra. **Eligibility of non-ChatGPT (Antigravity) modifications has NOT been confirmed by organizers.** Do not misrepresent authorship or submit/publish without eligibility clarification and creator approval.
 

@@ -1,6 +1,18 @@
 # OG · Development Progress
 
-29 December 2026 (IST) · **Active branch:** `development/antigravity-visual-20261229` · [Play locally](http://127.0.0.1:46129/) · [README](README.md)
+29 December 2026 (IST) · **Active branch** `development/codex-aven-district` · [District handoff](HANDOFF.md) · [Expansion and renderer contract](docs/14-World-And-Rendering.md)
+
+## Aven district · Codex (GPT-6)
+
+Started at clean `4c94ab8`, preserved locally on `checkpoint/pre-aven-district-20261229`. This branch has mixed-tool ancestry. The clean competition branches remain separate. No release or push.
+
+- Implemented the 2D Top-down default for fresh settings and preserved the 2.5D Angled view, both using one session. The view key and button are remappable and localized. The settlement now has cut-stone houses, new rooflines, a market with nine browsable stalls, eleven moving residents, planters, fences, bridges, two falls and a detailed river. NICRIS retains his violet cape, silver streak and cyan prism.
+- Measured a connected exterior estimate of 6,358,080 square units. The four-world plan targets 35,000,000 total. The retro 3D world renderer and expanded areas remain future work.
+- Modified `index.html`, `src/actors.ts`, `src/camera.ts`, `src/costume.ts`, `src/daily.ts`, `src/game.ts`, `src/i18n.ts`, `src/main.ts`, `src/render.ts`, `src/save.ts`, `src/scenery.ts`, `src/style.css`, `src/terrain.ts`, `src/world.ts`, `tests/camera.mjs`, `HANDOFF.md` and `PROGRESS.md`.
+- Added `src/avenArt.ts`, `src/avenTerrain.ts`, `tests/area.mjs`, `tests/aven.mjs`, `tests/aven.test.mjs` and `docs/14-World-And-Rendering.md`.
+- `npm.cmd run build` and `node tests/area.mjs` passed. `npm.cmd run test:story` completed 43 stages, 114 lines and replay in Chrome with five deaths. Automated wall time was 4m59s through mandatory Aven and 12m41s for the chapter. This run preceded the final local art, stall and survey adjustments. Human timing remains unknown.
+- The visual comparison and exact verification scope are in [HANDOFF.md](HANDOFF.md). Screenshots and logs are under `qa-output/aven-district/`, `qa-output/district/` and `qa-output/camera/`.
+- `npm.cmd test` passed 42/42 including the six optional assignments and both complete simulation routes. `node tests/aven.mjs` passed all 12 staged Chrome cases before the estate tree clearance adjustment. `npm.cmd run test:media` passed skip, decode error and timeout. The Open Patrol detour regression was corrected without extending the time limit.
 
 ## Authorship & Checkpoints
 
@@ -14,9 +26,9 @@
 | `development/astra-visual-20261229` (`pre-astra-art-20261229`) | `bc86a4f` | Antigravity (Gemini) | Pre-Astra baseline |
 | `checkpoint/astra-visual-20261229` (`astra-visual-20261229`) | `4ac58dd` | **Astra / ChatGPT** | Preserved uncommitted visual pass + zip backup |
 | `development/antigravity-visual-20261229` (`antigravity-visual-v2-20261229`) | `2e664b7` | Antigravity (Gemini) continuing Astra `4ac58dd` | Compact heroic characters, clean portraits/enemies, all-planet visual overhaul |
-| `development/antigravity-visual-20261229` (`antigravity-polish-20261229`) | current HEAD | **Antigravity** (Gemini) continuing `2e664b7` | Matte lighting/glow reduction, braid & eye polish, interior table fix, once-only local notes, stabilized `test:media` |
+| `development/antigravity-visual-20261229` (`antigravity-polish-20261229`) | `4c94ab8` | **Antigravity** (Gemini) continuing `2e664b7` | Matte lighting/glow reduction, braid & eye polish, interior table fix, once-only local notes, stabilized `test:media` |
 
-## Current Milestone Coverage
+## Previous milestone coverage at 4c94ab8
 
 | Area | Implemented & Verified | Pending / Blocked |
 |---|---|---|

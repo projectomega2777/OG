@@ -131,7 +131,21 @@ try{
   await shot('combat-close')
   await change('exploration','button');await shot('combat-wide')
   await change('cinematic');await key.press('KeyK');await key.press('Space')
-  await hold('KeyJ');await page.waitForFunction(()=>window.ogRead.id==='dispatch',null,{timeout:18000})
+  // A dodge can end against the north wall. Close on the next drone
+  // and parry as in the chapter driver instead of firing into its shield.
+  const limit=Date.now()+18000
+  while(Date.now()<limit){
+    const {id,p,foes,mode}=await read()
+    if(id==='dispatch')break
+    assert.equal(mode,'play')
+    const enemy=foes.sort((a,b)=>distance(p,a)-distance(p,b))[0]
+    const move=enemy&&distance(p,enemy)>37
+    await hold('KeyJ',move&&Math.abs(enemy.x-p.x)>5&&(enemy.x>p.x?'KeyD':'KeyA'),
+      move&&Math.abs(enemy.y-p.y)>5&&(enemy.y>p.y?'KeyS':'KeyW'))
+    if(enemy&&!p.swing&&distance(p,enemy)<47)await key.press('KeyK')
+    await wait(40)
+  }
+  assert.equal((await read()).id,'dispatch')
   await hold();await check('cinematic')
   assert.equal((await read()).run.deaths,0)
   console.log('PASS reload, pointer hits in both modes, live drone switches, blade, dodge and next quest')
