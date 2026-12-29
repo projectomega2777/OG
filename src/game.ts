@@ -7,17 +7,21 @@ import {enemies,spawn,type Enemy} from './enemies.ts'
 import {distance,route,angle,slide,visible} from './physics.ts'
 import {Camera} from './camera.ts'
 import {outside,interior,exterior,inside,xy,pos,surveyStops,type World} from './world.ts'
+import {gardenPlots,parcelSpot,observatoryConsole,liveNpcPos} from './daily.ts'
+import {createFracture,stepFracture,type FractureState} from './fracture.ts'
 
 export interface SlashFx {x:number;y:number;a:number;r:number;t:number;max:number;blade:BladeKey;step:number}
 export interface ParryFx {x:number;y:number;t:number}
-type Focus=Pt&{label:string,action:'door'|'exit'|'use'|'find'|'npc',id:string}
+export type FocusAction='door'|'exit'|'use'|'find'|'npc'|'water'|'parcel-pick'|'parcel-deliver'|'observe'
+type Focus=Pt&{label:string,action:FocusAction,id:string}
 export class Game{
   stage:Stage;run:Run;sound:(id:string)=>void
   p;cam:Camera;t=0;shake=0;pulse=0;energy=100;m:World
   points=0;kills=0;rescued=0;gate=100;wave=0;awakening=0
   begun=false;escort?:Pt;follow=0;steer=0;ambushDistance=0
   path:XY[]=[];repath=0;pending:XY[];side='';message='';until=0
-  trailOn=true
+  trailOn=true;fractureFx=true;observePending=false
+  fracture:FractureState=createFracture()
   survey:ReturnType<typeof surveyStops>=[]
   status:'active'|'lost'|'won'='active';reason='';assist=false
   foes:Enemy[]=[];boxes:{x:number,y:number,hp:number}[]=[];orbs:Pt[]=[]
@@ -58,23 +62,96 @@ export class Game{
   get focus():Focus|undefined{
     const {m,p,stage:s}=this
     const near=(q:Pt,r=33)=>distance(p,q)<r&&visible(m,p,q,1)
+    // Prioritize directly adjacent unwatered garden plots over nearby NPC chat.
+    if(m.region==='aven'&&!m.room&&!this.foes.length&&!this.escort){
+      this.run.watered??=[]
+      for(const plot of gardenPlots){
+        if(!this.run.watered.includes(plot.id)&&distance(p,plot)<20){
+          return {x:plot.x,y:plot.y,label:'Water plant',action:'water',id:plot.id}
+        }
+      }
+    }
     if(this.here&&!s.relic&&!this.foes.length&&!this.escort&&(!s.survey||!this.remaining.length)&&(!s.fight||s.escort||s.pins||s.verb)&&near(this.target)){
       return {...this.target,label:s.verb||(s.pins?'Scan':s.escort?'Lead group':s.actor?'Talk to '+s.actor:'Interact'),action:'use',id:s.id}
     }
     if(m.room&&near(xy(inside)))return {...xy(inside),label:'Go outside',action:'exit',id:m.room}
     if(!this.foes.length&&!this.escort){
+      // Optional Observatory sky observation (harmless 4-world sweep, no spoilers).
+      if(m.region==='aven'&&m.room==='Observatory'&&!this.run.observed&&near(observatoryConsole,42)){
+        return {...observatoryConsole,label:'Observe sky',action:'observe',id:'obs'}
+      }
+      // Optional Aven daily-life morning routine (garden plots & estate parcel delivery).
+      if(m.region==='aven'&&!m.room){
+        this.run.watered??=[]
+        for(const plot of gardenPlots){
+          if(!this.run.watered.includes(plot.id)&&distance(p,plot)<30){
+            return {x:plot.x,y:plot.y,label:'Water plant',action:'water',id:plot.id}
+          }
+        }
+        if((!this.run.parcel||this.run.parcel==='none')&&distance(p,parcelSpot)<30){
+          return {...parcelSpot,label:'Pick up parcel',action:'parcel-pick',id:'parcel'}
+        }
+        if(this.run.parcel==='carried'){
+          for(const name of ['Bram','Tala'] as const){
+            const npc=m.npcs.find(n=>n.label===name)
+            if(npc&&distance(p,liveNpcPos(npc,this.t,p,false))<36){
+              return {x:npc.x,y:npc.y,label:'Deliver parcel to '+name,action:'parcel-deliver',id:name.toLowerCase()}
+            }
+          }
+        }
+      }
       for(const o of m.props)if(o.kind==='house'&&near(xy(exterior(o)),29)){
         return {...xy(exterior(o)),label:'Enter '+o.label,action:'door',id:o.label}
       }
       for(const o of m.finds)if(!this.run.finds.includes(o.label)&&near(o)){
         return {...o,label:'Discover '+o.label,action:'find',id:o.label}
       }
-      for(const o of m.npcs)if(near(o))return {...o,label:'Talk to '+o.label,action:'npc',id:o.line}
+      for(const o of m.npcs){
+        const lp=liveNpcPos(o,this.t,p,false)
+        if(distance(p,lp)<34)return {...lp,label:'Talk to '+o.label,action:'npc',id:o.line||('ctx:'+o.label)}
+      }
     }
   }
   info(text:string){this.message=text;this.until=this.t+3.3}
   interact(a:Focus){
     const s=this.stage
+    if(a.action==='water'){
+      this.sound('water')
+      this.run.watered??=[]
+      if(!this.run.watered.includes(a.id)){
+        this.run.watered.push(a.id)
+        this.fx(a.x,a.y-8,'#7efaf1',16)
+        this.points+=50
+        if(this.run.watered.length>=gardenPlots.length){
+          this.p.max+=2;this.p.hp=this.p.max;this.run.score+=150
+          this.info('Garden watered · +2 max health')
+        }else{
+          this.info('Plant watered · '+this.run.watered.length+' / '+gardenPlots.length)
+        }
+      }
+      return
+    }
+    if(a.action==='parcel-pick'){
+      this.sound('parcel')
+      this.run.parcel='carried'
+      this.fx(a.x,a.y-10,'#ffc572',14)
+      this.info('Parcel collected · Deliver to Tala or Bram')
+      return
+    }
+    if(a.action==='parcel-deliver'){
+      this.sound('parcel')
+      const who=a.id==='bram'?'bram':'tala'
+      this.run.parcel=who
+      this.p.max+=3;this.p.hp=this.p.max;this.run.score+=200
+      this.fx(a.x,a.y-12,'#ffc572',22)
+      this.info('Parcel delivered · +3 max health')
+      return
+    }
+    if(a.action==='observe'){
+      this.sound('get')
+      this.observePending=true
+      return
+    }
     this.sound('get')
     if(a.action==='door'||a.action==='exit'){
       this.m=a.action==='door'?interior(s.region,a.id):outside(s.region)
@@ -123,6 +200,9 @@ export class Game{
       if(this.awakening>=.52)this.status='won'
       return
     }
+    stepFracture(this,dt)
+    // Short theatrical hitstop freezes simulation physics only — player inputs remain intact!
+    if(this.fracture.hitstop>0)return
     move(this,i,dt)
     this.cam.follow(p,this.m,dt,this.foes.length>0,Math.sin(this.t*155)*this.shake,this.partner)
     this.repath-=dt

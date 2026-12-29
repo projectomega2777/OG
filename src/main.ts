@@ -10,9 +10,12 @@ import {portrait} from './actors.ts'
 import {lines,type Line} from './dialogue.ts'
 import {neighborScenes,beatText,sceneTitle,type CinScene} from './cinematics.ts'
 import {read,write,defaults,checkpoint,fresh,actions,clock,preferences,type Action,type Run} from './save.ts'
-import {btn,guide,panel,title,settings,hud,journal,cap,key,armory,designLab,starMapUI,hotbar,scenesPanel} from './ui.ts'
+import {btn,guide,panel,title,settings,hud,journal,cap,key,armory,designLab,starMapUI,hotbar,scenesPanel,observePanel} from './ui.ts'
 import {Camera,views,otherView} from './camera.ts'
 import {StarMapView,currentPlanet,targetStageForPlanet,transitUnlocked,revealedPlanets,planetIds,type PlanetId} from './starmap.ts'
+import {contextualNpcReply,dailySummary} from './daily.ts'
+import {timeOfDay} from './lighting.ts'
+import {skipFractureTransition} from './fracture.ts'
 import {t,locSpeaker,locMedal,locStage,locReason,locView,locRoom,bladeNames,planetNames,planetStatusLabel,weaponSlotNames,weaponLockHint} from './i18n.ts'
 import type {Input} from './player.ts'
 import {clipUrl,type MusicCue} from './assets.ts'
@@ -28,6 +31,7 @@ let opts=preferences(read('settings',{})),save=checkpoint(),run:Run=fresh(),g:Ga
 let mode='title',parent='title',bind:Action|undefined,notice='',timer=0,idx=0,dialogue:Line[]=[],after=()=>{},sceneTime=0
 let smCanvas:HTMLCanvasElement|null=null
 let activeCin:CinScene|null=null,cinTime=0,cinBeatIdx=-1,cinReturn='play',cinCam=new Camera('cinematic')
+let obsStep=0
 
 function unlockedSlots():WeaponSlot[]{
   return weaponSlots.filter(s=>s==='sidearm'||run.unlockedBlades.includes(s))
@@ -100,7 +104,7 @@ function apply(){
   cameraButton.title=s.switchTo+' '+locView(opts.lang,otherView(opts.camera),views[otherView(opts.camera)])+' ('+shortcut+')'
   cameraButton.setAttribute('aria-label',s.cameraAria+', '+locView(opts.lang,opts.camera,views[opts.camera])+'. '+s.switchTo+' '+locView(opts.lang,otherView(opts.camera),views[otherView(opts.camera)]))
   cameraButton.setAttribute('aria-keyshortcuts',shortcut)
-  if(g){g.cam.mode=opts.camera;g.trailOn=opts.guideTrail}
+  if(g){g.cam.mode=opts.camera;g.trailOn=opts.guideTrail;g.fractureFx=opts.fractureFx}
   write('settings',opts)
   updateHotbar()
 }
@@ -148,6 +152,7 @@ function load(retry=false,camera=new Camera(opts.camera)){
   const stage=allStages.find(s=>s.id===run.stage)!
   g=new Game(stage,run,sound.play,camera)
   g.trailOn=opts.guideTrail
+  g.fractureFx=opts.fractureFx
   lastHud=""
   if(run.board){board();return}
   if(retry)notice=t(opts.lang).checkpointRestored
@@ -162,6 +167,9 @@ function start(r:Run){
   run.seenScenes??=[]
   run.tasks??=[]
   run.tutSteps??=[]
+  run.watered??=[]
+  run.parcel??='none'
+  run.observed??=false
   notice='';store();load()
 }
 function beat(b:Beat|undefined,next:()=>void){
@@ -424,6 +432,11 @@ function doAction(id:string){
   else if(id==='starmap')openStarMap(mode)
   else if(id==='armory'){parent=mode;show('armory',armory(run,opts))}
   else if(id==='scenes'){parent=mode;show('scenes',scenesPanel(run,opts.lang))}
+  else if(id==='obs-next'){obsStep++;show('observe',observePanel(obsStep,opts.lang))}
+  else if(id==='obs-finish'){
+    run.observed=true;g.p.max+=2;g.p.hp=g.p.max;run.score+=150;store()
+    g.info(ui.obsReward);sound.play('get');show('play')
+  }
   else if(id.startsWith('play-scene-')){startNeighborScene(id.slice(11),'scenes')}
   else if(id==='skip-cin'){finishNeighborScene()}
   else if(id.startsWith('equip-')){
@@ -474,7 +487,7 @@ function doAction(id:string){
     else if(id==='defaults'){opts=structuredClone(defaults);bind=undefined}
     else if(id==='quality')opts.quality=(opts.quality+1)%3
     else if(id==='camera')opts.camera=otherView(opts.camera)
-    else if(id==='type'||id==='motion'||id==='assist'||id==='large'||id==='muted'||id==='guideTrail'||id==='cinematics')opts[id]=!opts[id]
+    else if(id==='type'||id==='motion'||id==='assist'||id==='large'||id==='muted'||id==='guideTrail'||id==='cinematics'||id==='fractureFx')opts[id]=!opts[id]
     apply();show('settings',settings(opts,bind))
   }
 }
@@ -532,6 +545,7 @@ window.onkeydown=e=>{
   }
   if(mode==='play'){
     if(code==='Escape')pause()
+    else if(code==='KeyQ'&&(g.fracture.phase==='entering'||g.fracture.phase==='exiting'))skipFractureTransition(g.fracture)
     else if(code==='Enter'&&document.activeElement!==cameraButton)cameraButton.focus()
     else if((code==='Enter'||code==='Space')&&document.activeElement===cameraButton)cameraButton.click()
     else if(code==='Tab')doAction('log')
@@ -546,7 +560,7 @@ window.onkeydown=e=>{
     return
   }
   if(code==='Escape'||code==='Tab'&&mode==='log'||mode==='atlas'&&a==='map'){
-    if(['atlas','log','settings','guide','pause','credits','armory','designlab','scenes'].includes(mode))back()
+    if(['atlas','log','settings','guide','pause','credits','armory','designlab','scenes','observe'].includes(mode))back()
     else if(mode==='confirm')home()
     return
   }
@@ -582,18 +596,32 @@ function tick(now:number){
     )
   }
   if(mode==='play'){
-    g.assist=opts.assist;g.trailOn=opts.guideTrail;acc+=dt
+    g.assist=opts.assist;g.trailOn=opts.guideTrail;g.fractureFx=opts.fractureFx;acc+=dt
     g.cam.motion=opts.motion&&!reducedMotion.matches
-    const found=run.finds.length
+    const found=run.finds.length,waterCount=run.watered.length,parcelPrev=run.parcel
     const hadBoss=g.foes.some(e=>e.boss),hadFoes=g.foes.length>0
     while(acc>=1/120){g.step(1/120,input);input.press.clear();acc-=1/120}
-    if(run.finds.length>found)store()
+    if(run.finds.length>found||run.watered.length!==waterCount||run.parcel!==parcelPrev)store()
     if(hadBoss!==g.foes.some(e=>e.boss)||hadFoes!==(g.foes.length>0))sound.setMusic(pickCue())
-    if(g.status==='lost')defeat()
+    if(g.observePending){
+      g.observePending=false;obsStep=0;show('observe',observePanel(0,opts.lang))
+    }else if(g.status==='lost')defeat()
     else if(g.status==='won')won()
     else if(g.side){
       const key=g.side;g.side=''
-      if(key.startsWith('nb:'))startNeighborScene(key,'play')
+      const ctxName=key.startsWith('ctx:')?key.slice(4)
+        :key==='01.5'&&run.watered.length>=3?'Lina'
+        :key==='01.1'&&run.parcel!=='none'?'Jan'
+        :key==='02.1'&&run.observed?'Rook'
+        :key==='nb:bram'&&run.parcel==='bram'&&run.seenScenes.includes('nb:bram')?'Bram'
+        :key==='nb:tala'&&run.parcel==='tala'&&run.seenScenes.includes('nb:tala')?'Tala'
+        :''
+      const ctxReply=ctxName?contextualNpcReply(ctxName,run,opts.lang):null
+      if(ctxReply){
+        dialogue=[{id:'ctx.'+ctxName,name:ctxName,words:ctxReply.replace(/^[^:]+:\s*/,''),expr:'warm'}]
+        idx=0;after=()=>show('play');talk()
+      }else if(key.startsWith('nb:'))startNeighborScene(key,'play')
+      else if(key.startsWith('ctx:'))g.info(t(opts.lang).localDir)
       else beat([key],()=>show('play'))
     }
     else if((timer-=dt)<=0){
@@ -602,7 +630,7 @@ function tick(now:number){
       timer=.05
     }
   }else if(mode==='talk'){sceneTime+=dt;type()}
-  if(g&&!['title','confirm','complete','starmap','cinematic'].includes(mode)&&(!['settings','guide','credits','designlab','scenes'].includes(mode)||parent!=='title'))render.play(g,opts.quality,opts.motion)
+  if(g&&!['title','confirm','complete','starmap','cinematic'].includes(mode)&&(!['settings','guide','credits','designlab','scenes'].includes(mode)||parent!=='title'))render.play(g,opts.quality,opts.motion,opts.lang)
   else if(!['starmap','cinematic'].includes(mode))render.title(opts.motion?now/1000:0,opts.quality)
   requestAnimationFrame(tick)
 }
@@ -613,6 +641,9 @@ if(location.search.includes('qa=1'))Object.defineProperty(window,'ogRead',{get:(
   foes:g?.foes.map(e=>({...e})),t:g?.t,run:structuredClone(run),line:dialogue[idx]?.id,energy:g?.energy,
   lang:opts.lang,blade:run.loadout.blade,activeWeapon:run.activeWeapon,unlockedBlades:[...run.unlockedBlades],
   trailOn:g?.trailOn,seenScenes:[...run.seenScenes],tasks:[...run.tasks],
+  tod:g?timeOfDay(g.stage.region,g.stage.id,run.board):'morning',
+  daily:dailySummary(run),
+  fracture:g&&{phase:g.fracture.phase,beat:g.fracture.beat,chain:g.fracture.chain,fx:g.fractureFx},
   starmap:{zoom:starmap.zoom,selected:starmap.selected,revealed:revealedPlanets(starmap.zoom+.06),unlocked:transitUnlocked(run)},
   audio:{volume:opts.volume,musicVol:opts.musicVol,voiceVol:opts.voiceVol,muted:opts.muted,cue:sound.currentCue}
 })})

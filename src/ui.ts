@@ -4,6 +4,8 @@ import {blades,bladeKeys,weaponSlots,type WeaponSlot} from './equipment.ts'
 import type {Game} from './game.ts'
 import {views} from './camera.ts'
 import {cinematicReplayList} from './cinematics.ts'
+import {dailySummary,skyReadings} from './daily.ts'
+import {timeOfDay} from './lighting.ts'
 import {planetIds,planetStatus,targetStageForPlanet,transitUnlocked,type PlanetId} from './starmap.ts'
 import {t,locAction,locFocus,locMedal,locNotice,locRecord,locRegion,locRoom,locStage,locView,bladeNames,bladeDesc,planetNames,planetDesc,planetStatusLabel,creativeOptions,weaponSlotNames,weaponLockHint} from './i18n.ts'
 
@@ -58,7 +60,7 @@ export function settings(o:Settings,bind?:Action){
   ${toggle('muted',s.mute)}${toggle('type',s.typewriter)}${toggle('motion',s.motion)}${toggle('large',s.largeText)}
   ${btn('quality',s.effects+' <b>'+s.effectsLevels[o.quality]+'</b>')}${toggle('assist',s.assist)}
   ${toggle('guideTrail',s.guideTrail)}${toggle('cinematics',s.cinematics)}
-  ${btn('camera',s.camera+' <b>'+locView(o.lang,o.camera,views[o.camera])+'</b>')}
+  ${toggle('fractureFx',s.fractureFx)}${btn('camera',s.camera+' <b>'+locView(o.lang,o.camera,views[o.camera])+'</b>')}
   </div><div class="stack">${actions.map(a=>btn('key-'+a,locAction(o.lang,a,labels[a])+cap(bind===a?'…':o.keys[a]))).join('')}</div></div>
   <p>${bind?s.rebindPrompt:s.rebindHint}</p>
   <div class="row">${btn('back',s.back,true)}${btn('defaults',s.restoreDefaults)}</div>`,true)
@@ -98,13 +100,26 @@ export function armory(r:Run,o:Settings){
 }
 
 export function journal(r:Run,g:Game,lang:Lang){
-  const s=t(lang),st=locStage(lang,g.stage.id,g.stage)
+  const s=t(lang),st=locStage(lang,g.stage.id,g.stage),ds=dailySummary(r)
   return panel((lang==='hi'?'आइरिस':'Iris')+'   /   '+s.log,st.title,`<p>${st.goal} · ${chapter.includes(g.stage)?s.checkpoint+' '+(chapter.indexOf(g.stage)+1)+' '+s.of+' '+chapter.length:s.fieldAssign}</p>
     <div class="grid"><div><h3>${s.evidence}</h3>${records.map((v,i)=>i<r.packets?'<li>'+(lang==='hi'?locRecord(lang,v):v)+'</li>':'<li class="dim">'+s.notRecovered+'</li>').join('')}</div>
     <div><h3>${s.achievements}</h3>${medals.map(m=>r.medals.includes(m)?'<li class="gold">◆ '+locMedal(lang,m)+'</li>':'<li class="dim">◇ '+locMedal(lang,m)+'</li>').join('')}</div></div>
+    <h3>${s.dailyTitle} (${ds.completed}/${ds.total})</h3>
+    <div class="grid"><li class="${ds.gardenDone?'gold':'dim'}">${ds.gardenDone?'◆':'◇'} ${s.dailyGarden} (${ds.wateredCount}/${ds.totalPlots})</li>
+    <li class="${ds.parcelDone?'gold':'dim'}">${ds.parcelDone?'◆':'◇'} ${s.dailyParcel}</li>
+    <li class="${ds.observed?'gold':'dim'}">${ds.observed?'◆':'◇'} ${s.dailyObserve}</li></div>
     <h3>${s.abilities}</h3><p>${s.dodge} · ${bladeNames[lang][r.loadout.blade]} ${r.upgrade==='shell'?'· '+s.reinforcedSuit:r.upgrade?'· '+s.fluxDrive:''} ${r.relic?'· '+s.nullRelic:''}</p>
     <p>${s.discoveries} ${r.finds.length} · ${s.score} ${r.score+g.points} &nbsp; / &nbsp; ${s.rescues} ${r.saved+g.rescued} &nbsp; / &nbsp; ${clock(r.elapsed)}</p>
     <div class="row">${btn('back',s.back,true)}${btn('starmap',s.openStarMap)}${btn('scenes',s.scenesReplay)}${btn('designlab',s.designLab)}</div>`,true)
+}
+
+export function observePanel(step:number,lang:Lang){
+  const s=t(lang),rd=skyReadings[Math.min(step,skyReadings.length-1)]
+  const last=step>=skyReadings.length-1
+  return panel('OG   /   '+locRoom(lang,'Observatory'),s.obsTitle,
+    `<h3>${planetNames[lang][rd.planet]} (${step+1} / ${skyReadings.length})</h3>
+    <p>${lang==='hi'?rd.hi:rd.en}</p>
+    <div class="row">${btn(last?'obs-finish':'obs-next',last?s.obsDone:s.obsNext,true)}</div>`)
 }
 
 export function scenesPanel(r:Run,lang:Lang){
@@ -179,11 +194,12 @@ export function hud(g:Game,o:Settings,notice:string){
   else if(g.pending.length)goal+=' · '+g.pending.length
   const msg=g.until>g.t?locNotice(o.lang,g.message):g.t<3?locNotice(o.lang,notice):''
   const loc=g.m.room?locRoom(o.lang,g.m.room):o.lang==='hi'?locRegion(o.lang,s.region):names[s.region]
+  const tod=s.region==='aven'&&!g.m.room?' · '+ui.tod[timeOfDay(s.region,s.id,r.board)]:''
   const tip=st.tip&&g.t<11?hint(st.tip,o):g.foes.length&&!r.tutSteps?.includes('combo')?ui.tutCombo:g.stage.id==='range'&&!r.tutSteps?.includes('melee')?ui.tutScroll:cap(o.keys.map)+' '+ui.mapTip+' &nbsp; '+cap(o.keys.starmap)+' '+ui.starMap+' &nbsp; '+cap('Esc')+' '+ui.pauseTip+' &nbsp; '+cap('Tab')+' '+ui.journalTip+' &nbsp; • &nbsp; '+String(r.score+g.points).padStart(6,'0')
   return `<div class="health"><div class="row"><small>${o.lang==='hi'?'निक्रिस':'NICRIS'}</small><small>${p.hp} / ${p.max}</small></div>
   ${bar(p.hp/p.max)}${bar(1-p.cool/(r.upgrade==='flux'?.47:.88),true)}
-  <small>${weaponSlotNames[o.lang][r.activeWeapon||'sidearm']}${r.relic?' · '+ui.relic+' ['+key(o.keys.burst)+'] '+Math.floor(g.energy)+'%':''}</small></div>
-  <div class="goal"><small>${loc} / ${st.title}</small>${goal}</div>
+  <small>${weaponSlotNames[o.lang][r.activeWeapon||'sidearm']}${r.parcel==='carried'?' · <b class="gold">'+ui.parcelTag+'</b>':''}${r.relic?' · '+ui.relic+' ['+key(o.keys.burst)+'] '+Math.floor(g.energy)+'%':''}</small></div>
+  <div class="goal"><small>${loc}${tod} / ${st.title}</small>${goal}</div>
   ${boss?'<div class="meter">'+(boss.role==='warden'?ui.warden:ui.sentinel)+' / '+ui.phase+' '+boss.phase+bar(boss.hp/boss.max,true)+'</div>':stats?'<div class="meter">'+stats+'</div>':''}
   ${focus?'<div class="action">'+cap(o.keys.act)+' '+locFocus(o.lang,focus.action,focus.label)+'</div>':''}
   ${msg?'<div class="notice">'+msg+'</div>':!persistent?'<div class="notice">'+ui.savingOff+'</div>':''}

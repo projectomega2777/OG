@@ -3,6 +3,7 @@ import type {Input} from './player.ts'
 import {angle,distance,slide,visible} from './physics.ts'
 import {armored,shielding,type Enemy} from './enemies.ts'
 import {blades,relics} from './equipment.ts'
+import {inResonanceWindow,triggerFractureBreak} from './fracture.ts'
 export interface Bolt {x:number;y:number;vx:number;vy:number;good:boolean;damage:number;life:number}
 const angleDiff=(a:number,b:number)=>{
   let d=(a-b)%(Math.PI*2)
@@ -69,7 +70,11 @@ export function combat(g:Game,i:Input,dt:number){
       if(d<reach&&inArc&&visible(g.m,p,e)){
         if(!e.boss)e.charge=0
         e.open=bladeKey==='tonfa'?1.65:1.3
-        hit(g,e,Math.round(blade.damage*mult),'blade',blade.knock*(step===3?1.45:1),angle(p,e))
+        let dmg=Math.round(blade.damage*mult)
+        if(inResonanceWindow(g.fracture)&&e.role==='warden'&&(step===3||e.open>0)){
+          dmg+=3;triggerFractureBreak(g,step===3?'COMBO':'STRIKE')
+        }
+        hit(g,e,dmg,'blade',blade.knock*(step===3?1.45:1),angle(p,e))
       }
     }
   }
@@ -91,6 +96,7 @@ export function combat(g:Game,i:Input,dt:number){
       if(elapsed<blade.reflect+.05){
         b.vx*=-2;b.vy*=-2;b.good=true;b.damage=bladeKey==='tonfa'?7:5;g.points+=35
         markTut(g,'parry')
+        if(inResonanceWindow(g.fracture))triggerFractureBreak(g,'PARRY')
         g.parryFx.push({x:p.x,y:p.y-12,t:.26})
         g.fx(b.x,b.y-12,'#b8fffa',12);g.shake=2;g.sound('parry')
       }

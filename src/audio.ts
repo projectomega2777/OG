@@ -18,7 +18,11 @@ const effects:Record<string,[number,number,number,number,OscillatorType?]>={
   zoom:[280,440,.14,.10,'sine'],
   warp:[180,760,.65,.22,'sawtooth'],
   arrive:[440,880,.28,.18,'sine'],
-  step:[140,70,.04,.04,'triangle']
+  step:[140,70,.04,.04,'triangle'],
+  water:[480,1040,.20,.14,'sine'],
+  parcel:[360,640,.14,.14,'triangle'],
+  fracture:[520,62,.58,.30,'sawtooth'],
+  breakHit:[1380,180,.26,.28,'sawtooth']
 }
 
 export class Audio {

@@ -98,11 +98,17 @@ export const uiStrings={
     sfx:'SFX & Ambience',music:'Music',voice:'Voice',mute:'Mute',
     typewriter:'Typewriter',motion:'Motion & shake',largeText:'Large text',
     effects:'Effects',effectsLevels:['Low','Medium','High'],
-    assist:'Rescue assist',camera:'Camera',guideTrail:'Route trail',cinematics:'Cinematics',
+    assist:'Rescue assist',camera:'Camera',guideTrail:'Route trail',cinematics:'Cinematics',fractureFx:'Fracture FX',
     scenesReplay:'Replay scenes',scenesTag:'In-Engine Fallback · Video slot pending',
     neighborDone:'Neighbor update noted',
     tutScroll:'Scroll / 1–5 to switch weapons · Left-click attacks',
     tutCombo:'Tap melee rapidly for a 3-hit combo · Parry orange bolts',
+    tod:{morning:'Morning',day:'Day',evening:'Evening',night:'Night'},
+    dailyTitle:'Morning & neighborhood',
+    dailyGarden:'Water garden plants',dailyParcel:'Deliver estate parcel',dailyObserve:'Observatory sky sweep',
+    parcelTag:'Carrying parcel',obsTitle:'Sky observation',obsNext:'Next world ›',obsDone:'Log reading',
+    obsReward:'Observation logged · +2 max health',
+    skipFracture:'Skip FX',
     on:'On',off:'Off',
     rebindHint:'Select a key to rebind it. Rescue assist halves hit damage and extends timers outside Challenge.',
     rebindPrompt:'Press a letter, digit, Shift or Space. Esc cancels. Matching keys swap.',
@@ -188,11 +194,17 @@ export const uiStrings={
     sfx:'ध्वनि और परिवेश',music:'संगीत',voice:'आवाज़',mute:'म्यूट',
     typewriter:'टाइपराइटर',motion:'गति और कंपन',largeText:'बड़ा टेक्स्ट',
     effects:'प्रभाव',effectsLevels:['कम','मध्यम','उच्च'],
-    assist:'बचाव सहायता',camera:'कैमरा',guideTrail:'मार्ग चिह्न',cinematics:'सिनेमैटिक्स',
+    assist:'बचाव सहायता',camera:'कैमरा',guideTrail:'मार्ग चिह्न',cinematics:'सिनेमैटिक्स',fractureFx:'फ़्रैक्चर FX',
     scenesReplay:'दृश्य फिर देखें',scenesTag:'इन-इंजन दृश्य · वीडियो फ़ाइल लंबित',
     neighborDone:'पड़ोसी संदेश दर्ज हुआ',
     tutScroll:'हथियार बदलने के लिए स्क्रॉल / 1–5 · बाएँ क्लिक से हमला',
     tutCombo:'3-वार कॉम्बो के लिए तेज़ी से प्रहार करें · नारंगी शॉट पैरी करें',
+    tod:{morning:'सुबह',day:'दिन',evening:'शाम',night:'रात'},
+    dailyTitle:'सुबह के कार्य और पड़ोस',
+    dailyGarden:'बगीचे के पौधों को पानी दें',dailyParcel:'एस्टेट पार्सल पहुँचाएँ',dailyObserve:'वेधशाला आकाश निरीक्षण',
+    parcelTag:'पार्सल साथ है',obsTitle:'आकाश निरीक्षण',obsNext:'अगला ग्रह ›',obsDone:'रीडिंग दर्ज करें',
+    obsReward:'निरीक्षण दर्ज · +2 अधिकतम स्वास्थ्य',
+    skipFracture:'FX छोड़ें',
     on:'चालू',off:'बंद',
     rebindHint:'बदलने के लिए कोई कुंजी चुनें। बचाव सहायता क्षति आधी करती है और समय बढ़ाती है।',
     rebindPrompt:'कोई अक्षर, अंक, Shift या Space दबाएँ। Esc रद्द करता है।',
@@ -394,11 +406,23 @@ export function locNotice(lang:Lang,notice:string){
   if(notice.startsWith('◆ '))return '◆ '+locMedal('hi',notice.slice(2))
   if(notice.endsWith(' · +3 max health'))return locLandmark('hi',notice.slice(0,-16))+' · '+uiStrings.hi.maxHpBonus
   if(notice.startsWith('Local directions · '))return uiStrings.hi.localDir
+  if(notice.startsWith('Plant watered · '))return 'पौधे को पानी दिया · '+notice.slice(16)
+  if(notice==='Garden watered · +2 max health')return 'बगीचा हरा-भरा हुआ · +2 अधिकतम स्वास्थ्य'
+  if(notice==='Parcel collected · Deliver to Tala or Bram')return 'पार्सल लिया · ताला या ब्राम को दें'
+  if(notice==='Parcel delivered · +3 max health')return 'पार्सल पहुँचाया · +3 अधिकतम स्वास्थ्य'
+  if(notice==='Observation logged · +2 max health')return uiStrings.hi.obsReward
+  for(const k of Object.keys(weaponSlotNames.en) as (keyof typeof weaponSlotNames.en)[]){
+    if(notice===weaponSlotNames.en[k])return weaponSlotNames.hi[k]
+  }
   return locRoom('hi',notice)
 }
 export function locFocus(lang:Lang,action:string,label:string){
   if(lang!=='hi')return label
   const s=uiStrings.hi
+  if(action==='water')return 'पौधे को पानी दें'
+  if(action==='parcel-pick')return 'पार्सल उठाएँ'
+  if(action==='parcel-deliver')return 'पार्सल दें: '+locSpeaker('hi',label.slice(18))
+  if(action==='observe')return 'आकाश देखें'
   if(action==='exit')return s.goOutside
   if(action==='door')return s.enter+' '+locRoom('hi',label.slice(6))
   if(action==='find')return s.discover+' '+locLandmark('hi',label.slice(9))

@@ -13,6 +13,7 @@
     "test:field": "node tests/play.mjs --story --field",
     "test:camera": "node tests/camera.mjs",
     "test:features": "node tests/features.mjs",
+    "test:fracture": "node tests/fracture_daily.mjs",
     "test:recovery": "node tests/recovery.mjs",
     "test:media": "node tests/media.mjs"
   },

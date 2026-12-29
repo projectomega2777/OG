@@ -8,18 +8,18 @@
 |---|---|---|---|
 | `development/codex` (`codex-overhead-20261229`) | `f5dfbae` | Local Codex (GPT-6) | Preserved untouched baseline |
 | `checkpoint/codex-camera-20261229` (`codex-camera-20261229`) | `7f85938` | Local Codex | Preserved dual-camera work |
-| `development/antigravity` (`antigravity-checkpoint-20261229`) | `134fad0` | Antigravity (Gemini Helium) | Prior Antigravity milestone |
-| `development/antigravity` (`antigravity-aven-v2-20261229`) | current HEAD | **Antigravity** (Gemini Helium) | Latest verified non-submission build |
+| `development/antigravity` (`antigravity-checkpoint-20261229`) | `134fad0` | Antigravity (Gemini Helium) | Cliff-top Aven, 4 blades, Star Map, EN/HI, audio hooks |
+| `development/antigravity` (`antigravity-aven-v2-20261229`) | `44db26f` | Antigravity (Gemini Helium) | Expanded `2320×1520` Aven, hotbar, trail, neighbor scenes |
+| `development/antigravity` (`antigravity-fracture-daily-20261229`) | current HEAD | **Antigravity** (Gemini Helium) | Reality Fracture 2D prototype, lighting progression, morning routine |
 
 ## Current Milestone Coverage
 
 | Area | Implemented & Verified | Pending / Blocked |
 |---|---|---|
-| Expanded Aven | `2320×1520` cliff-top neighborhood, 4 bridges, Market Hall, Cliff Bakery, Courier House, Watchtower, 4 neighbors (`Tala`, `Bram`, `Nera`, `Vey`), stalls, benches, waterfall, 8 discoveries | Creator art tilesets/sprites (`docs/12-Asset-Generation-Checklist.md`) |
-| Mouse Combat & Hotbar | 5-slot visible hotbar (`1`–`5`, click select, mouse wheel cycle in play only, left-click aimed fire or directional melee), 3-hit combos, parry ring, contextual tutorial | Creator choice on **Borrowed Future** & **Cost of Victory** (`docs/10-Creative-Options.md`) |
-| Walkable Route Trail | Animated glowing BFS trail respecting walls, rivers, bridges, cliffs, doors; toggle in Map (`M`) & Settings; source-cropped terrain blit | Human navigation feedback |
-| Neighbor Cinematics | 4 bilingual 10–13 s in-engine fallback cinematics + Replay menu + `NB_*` video slots + Flow manifest (`docs/13-Cinematic-Production-Manifest.md`) | External Gemini/Flow MP4 clips & EN/HI voice audio |
-| Star Map & EN/HI | 4 rotating globes (`Aven`, `Neris`, `Thalos`, `Veyra`), crisp zoomed-out framing in EN & HI, story-locked transit, skippable warp, 114 EN/HI lines + 49 stages | Confirm `08.10` pronoun; optional `@fontsource/noto-sans-devanagari` |
-| Audio & QA | Music crossfade/ducking, voice loader, ambience, SFX, independent sliders; `31/31` unit, `camera`, `features`, `recovery`, `media`, `story` (`114/114` lines, `59` FPS) | Original music/voice files; **human blind playthrough timing** (automated: `2m22s` Aven / `8m03s` chapter) |
+| Reality Fracture (Warden P3) | Original `2×` cel-shaded 2D combat renderer, polygon shatter transition (`Q` skip), Resonance Beat bar & bonus break/hitstop, `Fracture FX` toggle fallback, EN/HI HUD, exact aiming/weapon/HP parity (`~60 FPS`) | Optional Sentinel expansion; optional lightweight Three.js spike (only if creator approves dep) |
+| Time-of-Day Lighting | Aven morning sunbeams → day → evening amber → starry night tied to mission beats (zero forced waits) | Creator final palette review |
+| Interactive Morning Routine | Garden watering (3 plots incl. Lina's seedling, dry→blooming, `+2 HP`), parcel pickup & Bram/Tala delivery choice (`+3 HP`), Observatory 4-world sky sweep (`+2 HP`), gentle NPC patrols, contextual post-task replies, Mission Log `(completed/3)` | Human blind pacing measurement |
+| World, Hotbar & Star Map | `2320×1520` Aven, 4 bridges, 5-slot mouse hotbar & wheel cycling, glowing BFS route trail toggle, 4-planet Star Map, 4 neighbor fallback cinematics + Flow manifest | Creator art, `C01`–`C12`/`NB_*` clips, original music/voice files |
+| Design Backlog & QA | `34/34` unit, `fracture` (`~60 fps`), `story` (`43` stages, `114/114` lines, `60 fps`), `camera`, `features`, `recovery`, `media` | **Borrowed Future** & **Cost of Victory** awaiting approval; **human playtime timing** (automated: `2m22s` Aven / `7m53s` chapter) |
 
-See [HANDOFF.md](HANDOFF.md) for exact test outputs and next steps.
+See [HANDOFF.md](HANDOFF.md) for full outputs, before/after screenshots, and exact next steps.

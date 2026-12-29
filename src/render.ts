@@ -7,8 +7,12 @@ import {blades} from './equipment.ts'
 import {distance,clamp} from './physics.ts'
 import type {Pt} from './data.ts'
 import type {Game,SlashFx} from './game.ts'
+import type {Lang} from './save.ts'
 import {asset} from './assets.ts'
 import type {Camera} from './camera.ts'
+import {gardenPlots,parcelSpot,observatoryConsole,liveNpcPos} from './daily.ts'
+import {timeOfDay,lightGrades,lerpGrade} from './lighting.ts'
+import {renderFracture} from './fracture.ts'
 type Frame=Pick<Camera,'x'|'top'|'width'|'height'|'pitch'>
 const titleFrame:Frame={x:3,top:32,width:576,height:324,pitch:1}
 function marker(c:Pen,x:number,y:number,t:number,color=gold){
@@ -138,8 +142,10 @@ export function chart(c:Pen,g:Game){
 }
 export class Render{
   c=document.querySelector('canvas')!.getContext('2d',{alpha:false})!
+  private curGrade=lightGrades.morning
   title(t:number,q:number){
     const c=this.c
+    this.curGrade=lightGrades.morning
     this.draw(outside('aven'),titleFrame,t,q)
     const cover=asset('ui/title')
     if(cover)c.drawImage(cover,0,0,576,324)
@@ -147,7 +153,13 @@ export class Render{
     shade.addColorStop(0,'#0a091cf9');shade.addColorStop(.42,'#0d0b22df');shade.addColorStop(.86,'#190f3011');shade.addColorStop(1,'#18102f09')
     rect(c,0,0,576,324,shade);rect(c,0,256,576,68,grade(c,256,324,'#08091c00','#080818ea'))
   }
-  play(g:Game,q:number,motion:boolean){
+  play(g:Game,q:number,motion:boolean,lang:Lang='en'){
+    if(g.fracture.phase!=='off'){
+      renderFracture(this.c,g,g.cam,lang,motion)
+      return
+    }
+    const targetGrade=lightGrades[timeOfDay(g.stage.region,g.stage.id,g.run.board)]
+    this.curGrade=motion?lerpGrade(this.curGrade,targetGrade,0.035):targetGrade
     this.draw(g.m,g.cam,g.t,q,g,motion)
   }
   draw(m:World,cam:Frame,t:number,q:number,g?:Game,motion=true){
@@ -208,8 +220,58 @@ export class Render{
         drawProp(c,o);c.globalAlpha=1
       })
     }
-    // Lina's potted unopened seedling right beside her in Aven's garden.
-    if(m.region==='aven'&&!m.room)add(317,()=>seedling(c,679,317,a))
+    // Lina's potted unopened seedling & interactive daily garden plots (dry → lush!).
+    if(m.region==='aven'&&!m.room){
+      const watered=g?.run.watered||[]
+      for(const plot of gardenPlots){
+        if(!nearby(plot))continue
+        const wet=watered.includes(plot.id)
+        if(plot.id==='plot-seedling'){
+          add(plot.y,()=>{
+            seedling(c,plot.x,plot.y,a)
+            if(!wet&&g){
+              // Subtle dry soil indicator & gentle dew droplet marker
+              rect(c,plot.x-4,plot.y-9,8,2,'#c48e66')
+              marker(c,plot.x,plot.y-29,a,'#7efaf1')
+            }else if(wet){
+              disk(c,plot.x+4,plot.y-14,2,'#ff96ba')
+              glow(c,plot.x,plot.y-12,14,'#7efaf138')
+            }
+          })
+        }else{
+          add(plot.y,()=>{
+            rect(c,plot.x-14,plot.y-10,28,12,night)
+            rect(c,plot.x-13,plot.y-9,26,10,wet?'#2d5e4c':'#785240')
+            for(let i=-9;i<=9;i+=6){
+              rect(c,plot.x+i-1,plot.y-12-(wet?2:0),3,wet?6:4,wet?'#68c484':'#a68755')
+              if(wet)rect(c,plot.x+i-1,plot.y-15,3,3,i===0?'#f497bc':'#ffd27e')
+            }
+            if(!wet&&g)marker(c,plot.x,plot.y-26,a,'#7efaf1')
+            else if(wet)glow(c,plot.x,plot.y-10,16,'#65ffcc2e')
+          })
+        }
+      }
+      // Estate parcel pickup on porch OR visible delivered box beside Bram/Tala!
+      const pState=g?.run.parcel||'none'
+      if(pState==='none'&&nearby(parcelSpot)){
+        add(parcelSpot.y,()=>{
+          rect(c,parcelSpot.x-8,parcelSpot.y-12,16,12,night)
+          rect(c,parcelSpot.x-7,parcelSpot.y-11,14,10,'#b87c54')
+          rect(c,parcelSpot.x-1,parcelSpot.y-11,2,10,gold)
+          rect(c,parcelSpot.x-7,parcelSpot.y-7,14,2,gold)
+          if(g)marker(c,parcelSpot.x,parcelSpot.y-24,a,gold)
+        })
+      }else if(pState==='bram'||pState==='tala'){
+        const dx=pState==='bram'?1965:1985,dy=pState==='bram'?978:578
+        if(nearby({x:dx,y:dy}))add(dy,()=>{
+          rect(c,dx-8,dy-12,16,12,night);rect(c,dx-7,dy-11,14,10,'#b87c54')
+          rect(c,dx-1,dy-11,2,10,gold);rect(c,dx-7,dy-7,14,2,cyan)
+        })
+      }
+    }
+    if(m.room==='Observatory'&&g&&!g.run.observed){
+      marker(c,observatoryConsole.x,row(observatoryConsole.y)-22,a,cyan)
+    }
     if(m.room){ellipse(c,288,row(263),21,cyan,.53*pitch);marker(c,288,row(269),a,cyan)}
     const target=g?.target
     if(g&&g.trailOn&&target&&!g.foes.length&&distance(p,target)>42){
@@ -242,10 +304,11 @@ export class Render{
       actors.push({...g.center,label:g.stage.actor,line:''})
     }
     for(const o of actors)if(nearby(o)){
-      add(o.y,()=>{
-        walker(c,o.label,o.x,o.y,distance(o,p)<93?Math.atan2(p.y-o.y,p.x-o.x):1.4,a)
+      const lp=g?liveNpcPos(o,a,p,g.foes.length>0):o
+      add(lp.y,()=>{
+        walker(c,o.label,lp.x,lp.y,distance(lp,p)<93?Math.atan2(p.y-lp.y,p.x-lp.x):1.4,a)
         if(g&&o.line.startsWith('nb:')&&!g.run.seenScenes.includes(o.line)&&!g.foes.length){
-          marker(c,o.x,o.y-42,a,'#6ef0d8')
+          marker(c,lp.x,lp.y-42,a,'#6ef0d8')
         }
       })
     }
@@ -352,7 +415,12 @@ export class Render{
       }
     }
     if(q){
-      for(const o of objects)if(o.kind==='lamp'||o.kind==='fountain')glow(c,o.x,row(o.y)-24,45+Math.sin(a*3+o.x)*3,o.kind==='lamp'?'#ff9a385a':'#62fffa50')
+      const lampScale=.55+this.curGrade.lampAlpha*1.4
+      for(const o of objects)if(o.kind==='lamp'||o.kind==='fountain'){
+        c.globalAlpha=o.kind==='lamp'?Math.min(1,lampScale):1
+        glow(c,o.x,row(o.y)-24,45+Math.sin(a*3+o.x)*3,o.kind==='lamp'?'#ff9a385a':'#62fffa50')
+      }
+      c.globalAlpha=1
       for(let j=0;j<q*32;j++){
         const x=px+((j*113+Math.sin(a+j)*8+3800-px*1.12)%768),y=py+((j*47-a*5%480+3500-py*1.12)%480)
         rect(c,x,row(y),2,1,j%2?'#fff4aeaf':'#f8aedfbc')
@@ -383,6 +451,21 @@ export class Render{
       }
     }
     c.restore()
+    // Dynamic Aven time-of-day lighting grade (morning sunbeams → day → sunset → starry night).
+    if(!m.room&&g){
+      const gr=this.curGrade
+      if(gr.tint[3]>0.01){
+        rect(c,0,0,w,h,`rgba(${Math.round(gr.tint[0])},${Math.round(gr.tint[1])},${Math.round(gr.tint[2])},${gr.tint[3].toFixed(3)})`)
+      }
+      if(q&&gr.rayAlpha>0.01){
+        c.save();c.globalAlpha=gr.rayAlpha;c.fillStyle=gr.rayColor
+        for(let i=0;i<3;i++){
+          const rx=((i*190+40+a*5)%w)-90
+          c.beginPath();c.moveTo(rx,0);c.lineTo(rx+74,0);c.lineTo(rx+190,h);c.lineTo(rx+112,h);c.closePath();c.fill()
+        }
+        c.restore()
+      }
+    }
     if(g?.p.hit)rect(c,0,0,w,h,'#ff51462c')
     if(g?.awakening){
       c.save();c.scale(w/576,h/324)
