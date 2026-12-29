@@ -1,5 +1,5 @@
 import {chapter,allStages,medals,type Region,type XY} from './data.ts'
-import {bladeKeys,standard,type BladeKey,type Loadout} from './equipment.ts'
+import {bladeKeys,weaponSlots,standard,type BladeKey,type Loadout,type WeaponSlot} from './equipment.ts'
 import type {View} from './camera.ts'
 export type Lang='en'|'hi'
 export const defaultKeys={left:'KeyA',right:'KeyD',up:'KeyW',down:'KeyS',dash:'Space',fire:'KeyJ',strike:'KeyK',act:'KeyE',burst:'KeyF',map:'KeyM',camera:'KeyC',starmap:'KeyG'}
@@ -8,6 +8,7 @@ export const labels:Record<Action,string>={left:'West',right:'East',up:'North',d
 export const actions=Object.keys(defaultKeys) as Action[]
 export const defaults={
   volume:40,musicVol:55,voiceVol:85,muted:false,quality:2,motion:true,type:true,large:false,assist:false,
+  guideTrail:true,cinematics:true,
   camera:'cinematic' as View,lang:'en' as Lang,keys:{...defaultKeys}
 }
 export type Settings=typeof defaults
@@ -15,6 +16,8 @@ export function preferences(saved:Partial<Settings>):Settings{
   const opts={...structuredClone(defaults),...saved}
   if(opts.camera!=='exploration'&&opts.camera!=='cinematic')opts.camera=defaults.camera
   if(opts.lang!=='en'&&opts.lang!=='hi')opts.lang='en'
+  if(typeof opts.guideTrail!=='boolean')opts.guideTrail=true
+  if(typeof opts.cinematics!=='boolean')opts.cinematics=true
   if(!Number.isFinite(opts.volume))opts.volume=defaults.volume
   if(!Number.isFinite(opts.musicVol))opts.musicVol=defaults.musicVol
   if(!Number.isFinite(opts.voiceVol))opts.voiceVol=defaults.voiceVol
@@ -22,7 +25,6 @@ export function preferences(saved:Partial<Settings>):Settings{
   opts.musicVol=Math.max(0,Math.min(100,opts.musicVol))
   opts.voiceVol=Math.max(0,Math.min(100,opts.voiceVol))
   const used=(k:Partial<Record<Action,string>>)=>Object.values(k).filter(Boolean)
-  // A previous player may already have assigned C or G to an attack or interaction.
   if(opts.keys&&!opts.keys.camera){
     const free=[...'CVBZRTYUIOPLNHG'].map(k=>'Key'+k).find(k=>!used(opts.keys).includes(k))
     opts.keys={...opts.keys,camera:free||'KeyC'}
@@ -38,7 +40,9 @@ export function fresh(hard=false){
   return {version:2,stage:chapter[0].id,hard,elapsed:0,deaths:0,score:0,saved:0,kills:0,medals:[] as string[],
     packets:0,upgrade:'',relic:false,done:false,spawn:[394,287] as XY,room:'',finds:[] as string[],
     loadout:{...standard} as Loadout,board:false,orders:[] as string[],
-    unlockedBlades:['pulse'] as BladeKey[],visited:['aven'] as Region[]}
+    unlockedBlades:['pulse'] as BladeKey[],visited:['aven'] as Region[],
+    activeWeapon:'sidearm' as WeaponSlot,seenScenes:[] as string[],tasks:[] as string[],
+    tutSteps:[] as string[]}
 }
 export type Run=ReturnType<typeof fresh>
 
@@ -62,6 +66,10 @@ export function checkpoint():Run|null{
   if(!r.unlockedBlades.includes('pulse'))r.unlockedBlades.unshift('pulse')
   if(!r.loadout||!bladeKeys.includes(r.loadout.blade))r.loadout={...standard}
   r.visited=Array.isArray(r.visited)&&r.visited.length?r.visited:['aven']
+  r.activeWeapon=weaponSlots.includes(r.activeWeapon)?r.activeWeapon:'sidearm'
+  r.seenScenes=Array.isArray(r.seenScenes)?r.seenScenes:[]
+  r.tasks=Array.isArray(r.tasks)?r.tasks:[]
+  r.tutSteps=Array.isArray(r.tutSteps)?r.tutSteps:[]
   return r
 }
 export function clock(time:number){

@@ -116,9 +116,23 @@ html[lang="hi"] .talk p{font-size:1.68cqw;line-height:1.5}
 .goal small{display:block;color:var(--gold);margin-bottom:.21cqw}
 .tip,.meter,.action,.notice{left:50%;transform:translateX(-50%);bottom:3%;font-size:1.26cqw;white-space:pre;text-align:center}
 .large .tip,.large .goal{font-size:1.52cqw}
-.tip{background:#110f23d9;white-space:normal;width:max-content;max-width:56%}
+#game>#hotbar{inset:auto auto 3% 2%;display:flex;gap:.35cqw;pointer-events:auto;align-items:center}
+#game>#hotbar[hidden]{display:none}
+#hotbar button{position:relative;width:3.25cqw;height:3.25cqw;padding:.35cqw;background:#110f23ed;border:.12cqw solid #594e74;justify-content:center;align-items:center;gap:0}
+#hotbar button svg{width:1.75cqw;height:1.75cqw;fill:currentColor}
+#hotbar button kbd{position:absolute;left:.15cqw;top:.12cqw;padding:0 .22cqw;font-size:.68cqw;line-height:1.15;border-bottom-width:.1cqw;background:#24203ad9}
+#hotbar button.active{border-color:var(--ice);color:var(--ice);background:#262344f5;box-shadow:0 0 .5cqw #7efaf144}
+#hotbar button.locked{opacity:.42;cursor:not-allowed}
+#hotbar button .lock{position:absolute;right:.16cqw;bottom:.1cqw;font-size:.7cqw;color:var(--gold)}
+.cinema-bars{position:absolute;inset:0;pointer-events:none;background:linear-gradient(#060512 0 11%,transparent 11% 89%,#060512 89% 100%)}
+.cinema-tag{position:absolute;left:3%;top:3.2%;color:var(--gold);background:#100f24d9;border:.1cqw solid #7a6a9c;padding:.28cqw .65cqw;font:400 .95cqw var(--pixel)}
+.cinema-box{position:absolute;left:8%;right:8%;bottom:3.5%;display:grid;grid-template-columns:7.5cqw 1fr auto;gap:1.4cqw;align-items:center;background:#100e24f0;border:.12cqw solid #8477ab;padding:1cqw 1.4cqw;pointer-events:auto}
+.cinema-box canvas{width:7.5cqw;height:7.5cqw;background:#1f1c38;border:.1cqw solid #6a5f94}
+.cinema-box p{color:#fff;font-size:1.52cqw;line-height:1.38}
+html[lang="hi"] .cinema-box p{font-size:1.42cqw;line-height:1.5}
+.tip{background:#110f23d9;white-space:normal;width:max-content;max-width:54%}
 #game>#camera{inset:auto 2% 3% auto;padding:.55cqw .78cqw;gap:.6cqw;background:#110f23ed;border-color:#776796;font-size:1.15cqw;min-height:24px}
-#camera[hidden]{display:none}
+#game>#camera[hidden]{display:none}
 #camera svg{width:1.55cqw;color:var(--ice)}
 #game>#camera:is(:hover,:focus-visible){color:var(--ice);border-color:var(--ice);background:#28213e}
 #game>#camera:focus-visible{outline:2px solid var(--ice);outline-offset:2px}

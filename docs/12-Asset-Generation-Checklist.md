@@ -27,8 +27,13 @@ Companion detailed visual specifications live at `D:\Gaming\OG-AssetDesign\`:
 
 ## 2. Pixel-Styled 3D Cutscene Clips (`assets/cutscenes/`)
 External creator generation via **Gemini / Google Flow** (silent 16:9, 720p H.264 `.mp4`, optional `.webm`, skippable fallback active):
-- `C01_aven_garden.mp4` (6–8 s) — **Run A/B comparison first using `prompts/C01-*.md`!**
-- `C02_commander_briefing.mp4` (6 s)
+- `C01_aven_garden.mp4` (16 s target opening; 6–8 s minimum) — **Run A/B comparison first using `prompts/C01-*.md`!**
+- `C02_commander_briefing.mp4` (16 s target; 6 s minimum)
+- `NB_MARKET_tala.mp4` (12 s) — Optional neighbor intro (`src/cinematics.ts` fallback active)
+- `NB_BAKERY_bram.mp4` (11 s) — Optional neighbor daily task (`src/cinematics.ts` fallback active)
+- `NB_COURIER_nera.mp4` (12 s) — First dock report (`src/cinematics.ts` fallback active)
+- `NB_WATCH_vey.mp4` (13 s) — South waterfall beacon anomaly (`src/cinematics.ts` fallback active)
+- See complete shot beats, character refs, EN/HI voice files, and subtitles in `docs/13-Cinematic-Production-Manifest.md`.
 - `C03_transit.mp4` (5 s)
 - `C04_neris_rescue.mp4` (5 s)
 - `C05_thalos_recording.mp4` (5 s)

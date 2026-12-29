@@ -11,6 +11,9 @@ export const blades={
 } as const satisfies Record<string,BladeSpec>
 export type BladeKey=keyof typeof blades
 export const bladeKeys=Object.keys(blades) as BladeKey[]
+// Hotbar slots include the ranged sidearm plus all four fictional melee blades.
+export type WeaponSlot='sidearm'|BladeKey
+export const weaponSlots:WeaponSlot[]=['sidearm','pulse','sabre','tonfa','pike']
 export const relics={null:{radius:165,charge:4,damage:12}}
 export const coats={envoy:{cloth:'#34354f',trim:'#9864f7',hair:'#251e39'}}
 export const standard={blade:'pulse',power:'null',look:'envoy'} as const

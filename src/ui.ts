@@ -1,10 +1,11 @@
 import {actions,labels,clock,type Action,type Settings,type Run,persistent,type Lang} from './save.ts'
 import {chapter,medals,records,names} from './data.ts'
-import {blades,bladeKeys} from './equipment.ts'
+import {blades,bladeKeys,weaponSlots,type WeaponSlot} from './equipment.ts'
 import type {Game} from './game.ts'
 import {views} from './camera.ts'
+import {cinematicReplayList} from './cinematics.ts'
 import {planetIds,planetStatus,targetStageForPlanet,transitUnlocked,type PlanetId} from './starmap.ts'
-import {t,locAction,locFocus,locMedal,locNotice,locRecord,locRegion,locRoom,locStage,locView,bladeNames,bladeDesc,planetNames,planetDesc,planetStatusLabel,creativeOptions} from './i18n.ts'
+import {t,locAction,locFocus,locMedal,locNotice,locRecord,locRegion,locRoom,locStage,locView,bladeNames,bladeDesc,planetNames,planetDesc,planetStatusLabel,creativeOptions,weaponSlotNames,weaponLockHint} from './i18n.ts'
 
 const paths:Record<string,string>={
  play:'M3 1h3v2h3v2h3v2h3v2h-3v2H9v2H6v2H3Z',
@@ -56,6 +57,7 @@ export function settings(o:Settings,bind?:Action){
   <label class="row"><small>${s.voice} ${o.voiceVol}%</small><input data-vol="voiceVol" type="range" min="0" max="100" value="${o.voiceVol}"></label>
   ${toggle('muted',s.mute)}${toggle('type',s.typewriter)}${toggle('motion',s.motion)}${toggle('large',s.largeText)}
   ${btn('quality',s.effects+' <b>'+s.effectsLevels[o.quality]+'</b>')}${toggle('assist',s.assist)}
+  ${toggle('guideTrail',s.guideTrail)}${toggle('cinematics',s.cinematics)}
   ${btn('camera',s.camera+' <b>'+locView(o.lang,o.camera,views[o.camera])+'</b>')}
   </div><div class="stack">${actions.map(a=>btn('key-'+a,locAction(o.lang,a,labels[a])+cap(bind===a?'…':o.keys[a]))).join('')}</div></div>
   <p>${bind?s.rebindPrompt:s.rebindHint}</p>
@@ -102,7 +104,34 @@ export function journal(r:Run,g:Game,lang:Lang){
     <div><h3>${s.achievements}</h3>${medals.map(m=>r.medals.includes(m)?'<li class="gold">◆ '+locMedal(lang,m)+'</li>':'<li class="dim">◇ '+locMedal(lang,m)+'</li>').join('')}</div></div>
     <h3>${s.abilities}</h3><p>${s.dodge} · ${bladeNames[lang][r.loadout.blade]} ${r.upgrade==='shell'?'· '+s.reinforcedSuit:r.upgrade?'· '+s.fluxDrive:''} ${r.relic?'· '+s.nullRelic:''}</p>
     <p>${s.discoveries} ${r.finds.length} · ${s.score} ${r.score+g.points} &nbsp; / &nbsp; ${s.rescues} ${r.saved+g.rescued} &nbsp; / &nbsp; ${clock(r.elapsed)}</p>
-    <div class="row">${btn('back',s.back,true)}${btn('starmap',s.openStarMap)}${btn('designlab',s.designLab)}</div>`,true)
+    <div class="row">${btn('back',s.back,true)}${btn('starmap',s.openStarMap)}${btn('scenes',s.scenesReplay)}${btn('designlab',s.designLab)}</div>`,true)
+}
+
+export function scenesPanel(r:Run,lang:Lang){
+  const s=t(lang)
+  return panel('OG   /   '+s.cinematics,s.scenesReplay,`<p>${s.scenesTag}</p><div class="stack">`+
+    cinematicReplayList.map(item=>btn('play-scene-'+item.key,(lang==='hi'?item.titleHi:item.titleEn)+(r.seenScenes?.includes(item.key)?' <b>◆</b>':''))).join('')+
+    `</div><div class="row">${btn('back',s.back,true)}</div>`,true)
+}
+
+const weaponIcons:Record<WeaponSlot,string>={
+  sidearm:'M2 6h11v3H9v1H6v3H3V9H2ZM13 7h2v1h-2Z',
+  pulse:'M13 1h2v2l-7 7-2-2ZM4 9l3 3-2 2-2-2-1 1-1-1 1-1-1-1 2-2Z',
+  sabre:'M13 1h2v3L8 11H6L12 3V1ZM5 10l2 2-3 3H2v-2Z',
+  tonfa:'M2 4h11v2H6v5H4V6H2ZM7 8h7v2h-5v4H7Z',
+  pike:'M13 1h2v3l-2 2-1-1L3 14H2v-1L11 4 10 3Z'
+}
+export function hotbar(r:Run,lang:Lang){
+  return weaponSlots.map((slot,i)=>{
+    const unlocked=slot==='sidearm'||r.unlockedBlades.includes(slot)
+    const active=r.activeWeapon===slot
+    const name=weaponSlotNames[lang][slot]
+    const lockMsg=slot==='sidearm'?'':weaponLockHint[lang][slot]
+    const title=unlocked?`${i+1}. ${name}`:`${name} — ${lockMsg}`
+    return `<button type="button" data-slot="${slot}" class="${active?'active':''}${unlocked?'':' locked'}" aria-label="${title}" title="${title}" aria-pressed="${active}">`+
+      `<kbd>${i+1}</kbd><svg viewBox="0 0 16 16" aria-hidden="true" shape-rendering="crispEdges"><path d="${weaponIcons[slot]}"/></svg>`+
+      (unlocked?'':'<span class="lock">◆</span>')+'</button>'
+  }).join('')
 }
 
 export function starMapUI(run:Run,o:Settings,selected:PlanetId,warping:boolean){
@@ -150,10 +179,10 @@ export function hud(g:Game,o:Settings,notice:string){
   else if(g.pending.length)goal+=' · '+g.pending.length
   const msg=g.until>g.t?locNotice(o.lang,g.message):g.t<3?locNotice(o.lang,notice):''
   const loc=g.m.room?locRoom(o.lang,g.m.room):o.lang==='hi'?locRegion(o.lang,s.region):names[s.region]
-  const tip=st.tip&&g.t<11?hint(st.tip,o):cap(o.keys.map)+' '+ui.mapTip+' &nbsp; '+cap(o.keys.starmap)+' '+ui.starMap+' &nbsp; '+cap('Esc')+' '+ui.pauseTip+' &nbsp; '+cap('Tab')+' '+ui.journalTip+' &nbsp; • &nbsp; '+String(r.score+g.points).padStart(6,'0')
+  const tip=st.tip&&g.t<11?hint(st.tip,o):g.foes.length&&!r.tutSteps?.includes('combo')?ui.tutCombo:g.stage.id==='range'&&!r.tutSteps?.includes('melee')?ui.tutScroll:cap(o.keys.map)+' '+ui.mapTip+' &nbsp; '+cap(o.keys.starmap)+' '+ui.starMap+' &nbsp; '+cap('Esc')+' '+ui.pauseTip+' &nbsp; '+cap('Tab')+' '+ui.journalTip+' &nbsp; • &nbsp; '+String(r.score+g.points).padStart(6,'0')
   return `<div class="health"><div class="row"><small>${o.lang==='hi'?'निक्रिस':'NICRIS'}</small><small>${p.hp} / ${p.max}</small></div>
   ${bar(p.hp/p.max)}${bar(1-p.cool/(r.upgrade==='flux'?.47:.88),true)}
-  <small>${bladeNames[o.lang][r.loadout.blade]}${r.relic?' · '+ui.relic+' ['+key(o.keys.burst)+'] '+Math.floor(g.energy)+'%':''}</small></div>
+  <small>${weaponSlotNames[o.lang][r.activeWeapon||'sidearm']}${r.relic?' · '+ui.relic+' ['+key(o.keys.burst)+'] '+Math.floor(g.energy)+'%':''}</small></div>
   <div class="goal"><small>${loc} / ${st.title}</small>${goal}</div>
   ${boss?'<div class="meter">'+(boss.role==='warden'?ui.warden:ui.sentinel)+' / '+ui.phase+' '+boss.phase+bar(boss.hp/boss.max,true)+'</div>':stats?'<div class="meter">'+stats+'</div>':''}
   ${focus?'<div class="action">'+cap(o.keys.act)+' '+locFocus(o.lang,focus.action,focus.label)+'</div>':''}

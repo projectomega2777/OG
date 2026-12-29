@@ -301,7 +301,9 @@ export function landscape(m:World){
     }
     // Plush rug or tactical floor deck
     rect(c,154,96,270,147,'#2d2040');rect(c,157,99,264,141,'#cd9268')
-    rect(c,159,101,260,137,office?'#1c3f52':m.room==='Iris Row'?'#344c5c':'#743855')
+    // Distinct warm/cool rug & hearth glow for expanded neighborhood buildings
+    const market=m.room==='Market Hall',bakery=m.room==='Cliff Bakery'
+    rect(c,159,101,260,137,office?'#1c3f52':market?'#523850':bakery?'#633a3c':m.room==='Iris Row'?'#344c5c':'#743855')
     for(let x=169;x<412;x+=12){rect(c,x,108,6,3,gold);rect(c,x,228,6,3,gold)}
     for(const n of [44,47,61])ellipse(c,288,169,n,office?'#54b5c6':'#d89070')
     for(const x of [186,389])for(const y of [121,213]){
@@ -409,7 +411,7 @@ function dome(c:Pen,x:number,y:number,r:number){
 }
 function house(c:Pen,o:Prop){
   const w=o.w,h=w/2,elite=w>=135,obs=o.label==='Observatory'
-  const roof=o.label==='Command'?'#2b546b':elite?'#46416d':o.label==='Iris Row'?'#36556d':o.label==='South Lodge'?'#684378':'#82445e'
+  const roof=o.label==='Command'||o.label==='Watchtower'?'#2b546b':elite?'#46416d':o.label==='Iris Row'||o.label==='Courier House'?'#36556d':o.label==='Market Hall'?'#7c4e3d':o.label==='Cliff Bakery'?'#8e4e4a':o.label==='South Lodge'?'#684378':'#82445e'
   rect(c,-h,-87,w,88,night);rect(c,-h+3,-65,w-6,61,'#514363')
   for(let x=-h+4;x<h-4;x+=16)for(let y=-43;y<-5;y+=8){
     rect(c,x,y,13,6,((x+y)%3)?'#61526d':'#584964')
@@ -491,6 +493,32 @@ export function object(c:Pen,o:Prop){
         rect(c,x,y,4,3,i%4===0?gold:i%4===1?'#e06b8e':i%4===2?'#c394ff':'#f59b78')
         rect(c,x,y,2,1,'#ffe4ea')
       }break
+    case 'stall': {
+      const aw=o.label==='teal'?'#368393':o.label==='rose'?'#b8587b':o.label==='violet'?'#7450a6':'#c97b3f'
+      const st=o.label==='teal'?'#86f8ed':o.label==='rose'?'#ffc3d6':o.label==='violet'?'#d2b6ff':'#ffda88'
+      rect(c,-w/2,-h-6,w,h+6,night)
+      rect(c,-w/2+2,-h-4,w-4,h+2,'#5e4246')
+      rect(c,-w/2+2,-14,w-4,10,'#8d5c50')
+      for(let i=-w/2+6;i<w/2-8;i+=11){
+        rect(c,i,-12,7,5,i%2?gold:'#8be8e4')
+        rect(c,i+1,-14,5,3,'#e88b9c')
+      }
+      // Corner timber poles
+      for(const s of [-1,1])rect(c,s*(w/2-3)-2,-h-22,4,h+22,'#4d313d')
+      // Striped angled fabric awning
+      for(let i=0;i<w+6;i+=6)rect(c,-w/2-3+i,-h-22,6,18,(Math.floor(i/6)%2)?aw:st)
+      rect(c,-w/2-3,-h-22,w+6,2,night)
+      rect(c,-w/2-3,-h-5,w+6,3,night)
+      lantern(c,-w/2+6,-h-2)
+      break
+    }
+    case 'bench':
+      rect(c,-w/2,-h-2,w,h+2,night)
+      rect(c,-w/2+2,-h-1,w-4,3,'#a8715d')
+      rect(c,-w/2+1,-h+3,w-2,5,'#875547')
+      rect(c,-w/2+1,-h+3,w-2,1,'#d49b72')
+      for(const s of [-1,1])rect(c,s*(w/2-4)-1,-4,3,5,'#352941')
+      break
     case 'rock':
       disk(c,0,-6,13,'#28223e',.7);disk(c,-1,-10,11,'#5b5471',.64)
       disk(c,-4,-13,6,'#867995',.5);rect(c,-5,-15,4,2,'#49845e');break

@@ -1,7 +1,7 @@
 import type {Region,XY,Pt} from './data.ts'
 import {rand} from './paint.ts'
 import {chapter} from './data.ts'
-export type Kind='house'|'tree'|'pine'|'lamp'|'wall'|'flower'|'rock'|'fountain'|'screen'|'table'|'shelf'|'shuttle'|'pylon'|'cargo'|'crystal'
+export type Kind='house'|'tree'|'pine'|'lamp'|'wall'|'flower'|'rock'|'fountain'|'screen'|'table'|'shelf'|'shuttle'|'pylon'|'cargo'|'crystal'|'stall'|'bench'
 export interface Prop extends Pt {kind:Kind;w:number;h:number;seed:number;label:string}
 export interface Road{points:XY[];width:number}
 export interface Landmark extends Pt{label:string}
@@ -39,15 +39,18 @@ export class World{
 export const exterior=(o:Prop):XY=>[o.x,o.y+23]
 export const inside:XY=[288,260]
 const operations=(s:string)=>s==='Command'||s==='Observatory'
-// Home archives are visible as destinations at the front door on the district map.
+const coreSurveyHomes=['Vale Estate','Iris Row','Lantern House','South Lodge']
+const coreSurveyFinds=['West orchard','Star terrace','Old jetty','Glasswood','South overlook','River shrine']
+// Keep the original 10-stop Aven survey contract intact while expanding the neighborhood.
 export function surveyStops(m:World){
-  return m.finds.concat(m.props.filter(o=>o.kind==='house'&&!operations(o.label))
-    .map(o=>({...xy(exterior(o)),label:o.label+' archive'})))
+  return m.finds.filter(o=>coreSurveyFinds.includes(o.label))
+    .concat(m.props.filter(o=>o.kind==='house'&&coreSurveyHomes.includes(o.label))
+      .map(o=>({...xy(exterior(o)),label:o.label+' archive'})))
 }
 export function interior(region:Region,name:string){
   const m=new World(region,name)
   m.w=576;m.h=324
-  const ops=operations(name)
+  const ops=operations(name)||name==='Watchtower'
   for(const x of [84,492]){
     m.add('shelf',x,82,75,33)
     m.add(ops?'screen':'table',x,171,73,33)
@@ -56,26 +59,46 @@ export function interior(region:Region,name:string){
   m.add(ops?'screen':'shelf',288,78,108,30)
   if(name==='Command')m.npc('Ivara',290,120,'03.1')
   else if(name==='Observatory'){m.npc('Ivara',190,120);m.npc('Rook',380,135);m.npc('Lina',406,180)}
+  else if(name==='Market Hall'){m.npc('Tala',236,135,'nb:tala');m.add('table',322,160,72,35)}
+  else if(name==='Cliff Bakery'){m.npc('Bram',236,135,'nb:bram');m.add('table',322,160,72,35)}
+  else if(name==='Courier House'){m.npc('Nera',236,135,'nb:nera');m.add('table',322,160,72,35)}
+  else if(name==='Watchtower'){m.npc('Vey',236,135,'nb:vey');m.add('screen',322,160,72,33)}
   else{
     const family=name==='Vale Estate'
     m.npc(family?'Jan':'Resident',236,135,family?'01.1':'')
-    m.add('table',322,160,72,35);m.find(name+' archive',440,99)
+    m.add('table',322,160,72,35)
+    if(coreSurveyHomes.includes(name))m.find(name+' archive',440,99)
   }
   return m
 }
 export function avenue(){
   const m=new World('aven')
-  m.river(921,1025,305,735,1050)
+  // Expanded semi-open mountain cliff-top neighborhood (2320x1520).
+  // Preserves all original west/central coordinates and adds Market Quarter + South Cascade Park.
+  m.w=2320;m.h=1520
+  m.river(921,1025,305,735,1050,1320)
+  // Core original homes & civic buildings
   m.home('Vale Estate',394,234,196)
   m.home('Observatory',739,207,140)
   m.home('Iris Row',192,548)
   m.home('Lantern House',517,571)
   m.home('South Lodge',251,914,120)
   m.home('Command',782,930,171)
+  // New expanded neighborhood homes & gathering spaces
+  m.home('Market Hall',1960,540,164)
+  m.home('Cliff Bakery',1940,940,124)
+  m.home('Courier House',590,1280,132)
+  m.home('Watchtower',1360,1280,116)
+  // Cast & neighborhood NPCs with distinct interactive daily beats
   m.npc('Jan',337,273,'01.1')
   m.npc('Lina',660,313,'01.5')
   m.npc('Rook',448,736,'02.1')
-  m.npc('Resident',233,614);m.npc('Resident',305,956)
+  m.npc('Tala',1960,595,'nb:tala')
+  m.npc('Bram',1940,995,'nb:bram')
+  m.npc('Nera',590,1332,'nb:nera')
+  m.npc('Vey',1360,1332,'nb:vey')
+  m.npc('Resident',233,614);m.npc('Resident',305,956);m.npc('Resident',1810,645);m.npc('Resident',1190,1338)
+  // Original core street network
   m.road(59,[394,233],[394,410],[351,517],[353,622],[407,724],[406,902],[530,1031],[779,1030],[974,1050],[1198,1085],[1315,997])
   m.road(48,[140,355],[291,342],[394,354],[558,329],[677,328],[845,303],[970,305],[1144,295])
   m.road(40,[739,207],[740,312],[704,425],[714,528],[743,673],[816,733],[1034,735],[1100,750])
@@ -85,31 +108,54 @@ export function avenue(){
   m.road(32,[192,546],[159,482],[140,355],[198,208],[244,146],[307,95],[600,91],[690,89],[821,151],[851,309])
   m.road(35,[191,672],[131,780],[131,967],[259,963])
   m.road(34,[516,608],[622,539],[710,535])
-  m.add('fountain',531,297,53,34)
-  m.add('fountain',401,702,62,39)
-  for(const x of [276,514]){
-    m.add('tree',x,224,21,14);m.add('flower',x,260,62,23)
-    m.add('flower',x,416,84,27);m.add('lamp',x,389,7,6)
-  }
-  for(const [x,y] of [[179,238],[232,315],[607,198],[849,207],[818,397],[231,432],[443,461],[610,850],[476,968],[642,1051],[166,887],[295,827],[146,1055],[826,823],[615,304]]){
-    m.add('tree',x,y,19,15)
-  }
-  for(const [x,y] of [[300,364],[449,347],[610,349],[696,285],[170,658],[288,733],[452,683],[642,759],[816,779],[228,981],[552,926],[810,1020],[1122,730],[1103,314],[1314,960]])m.add('lamp',x,y,7,6)
-  for(const x of [621,743])m.add('flower',x,396,65,26)
-  m.add('flower',676,276,65,20)
-  for(const [x,y,w] of [[249,263,34],[230,377,109],[460,403,65],[710,447,127],[129,633,46],[440,598,68],[845,976,81],[334,787,96],[645,940,85]]){
-    m.add('wall',x,y,w,11)
-  }
-  m.rings.push([714,528],[1470,612])
+  // Proving ground & woodland trails
   m.road(46,[1144,295],[1260,206],[1488,222],[1642,332],[1635,520],[1470,612],[1379,815],[1462,955],[1315,997])
   m.road(39,[1144,295],[1163,469],[1272,579],[1470,612],[1241,683],[1100,750],[1199,910],[1315,997])
   m.road(28,[1163,469],[1102,589],[1100,750])
   m.road(27,[1462,955],[1607,1034],[1690,913],[1628,742],[1470,612])
+  // New organic branching streets for Market Quarter & South Cascade Park!
+  m.road(50,[1642,332],[1840,340],[2080,410],[2120,585],[1960,605],[1760,575],[1635,520])
+  m.road(46,[1960,540],[1960,720],[1940,940],[1940,1080],[1820,1260],[1620,1320],[1360,1332],[1034,1320],[880,1320],[590,1332],[340,1280],[259,963])
+  m.road(40,[1690,913],[1820,990],[1940,995])
+  m.road(38,[782,976],[780,1180],[590,1280])
+  m.road(36,[1315,997],[1360,1160],[1360,1280])
+  m.road(34,[1960,720],[2160,760],[2180,1080],[1960,1260],[1820,1260])
+  // Market Plaza & South Cascade gathering hubs
+  m.add('fountain',531,297,53,34)
+  m.add('fountain',401,702,62,39)
+  m.add('fountain',1890,695,54,35)
+  // Market stalls framing the east Market Terrace (colorful pixel awnings, non-blocking)
+  for(const [sx,sy,lbl] of [[1825,470,'amber'],[2088,470,'teal'],[1830,820,'rose'],[2065,830,'violet']] as const){
+    m.add('stall',sx,sy,58,28,lbl)
+  }
+  // Scenic wooden overlook benches
+  for(const [bx,by] of [[575,126],[626,126],[1845,670],[1935,670],[1570,1060],[1145,1340],[700,1340]] as const){
+    m.add('bench',bx,by,30,12)
+  }
+  for(const x of [276,514]){
+    m.add('tree',x,224,21,14);m.add('flower',x,260,62,23)
+    m.add('flower',x,416,84,27);m.add('lamp',x,389,7,6)
+  }
+  for(const [x,y] of [[179,238],[232,315],[607,198],[849,207],[818,397],[231,432],[443,461],[610,850],[476,968],[642,1051],[166,887],[295,827],[146,1055],[826,823],[615,304],[1745,270],[2150,310],[2210,640],[2120,1240],[1705,1390],[430,1380],[720,1395],[1180,1410]]){
+    m.add('tree',x,y,19,15)
+  }
+  for(const [x,y] of [[300,364],[449,347],[610,349],[696,285],[170,658],[288,733],[452,683],[642,759],[816,779],[228,981],[552,926],[810,1020],[1122,730],[1103,314],[1314,960],[1820,580],[2085,580],[1885,990],[2025,1010],[1760,1245],[1460,1300],[1120,1300],[845,1300],[485,1315]])m.add('lamp',x,y,7,6)
+  for(const x of [621,743])m.add('flower',x,396,65,26)
+  m.add('flower',676,276,65,20)
+  m.add('flower',1825,600,56,22)
+  m.add('flower',2090,620,56,22)
+  m.add('flower',1140,1255,68,24)
+  for(const [x,y,w] of [[249,263,34],[230,377,109],[460,403,65],[710,447,127],[129,633,46],[440,598,68],[845,976,81],[334,787,96],[645,940,85],[1730,430,72],[2145,510,64],[1480,1240,86]]){
+    m.add('wall',x,y,w,11)
+  }
+  m.rings.push([714,528],[1470,612])
   for(const [x,y] of [[1332,490],[1597,490],[1331,736],[1600,736]])m.add('pylon',x,y,24,17)
+  // Six core survey finds + two new expanded district discoveries (+3 max HP each!)
   m.find('West orchard',139,351);m.find('Star terrace',600,93);m.find('Old jetty',134,976)
   m.find('Glasswood',1493,222);m.find('South overlook',1615,1020);m.find('River shrine',1101,583)
-  m.boxes=[[256,694],[359,856],[655,605],[1086,318],[1260,622],[1600,674],[1207,1021],[788,696]]
-  decorate(m,chapterAnchors('aven'),223)
+  m.find('Market terrace',2095,695);m.find('Cascade park',1160,1385)
+  m.boxes=[[256,694],[359,856],[655,605],[1086,318],[1260,622],[1600,674],[1207,1021],[788,696],[1790,740],[1995,1140],[710,1245]]
+  decorate(m,chapterAnchors('aven'),310)
   return m
 }
 // Minimum distance to the spine of a paved lane, negative within the lane.

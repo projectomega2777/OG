@@ -9,6 +9,7 @@ import {slide,distance} from '../src/physics.ts'
 import {blades,bladeKeys} from '../src/equipment.ts'
 import {enemy} from '../src/enemies.ts'
 import {planetIds,planets,transitUnlocked,revealedPlanets,planetStatus,targetStageForPlanet} from '../src/starmap.ts'
+import {neighborScenes,cinematicReplayList} from '../src/cinematics.ts'
 import {dialogueHi} from '../src/i18n_hi_dialogue.ts'
 import {uiStrings,stageHi,medalHi,recordHi,speakerHi,regionHi,actionHi,viewHi,bladeNames,planetNames,creativeOptions} from '../src/i18n.ts'
 
@@ -137,7 +138,42 @@ test('full bilingual English/Hindi coverage for all 114 lines, 49 stages, UI str
   for(const p of planetIds)assert.ok(planetNames.hi[p]&&planetNames.en[p])
   for(const sp of ['NICRIS','Lina','Jan','Rook','Ivara','Iris','Sol','Sera','Sentinel'])assert.ok(speakerHi[sp])
   assert.equal(creativeOptions.length,5)
-  assert.equal(creativeOptions.filter(o=>o.favored).length,2)
+  const favored=creativeOptions.filter(o=>o.favored).map(o=>o.id).sort()
+  assert.deepEqual(favored,['borrowed','cost'])
+})
+
+test('expanded Aven neighborhood connects new Market Quarter, 4th bridge, neighbors and keeps 10-stop survey',()=>{
+  const m=outside('aven')
+  assert.equal(m.w,2320);assert.equal(m.h,1520)
+  assert.deepEqual(m.waters[0].crossings,[305,735,1050,1320])
+  for(const label of ['Market Hall','Cliff Bakery','Courier House','Watchtower']){
+    assert.ok(m.props.some(p=>p.kind==='house'&&p.label===label),'Missing house '+label)
+  }
+  for(const npc of ['Tala','Bram','Nera','Vey']){
+    const found=m.npcs.find(n=>n.label===npc)
+    assert.ok(found,'Missing neighbor '+npc)
+    assert.equal(m.solid(found.x,found.y),false,'Blocked neighbor '+npc)
+  }
+  assert.equal(m.finds.length,8)
+  const gs=new Game(allStages.find(s=>s.id==='walk'),fresh(),()=>{})
+  assert.equal(gs.survey.length,10)
+})
+
+test('left-click attacks with selected hotbar weapon (ranged sidearm vs directional melee blade)',()=>{
+  const r=fresh();r.activeWeapon='pulse';r.loadout.blade='pulse'
+  const g=new Game(allStages.find(s=>s.id==='trial'),r,()=>{})
+  const foe=enemy('r',g.p.x+28,g.p.y,0);foe.hp=foe.max=20
+  g.foes=[foe]
+  g.step(1/120,{held:new Set(),press:new Set(),mouse:{x:.7,y:.5}})
+  assert.ok(g.p.swing>0,'Clicking with melee blade triggers swing')
+  assert.ok(foe.hp<20,'Melee click damages foe')
+  assert.equal(g.p.shot,0,'Melee click does not fire sidearm')
+
+  const r2=fresh();r2.activeWeapon='sidearm'
+  const g2=new Game(allStages.find(s=>s.id==='trial'),r2,()=>{})
+  g2.step(1/120,{held:new Set(),press:new Set(),mouse:{x:.7,y:.5}})
+  assert.ok(g2.p.shot>0,'Clicking with sidearm fires ranged bolt')
+  assert.equal(g2.p.swing,0,'Sidearm click does not trigger melee')
 })
 
 test('settings migration preserves custom keybinds, language choice and independent volume clamps',()=>{
@@ -151,4 +187,18 @@ test('settings migration preserves custom keybinds, language choice and independ
   assert.notEqual(migrated.keys.starmap,'KeyG')
   assert.equal(preferences({lang:'fr'}).lang,'en')
   assert.ok(chapter.length>=43)
+})
+
+test('neighbor fallback cinematics have bilingual EN/HI beats, replay list and 10-20s durations',()=>{
+  assert.equal(cinematicReplayList.length,4)
+  for(const item of cinematicReplayList){
+    const sc=neighborScenes[item.key]
+    assert.ok(sc,'Missing scene '+item.key)
+    const dur=sc.beats.reduce((sum,b)=>sum+b.dur,0)
+    assert.ok(dur>=10&&dur<=20,`Scene ${item.key} duration ${dur}s should be 10-20s`)
+    for(const b of sc.beats){
+      assert.ok(b.en.length>3)
+      assert.match(b.hi,/[\u0900-\u097F]/,'Missing Devanagari in '+b.id)
+    }
+  }
 })

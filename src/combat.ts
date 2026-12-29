@@ -10,6 +10,10 @@ const angleDiff=(a:number,b:number)=>{
   if(d<-Math.PI)d+=Math.PI*2
   return Math.abs(d)
 }
+const markTut=(g:Game,step:string)=>{
+  g.run.tutSteps??=[]
+  if(!g.run.tutSteps.includes(step))g.run.tutSteps.push(step)
+}
 function hit(g:Game,e:Enemy,dmg:number,source:'gun'|'blade'|'burst'|'return',knock=0,fromAngle=0){
   if(e.hp<=0||e.shift>0)return
   if(g.stage.counter&&e.role==='turret'&&source!=='return'){
@@ -36,24 +40,28 @@ function hit(g:Game,e:Enemy,dmg:number,source:'gun'|'blade'|'burst'|'return',kno
 export function combat(g:Game,i:Input,dt:number){
   const p=g.p,bladeKey=g.run.loadout.blade in blades?g.run.loadout.blade:'pulse'
   const blade=blades[bladeKey],power=relics[g.run.loadout.power]
+  const mouseMelee=Boolean(i.mouse)&&g.run.activeWeapon&&g.run.activeWeapon!=='sidearm'
+  const mouseFire=Boolean(i.mouse)&&!mouseMelee
   g.energy=Math.min(100,g.energy+dt*power.charge)
   if(i.press.has('burst')&&g.run.relic&&g.energy>=100){
     g.energy=0;g.pulse=.52;p.inv=1.15;g.sound('burst');g.shake=5
     for(const e of g.foes)if(distance(e,p)<power.radius)hit(g,e,power.damage,'burst',26,angle(p,e))
     g.bolts=[];g.strikes=[]
   }
-  if(i.press.has('strike')&&!p.swing){
+  if((i.press.has('strike')||mouseMelee)&&!p.swing){
     const step=p.comboTimer>0?(p.combo%3)+1:1
     p.combo=step;p.comboTimer=.95
     p.swing=step===3?blade.cooldown*.92:blade.cooldown
     const mult=step===3?1.4:step===2?1.15:1
     const reach=blade.reach+(step===3?8:0)
-    // Auto-orient toward nearest close visible threat if not aiming with mouse.
+    // Aim melee strictly toward cursor when clicking, else auto-orient to closest foe.
     if(i.mouse)p.dir=angle(p,g.cam.aim(i.mouse))
     else{
       const near=g.foes.filter(e=>distance(p,e)<reach+18&&visible(g.m,p,e)).sort((a,b)=>distance(a,p)-distance(b,p))[0]
       if(near)p.dir=angle(p,near)
     }
+    markTut(g,'melee')
+    if(step>=2)markTut(g,'combo')
     g.slashFx.push({x:p.x,y:p.y,a:p.dir,r:reach,t:.22,max:.22,blade:bladeKey,step})
     g.sound(step===3?'bladeHeavy':'blade')
     for(const e of g.foes){
@@ -65,12 +73,13 @@ export function combat(g:Game,i:Input,dt:number){
       }
     }
   }
-  if((i.held.has('fire')||i.press.has('fire')||i.mouse)&&!p.shot&&!p.dodge&&p.swing<.28){
+  if((i.held.has('fire')||i.press.has('fire')||mouseFire)&&!p.shot&&!p.dodge&&p.swing<.34){
     if(i.mouse)p.dir=angle(p,g.cam.aim(i.mouse))
     else{
       const aim=g.foes.filter(e=>distance(p,e)<235&&visible(g.m,p,e)).sort((a,b)=>distance(a,p)-distance(b,p))[0]
       if(aim)p.dir=angle(p,aim)
     }
+    markTut(g,'aim')
     p.shot=.19;g.fire(p,p.dir,315,true,1);g.sound('fire')
     g.fx(p.x+Math.cos(p.dir)*13,p.y+Math.sin(p.dir)*13-11,'#7efaf1',2)
   }
@@ -81,6 +90,7 @@ export function combat(g:Game,i:Input,dt:number){
       const elapsed=Math.max(0,(p.combo===3?blade.cooldown*.92:blade.cooldown)-p.swing)
       if(elapsed<blade.reflect+.05){
         b.vx*=-2;b.vy*=-2;b.good=true;b.damage=bladeKey==='tonfa'?7:5;g.points+=35
+        markTut(g,'parry')
         g.parryFx.push({x:p.x,y:p.y-12,t:.26})
         g.fx(b.x,b.y-12,'#b8fffa',12);g.shake=2;g.sound('parry')
       }

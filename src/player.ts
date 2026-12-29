@@ -1,7 +1,7 @@
 import type {Game} from './game.ts'
 import type {Action} from './save.ts'
 import {slide} from './physics.ts'
-export type Input={held:Set<Action>,press:Set<Action>,mouse?:{x:number,y:number}}
+export type Input={held:Set<Action>,press:Set<Action>,mouse?:{x:number,y:number},mouseClick?:boolean}
 export function player(x:number,y:number,max:number){
   return {x,y,max,hp:max,dir:Math.PI/2,dodge:0,cool:0,inv:0,swing:0,shot:0,run:0,hit:0,roll:0,combo:0,comboTimer:0}
 }

@@ -17,6 +17,7 @@ export class Game{
   points=0;kills=0;rescued=0;gate=100;wave=0;awakening=0
   begun=false;escort?:Pt;follow=0;steer=0;ambushDistance=0
   path:XY[]=[];repath=0;pending:XY[];side='';message='';until=0
+  trailOn=true
   survey:ReturnType<typeof surveyStops>=[]
   status:'active'|'lost'|'won'='active';reason='';assist=false
   foes:Enemy[]=[];boxes:{x:number,y:number,hp:number}[]=[];orbs:Pt[]=[]

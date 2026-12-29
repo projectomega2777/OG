@@ -56,10 +56,10 @@ try{
       else if(s.mode==='milestone'||s.mode==='complete'){
         await wait(370);await shot(s.mode)
         if(s.mode==='milestone'&&await page.locator('[data-do=continue]').count()){
+          const n=s.run.orders.length
+          if(n===0&&!seen.has('walk'))console.log('Mandatory Aven wall seconds',(Date.now()-then)/1000,'game clock',s.run.elapsed.toFixed(2))
           if(field){
-            const n=s.run.orders.length
             assert.deepEqual(s.run.orders,orders.slice(0,n))
-            if(n===0&&!seen.has('walk'))console.log('Mandatory Aven wall seconds',(Date.now()-then)/1000)
             if(n<orders.length){
               await page.locator('[data-do=field-'+orders[n]+']').click()
               assert.equal((await read()).id,orders[n])

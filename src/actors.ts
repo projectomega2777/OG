@@ -9,7 +9,11 @@ const styles:Record<string,string[]>={
   Rook:['#545065','#ffc05a','#412331','#b67557'],Ivara:['#383652','#fdb870','#514057','#b4765b'],
   Sol:['#c9ccdc','#ad8cf8','#f4ede1','#b9765d'],Sera:['#924135','#f19e64','#311b26','#8b4d39'],
   Survivor:['#564564','#85daca','#e4a386','#9c604a'],'Dock operator':['#956050','#ffcd91','#594363','#bb7454'],
-  Resident:['#4b4564','#e898a8','#4e3a46','#be7b5e']
+  Resident:['#4b4564','#e898a8','#4e3a46','#be7b5e'],
+  Tala:['#6b4558','#ffca75','#2d1c30','#b77258'],
+  Bram:['#7d503e','#f8e2b5','#5e4a44','#c48462'],
+  Nera:['#2f566c','#7efaf1','#1d182f','#b06b55'],
+  Vey:['#3b425c','#ffc572','#8a839e','#9e624d']
 }
 export const slug=(s:string)=>s.toLowerCase().replaceAll(' ','-')
 function portraitPose(c:Pen,name:string,expr:Expression='neutral'){

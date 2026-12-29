@@ -21,7 +21,7 @@ async function hold(...keys){
 }
 async function walk(x,y){
   const m=outside('aven')
-  for(let i=0;i<380;i++){
+  for(let i=0;i<720;i++){
     const {p}=await read()
     if(distance(p,{x,y})<16){await hold();return}
     const [a,b]=route(m,p,{x,y}).find(q=>distance(p,xy(q))>14)||[x,y]
@@ -67,17 +67,49 @@ try{
   // Visit Lina's garden (seedling & blossoms) and south waterfall cliff edge
   await walk(660,313)
   await wait(350);await shot('aven-garden-seedling')
-  await walk(885,1050)
-  await walk(885,1190)
+  await walk(885,1320)
+  await walk(885,1475)
   await wait(350);await shot('aven-south-cliff-waterfall')
   // Push hard south into cliff rim and confirm natural barrier holds
   await hold('KeyS');await wait(700);await hold()
-  assert.ok((await read()).p.y<=1215,'Player stayed safely on Aven plateau')
+  assert.ok((await read()).p.y<=1495,'Player stayed safely on expanded Aven plateau')
 
-  // Open Interactive Star Map (G) in Hindi while transit is locked
+  // Verify hotbar layout, click-to-select (no fire!), mouse-wheel cycling, locked restriction & melee click
+  const hb=await page.locator('#hotbar').boundingBox()
+  const tipBox=await page.locator('.tip').boundingBox()
+  const camBox=await page.locator('#camera').boundingBox()
+  assert.ok(hb.x+hb.width<=tipBox.x+1,'Hotbar must not overlap tip')
+  assert.ok(camBox.x>=tipBox.x+tipBox.width-1,'Camera button must not overlap tip')
+  assert.equal((await read()).activeWeapon,'sidearm')
+  // Click slot 2 (Pulse Blade) — must NOT trigger firing or swing
+  await page.locator('#hotbar [data-slot=pulse]').click()
+  await wait(80)
+  assert.equal((await read()).activeWeapon,'pulse')
+  assert.equal((await read()).p.shot,0)
+  assert.equal((await read()).p.swing,0)
+  // Try clicking locked slot 3 (Vane Sabre) — must stay on pulse
+  await page.locator('#hotbar [data-slot=sabre]').click()
+  assert.equal((await read()).activeWeapon,'pulse')
+  // Mouse wheel in play cycles between unlocked sidearm & pulse
+  await page.mouse.move(640,360)
+  await page.mouse.wheel(0,120)
+  await wait(80)
+  assert.equal((await read()).activeWeapon,'sidearm')
+  await page.mouse.wheel(0,-120)
+  await wait(80)
+  assert.equal((await read()).activeWeapon,'pulse')
+  // Left-click on world with Pulse Blade triggers directional melee swing
+  await page.mouse.down();await wait(60);await page.mouse.up()
+  assert.ok((await read()).p.swing>0,'Melee left-click triggers swing')
+  await shot('hotbar-melee-hi')
+
+  // Open Interactive Star Map (G) in Hindi while transit is locked; wheel must NOT swap weapon and hotbar must hide!
   await key.press('KeyG')
   await page.waitForFunction(()=>window.ogRead.mode==='starmap')
+  assert.equal(await page.locator('#hotbar').isVisible(),false,'Hotbar must stay hidden in Star Map')
   await wait(450)
+  await page.mouse.move(640,360);await page.mouse.wheel(0,120)
+  assert.equal((await read()).activeWeapon,'pulse','Wheel in star map must not swap weapon')
   let sm=(await read()).starmap
   assert.equal(sm.unlocked,false,'Interplanetary transit must stay locked during opening')
   assert.deepEqual(sm.revealed,['aven'])
@@ -87,15 +119,35 @@ try{
   for(let i=0;i<3;i++){await page.locator('[data-do=sm-out]').click();await wait(300)}
   await page.waitForFunction(()=>window.ogRead.starmap.revealed.length>=2,{timeout:3000})
   await shot('starmap-neris-hi')
-  for(let i=0;i<4;i++){await page.locator('[data-do=sm-out]').click();await wait(250)}
-  await page.waitForFunction(()=>window.ogRead.starmap.revealed.length===4,{timeout:4000})
+  for(let i=0;i<5;i++){await page.locator('[data-do=sm-out]').click();await wait(250)}
+  await page.waitForFunction(()=>window.ogRead.starmap.zoom<0.30&&window.ogRead.starmap.revealed.length===4,{timeout:4500})
   sm=(await read()).starmap
   assert.deepEqual(sm.revealed,['aven','neris','thalos','veyra'])
   await wait(450);await shot('starmap-all-4-hi')
 
-  // Verify English switch inside Star Map updates labels cleanly
+  // Verify English switch, Route Guide toggle in Map, Design Lab correction, and Star Map all-4 framing in English
   await key.press('Escape')
   await page.waitForFunction(()=>window.ogRead.mode==='play')
+  // Test glowing route trail toggle inside District Map (M)
+  await key.press('KeyM')
+  await page.waitForFunction(()=>window.ogRead.mode==='atlas')
+  assert.equal(await page.locator('#hotbar').isVisible(),false,'Hotbar must stay hidden in District Map')
+  await page.locator('[data-do=toggle-trail]').click()
+  assert.equal((await read()).trailOn,false)
+  await page.locator('[data-do=toggle-trail]').click()
+  assert.equal((await read()).trailOn,true)
+  await key.press('KeyM')
+  await page.waitForFunction(()=>window.ogRead.mode==='play')
+
+  // Walk east to expanded Market Quarter & trigger Tala's in-engine cinematic fallback!
+  await walk(1960,595)
+  await key.press('KeyE')
+  await page.waitForFunction(()=>window.ogRead.mode==='cinematic',{timeout:3000})
+  await wait(450);await shot('market-cinematic-hi')
+  await key.press('KeyQ')
+  await page.waitForFunction(()=>window.ogRead.mode==='play')
+  assert.ok((await read()).seenScenes.includes('nb:tala'))
+
   await key.press('Escape')
   await page.waitForFunction(()=>window.ogRead.mode==='pause')
   await page.locator('[data-do=armory]').click()
@@ -115,7 +167,7 @@ try{
   assert.equal(aud.volume,35)
   await shot('settings-hi-audio')
 
-  // Switch back to English and verify UI + Design Lab
+  // Switch back to English and verify UI + corrected Design Lab + fully zoomed-out Star Map in EN
   await page.locator('[data-do=lang]').click()
   await wait(200)
   assert.equal((await read()).lang,'en')
@@ -127,7 +179,8 @@ try{
   await page.locator('[data-do=starmap]').click()
   await page.waitForFunction(()=>window.ogRead.mode==='starmap')
   await page.locator('[data-do=sm-planet-veyra]').click()
-  await wait(600);await shot('starmap-all-4-en')
+  await page.waitForFunction(()=>window.ogRead.starmap.zoom<0.30&&window.ogRead.starmap.revealed.length===4,{timeout:4500})
+  await wait(450);await shot('starmap-all-4-en')
 
   // Verify responsive layouts in Hindi & English
   for(const [width,height] of [[844,390],[960,900],[1920,1080]]){

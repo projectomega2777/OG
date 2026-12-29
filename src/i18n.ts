@@ -7,7 +7,8 @@ import type {View} from './camera.ts'
 export const speakerHi:Record<string,string>={
   NICRIS:'निक्रिस',Lina:'लीना',Jan:'जान',Rook:'रूक',Ivara:'इवारा',
   Iris:'आइरिस',Sol:'प्रोफ़ेसर सोल',Sera:'सेरा',Sentinel:'सेंटिनल',
-  'Dock operator':'डॉक ऑपरेटर',Survivor:'उत्तरजीवी',Radio:'रेडियो',Resident:'नागरिक'
+  'Dock operator':'डॉक ऑपरेटर',Survivor:'उत्तरजीवी',Radio:'रेडियो',Resident:'नागरिक',
+  Tala:'ताला',Bram:'ब्राम',Nera:'नेरा',Vey:'वे'
 }
 
 export const regionHi:Record<Region,string>={
@@ -17,6 +18,7 @@ export const regionHi:Record<Region,string>={
 export const roomHi:Record<string,string>={
   'Vale Estate':'वेल एस्टेट',Observatory:'वेधशाला',Command:'कमांड हॉल',
   'Iris Row':'आइरिस रो','Lantern House':'लैंटर्न हाउस','South Lodge':'साउथ लॉज',
+  'Market Hall':'बाज़ार हॉल','Cliff Bakery':'चट्टानी बेकरी','Courier House':'डाकघर','Watchtower':'निगरानी मीनार',
   'Dock office':'डॉक कार्यालय','Festival Hall':'फ़ेस्टिवल हॉल','North shelter':'उत्तरी आश्रय',Station:'स्टेशन'
 }
 
@@ -96,7 +98,11 @@ export const uiStrings={
     sfx:'SFX & Ambience',music:'Music',voice:'Voice',mute:'Mute',
     typewriter:'Typewriter',motion:'Motion & shake',largeText:'Large text',
     effects:'Effects',effectsLevels:['Low','Medium','High'],
-    assist:'Rescue assist',camera:'Camera',
+    assist:'Rescue assist',camera:'Camera',guideTrail:'Route trail',cinematics:'Cinematics',
+    scenesReplay:'Replay scenes',scenesTag:'In-Engine Fallback · Video slot pending',
+    neighborDone:'Neighbor update noted',
+    tutScroll:'Scroll / 1–5 to switch weapons · Left-click attacks',
+    tutCombo:'Tap melee rapidly for a 3-hit combo · Parry orange bolts',
     on:'On',off:'Off',
     rebindHint:'Select a key to rebind it. Rescue assist halves hit damage and extends timers outside Challenge.',
     rebindPrompt:'Press a letter, digit, Shift or Space. Esc cancels. Matching keys swap.',
@@ -132,7 +138,7 @@ export const uiStrings={
     evidence:'Evidence',achievements:'Achievements',abilities:'Abilities',
     notRecovered:'— Not recovered',
     districtMap:'Iris / District map',objective:'Objective',
-    mapLegend:'<b>◆ Gold</b> &nbsp; Objective<br>Blue &nbsp; Entrances<br>Violet &nbsp; Discoveries<br>Red &nbsp; Hostiles<br>White &nbsp; NICRIS',
+    mapLegend:'<b>◆ Gold</b> &nbsp; Objective<br>Blue &nbsp; Entrances<br>Mint &nbsp; Neighbors<br>Violet &nbsp; Discoveries<br>Red &nbsp; Hostiles<br>White &nbsp; NICRIS',
     mapNote:'Follow the dashed line. Discoveries increase maximum health.',
     returnBtn:'Return',
     signalLost:'Signal lost',retryCheckpoint:'Retry checkpoint',
@@ -182,7 +188,11 @@ export const uiStrings={
     sfx:'ध्वनि और परिवेश',music:'संगीत',voice:'आवाज़',mute:'म्यूट',
     typewriter:'टाइपराइटर',motion:'गति और कंपन',largeText:'बड़ा टेक्स्ट',
     effects:'प्रभाव',effectsLevels:['कम','मध्यम','उच्च'],
-    assist:'बचाव सहायता',camera:'कैमरा',
+    assist:'बचाव सहायता',camera:'कैमरा',guideTrail:'मार्ग चिह्न',cinematics:'सिनेमैटिक्स',
+    scenesReplay:'दृश्य फिर देखें',scenesTag:'इन-इंजन दृश्य · वीडियो फ़ाइल लंबित',
+    neighborDone:'पड़ोसी संदेश दर्ज हुआ',
+    tutScroll:'हथियार बदलने के लिए स्क्रॉल / 1–5 · बाएँ क्लिक से हमला',
+    tutCombo:'3-वार कॉम्बो के लिए तेज़ी से प्रहार करें · नारंगी शॉट पैरी करें',
     on:'चालू',off:'बंद',
     rebindHint:'बदलने के लिए कोई कुंजी चुनें। बचाव सहायता क्षति आधी करती है और समय बढ़ाती है।',
     rebindPrompt:'कोई अक्षर, अंक, Shift या Space दबाएँ। Esc रद्द करता है।',
@@ -218,7 +228,7 @@ export const uiStrings={
     evidence:'सबूत',achievements:'उपलब्धियाँ',abilities:'क्षमताएँ',
     notRecovered:'— प्राप्त नहीं',
     districtMap:'आइरिस / ज़िला नक़्शा',objective:'लक्ष्य',
-    mapLegend:'<b>◆ सोना</b> &nbsp; लक्ष्य<br>नीला &nbsp; प्रवेश द्वार<br>बैंगनी &nbsp; खोजें<br>लाल &nbsp; शत्रु<br>सफ़ेद &nbsp; निक्रिस',
+    mapLegend:'<b>◆ सोना</b> &nbsp; लक्ष्य<br>नीला &nbsp; प्रवेश द्वार<br>फ़िरोज़ी &nbsp; पड़ोसी<br>बैंगनी &nbsp; खोजें<br>लाल &nbsp; शत्रु<br>सफ़ेद &nbsp; निक्रिस',
     mapNote:'टूटी हुई रेखा का पालन करें। खोजें अधिकतम स्वास्थ्य बढ़ाती हैं।',
     returnBtn:'लौटें',
     signalLost:'सिग्नल खो गया',retryCheckpoint:'चेकपॉइंट फिर आज़माएँ',
@@ -314,6 +324,7 @@ export const stageHi:Record<string,{title:string;goal:string;verb?:string;tip?:s
 export const landmarkHi:Record<string,string>={
   'West orchard':'पश्चिमी बाग़','Star terrace':'स्टार टेरेस','Old jetty':'पुरानी जेटी',
   'Glasswood':'ग्लासवुड','South overlook':'दक्षिणी झरोखा','River shrine':'नदी मंदिर',
+  'Market terrace':'बाज़ार झरोखा','Cascade park':'झरना उद्यान',
   'Vale Estate archive':'वेल एस्टेट संग्रह','Iris Row archive':'आइरिस रो संग्रह',
   'Lantern House archive':'लैंटर्न हाउस संग्रह','South Lodge archive':'साउथ लॉज संग्रह',
   'Dry dock':'ड्राई डॉक','Crane tower':'क्रेन टावर','Cryo array':'क्रायो एरे',
@@ -321,20 +332,32 @@ export const landmarkHi:Record<string,string>={
   'Landing apron':'लैंडिंग एप्रन','Service dock':'सर्विस डॉक'
 }
 
+export const weaponSlotNames={
+  en:{sidearm:'Sidearm',pulse:'Pulse Blade',sabre:'Vane Sabre',tonfa:'Rift Tonfas',pike:'Lumen Pike'},
+  hi:{sidearm:'साइडआर्म',pulse:'पल्स ब्लेड',sabre:'वेन सेबर',tonfa:'रिफ़्ट टॉन्फ़ास',pike:'ल्यूमेन पाइक'}
+}
+
+export const weaponLockHint={
+  en:{pulse:'',sabre:'Unlocks after Close defense',tonfa:'Unlocks after Training Warden',pike:'Unlocks after Neris rescue'},
+  hi:{pulse:'',sabre:'निकट रक्षा पूरी होने पर अनलॉक',tonfa:'प्रशिक्षण वार्डन हराने पर अनलॉक',pike:'नेरिस बचाव पूरा होने पर अनलॉक'}
+}
+
+// CORRECTED per creator confirmation (29 Dec 2026):
+// Borrowed Future & Cost of Victory are favored concepts; Echo Combat remains a draft.
 export const creativeOptions=[
-  {id:'borrowed',favored:false,en:'Borrowed Future',hi:'उधार भविष्य',
+  {id:'borrowed',favored:true,en:'Borrowed Future (Favored concept)',hi:'उधार भविष्य (पसंदीदा विचार)',
    descEn:'Brief preview of an enemy attack with subtle world consequences.',
    descHi:'शत्रु के हमले की संक्षिप्त झलक, सूक्ष्म विश्व परिणामों के साथ।'},
-  {id:'echo',favored:true,en:'Echo Combat (Favored draft)',hi:'इको कॉम्बैट (पसंदीदा ड्राफ़्ट)',
-   descEn:'A brief translucent echo reproduces your recent actions.',
-   descHi:'एक क्षणिक पारदर्शी प्रतिध्वनि आपकी हालिया हरकतों को दोहराती है।'},
-  {id:'cost',favored:false,en:'Cost of Victory',hi:'जीत की क़ीमत',
+  {id:'cost',favored:true,en:'Cost of Victory (Favored concept)',hi:'जीत की क़ीमत (पसंदीदा विचार)',
    descEn:'Boss-tier power gained at an emotional/memory trade-off.',
    descHi:'स्मृति या भावनात्मक क़ीमत के बदले बॉस स्तर की शक्ति।'},
-  {id:'remembers',favored:true,en:'World Remembers (Favored draft)',hi:'विश्व याद रखता है (पसंदीदा ड्राफ़्ट)',
+  {id:'echo',favored:false,en:'Echo Combat (Draft)',hi:'इको कॉम्बैट (ड्राफ़्ट)',
+   descEn:'A brief translucent echo reproduces your recent actions.',
+   descHi:'एक क्षणिक पारदर्शी प्रतिध्वनि आपकी हालिया हरकतों को दोहराती है।'},
+  {id:'remembers',favored:false,en:'World Remembers (Draft)',hi:'विश्व याद रखता है (ड्राफ़्ट)',
    descEn:'Decisions subtly shift NPC lines and town details over time.',
    descHi:'आपके फ़ैसलों से समय के साथ NPC संवाद और शहर के विवरण बदलते हैं।'},
-  {id:'living',favored:false,en:'Living Battlefield',hi:'जीवंत युद्धक्षेत्र',
+  {id:'living',favored:false,en:'Living Battlefield (Draft)',hi:'जीवंत युद्धक्षेत्र (ड्राफ़्ट)',
    descEn:'Persistent battle marks and changed props remain after fights.',
    descHi:'लड़ाई के बाद मैदान में स्थायी चिह्न और बदले हुए दृश्य बने रहते हैं।'}
 ]

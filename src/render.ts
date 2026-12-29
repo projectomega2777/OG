@@ -126,6 +126,7 @@ export function chart(c:Pen,g:Game){
     }else rect(c,o.x-o.w/2,o.y-o.h,o.w,o.h,'#364e5d')
   }
   for(const [x,y] of m.rings)ellipse(c,x,y,113,'#c27779',.76,6)
+  for(const n of m.npcs)if(n.line.startsWith('nb:')&&!g.run.seenScenes.includes(n.line))disk(c,n.x,n.y,17,'#6ef0d8')
   for(const o of m.finds)if(!g.run.finds.includes(o.label))disk(c,o.x,o.y,17,'#d996ff')
   for(const e of g.foes)disk(c,e.x,e.y,18,'#ff735c')
   c.beginPath();c.moveTo(g.p.x,g.p.y)
@@ -165,7 +166,9 @@ export class Render{
     let bg=ground.get(m)
     if(!bg){bg=landscape(m);ground.set(m,bg)}
     c.save();c.translate(-px,-top)
-    c.drawImage(bg,0,0,m.w,row(m.h))
+    // Source-cropped blit: only draw the visible slice of the cached terrain canvas (huge FPS boost!).
+    const sy=Math.max(0,Math.floor(top/pitch)),sh=Math.min(m.h-sy,Math.ceil(h/pitch)+2)
+    c.drawImage(bg,px,sy,w,sh,px,row(sy),w,row(sy+sh)-row(sy))
     // Animated water ripples & cliffside waterfall mist spray!
     for(const b of m.waters){
       for(let j=0;j<Math.ceil(m.h/4);j++){
@@ -209,25 +212,42 @@ export class Render{
     if(m.region==='aven'&&!m.room)add(317,()=>seedling(c,679,317,a))
     if(m.room){ellipse(c,288,row(263),21,cyan,.53*pitch);marker(c,288,row(269),a,cyan)}
     const target=g?.target
-    if(g&&target&&!g.foes.length&&distance(p,target)>98){
-      let prev=p
-      for(const [x,y] of g.path.slice(0,13)){
+    if(g&&g.trailOn&&target&&!g.foes.length&&distance(p,target)>42){
+      // Crisp animated pixel-art glowing trail along the actual walkable BFS route
+      // (zero per-bead radial gradients for locked 60 FPS even on software renderers).
+      let prev=p,travel=0
+      for(const [x,y] of g.path){
         const d=Math.hypot(x-prev.x,y-prev.y)
-        for(let l=0;l<d;l+=12){
+        for(let l=0;l<d;l+=10){
           const xx=prev.x+(x-prev.x)*l/d,yy=prev.y+(y-prev.y)*l/d
-          const len=Math.hypot(xx-p.x,yy-p.y)
-          if(len>27&&len<126)rect(c,xx,row(yy),3,2,'#ffe0a09e')
+          const distFromStart=travel+l
+          if(distFromStart>22&&distFromStart<290){
+            const pulse=.42+.45*Math.max(0,Math.sin(distFromStart*.09-a*5.2))
+            const fade=pulse*(1-distFromStart/340)
+            const ry=row(yy)
+            c.globalAlpha=fade*.42
+            rect(c,xx-3,ry-3,7,7,gold)
+            c.globalAlpha=fade
+            rect(c,xx-1,ry-1,3,3,gold)
+            if(pulse>.78)rect(c,xx,ry,1,1,ice)
+          }
         }
-        prev={x,y}
-        if(distance(prev,p)>127)break
+        travel+=d;prev={x,y}
+        if(travel>295)break
       }
+      c.globalAlpha=1
     }
     const actors=[...m.npcs]
     if(g&&g.here&&g.stage.actor&&!actors.some(o=>o.label===g.stage.actor)&&!g.escort){
       actors.push({...g.center,label:g.stage.actor,line:''})
     }
     for(const o of actors)if(nearby(o)){
-      add(o.y,()=>walker(c,o.label,o.x,o.y,distance(o,p)<93?Math.atan2(p.y-o.y,p.x-o.x):1.4,a))
+      add(o.y,()=>{
+        walker(c,o.label,o.x,o.y,distance(o,p)<93?Math.atan2(p.y-o.y,p.x-o.x):1.4,a)
+        if(g&&o.line.startsWith('nb:')&&!g.run.seenScenes.includes(o.line)&&!g.foes.length){
+          marker(c,o.x,o.y-42,a,'#6ef0d8')
+        }
+      })
     }
     if(g){
       for(const f of m.finds)if(!g.run.finds.includes(f.label)){

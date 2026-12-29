@@ -1,22 +1,24 @@
 import './style.css'
 import {pos} from './world.ts'
 import {chapter,allStages,commissions,type Beat} from './data.ts'
-import {blades,bladeKeys} from './equipment.ts'
+import {blades,weaponSlots,type WeaponSlot} from './equipment.ts'
 import {Game} from './game.ts'
 import {Cinema} from './cinema.ts'
 import {chart,Render} from './render.ts'
 import {Audio} from './audio.ts'
 import {portrait} from './actors.ts'
 import {lines,type Line} from './dialogue.ts'
+import {neighborScenes,beatText,sceneTitle,type CinScene} from './cinematics.ts'
 import {read,write,defaults,checkpoint,fresh,actions,clock,preferences,type Action,type Run} from './save.ts'
-import {btn,guide,panel,title,settings,hud,journal,cap,key,armory,designLab,starMapUI} from './ui.ts'
+import {btn,guide,panel,title,settings,hud,journal,cap,key,armory,designLab,starMapUI,hotbar,scenesPanel} from './ui.ts'
 import {Camera,views,otherView} from './camera.ts'
 import {StarMapView,currentPlanet,targetStageForPlanet,transitUnlocked,revealedPlanets,planetIds,type PlanetId} from './starmap.ts'
-import {t,locSpeaker,locMedal,locStage,locReason,locView,locRoom,bladeNames,planetNames,planetStatusLabel} from './i18n.ts'
+import {t,locSpeaker,locMedal,locStage,locReason,locView,locRoom,bladeNames,planetNames,planetStatusLabel,weaponSlotNames,weaponLockHint} from './i18n.ts'
 import type {Input} from './player.ts'
-import type {MusicCue} from './assets.ts'
+import {clipUrl,type MusicCue} from './assets.ts'
 
 const overlay=document.querySelector<HTMLElement>('#overlay')!,info=document.querySelector<HTMLElement>('#hud')!
+const hotbarEl=document.querySelector<HTMLElement>('#hotbar')!
 const render=new Render(),sound=new Audio(),cinema=new Cinema(),starmap=new StarMapView()
 const cameraButton=document.querySelector<HTMLButtonElement>('#camera')!
 const cinemaSkip=document.querySelector<HTMLButtonElement>('#cinema button')!
@@ -25,6 +27,53 @@ const input:Input={held:new Set(),press:new Set()}
 let opts=preferences(read('settings',{})),save=checkpoint(),run:Run=fresh(),g:Game
 let mode='title',parent='title',bind:Action|undefined,notice='',timer=0,idx=0,dialogue:Line[]=[],after=()=>{},sceneTime=0
 let smCanvas:HTMLCanvasElement|null=null
+let activeCin:CinScene|null=null,cinTime=0,cinBeatIdx=-1,cinReturn='play',cinCam=new Camera('cinematic')
+
+function unlockedSlots():WeaponSlot[]{
+  return weaponSlots.filter(s=>s==='sidearm'||run.unlockedBlades.includes(s))
+}
+function selectWeapon(slot:WeaponSlot,announce=true){
+  if(slot!=='sidearm'&&!run.unlockedBlades.includes(slot)){
+    if(announce&&g)g.info(weaponSlotNames[opts.lang][slot]+' · '+weaponLockHint[opts.lang][slot])
+    sound.play('clang')
+    return false
+  }
+  run.activeWeapon=slot
+  if(slot!=='sidearm')run.loadout.blade=slot
+  run.tutSteps??=[]
+  if(!run.tutSteps.includes('swap'))run.tutSteps.push('swap')
+  store();updateHotbar()
+  if(announce&&g)g.info(weaponSlotNames[opts.lang][slot])
+  sound.play('ui')
+  return true
+}
+function cycleWeapon(dir:1|-1){
+  const list=unlockedSlots()
+  if(list.length<2)return
+  const cur=Math.max(0,list.indexOf(run.activeWeapon||'sidearm'))
+  selectWeapon(list[(cur+dir+list.length)%list.length])
+}
+function updateHotbar(){
+  if(!g||mode!=='play'){hotbarEl.hidden=true;return}
+  hotbarEl.hidden=false
+  hotbarEl.innerHTML=hotbar(run,opts.lang)
+}
+hotbarEl.onmousedown=e=>{e.preventDefault();e.stopPropagation()}
+hotbarEl.onpointerdown=e=>{e.stopPropagation()}
+hotbarEl.onclick=e=>{
+  e.stopPropagation()
+  if(mode!=='play')return
+  const slot=(e.target as Element).closest('button')?.getAttribute('data-slot') as WeaponSlot|null
+  if(slot){sound.unlock();selectWeapon(slot)}
+}
+// Mouse wheel weapon cycling strictly during live gameplay outside overlays/star map!
+window.addEventListener('wheel',e=>{
+  if(mode!=='play'||Math.abs(e.deltaY)<4)return
+  if((e.target as Element).closest('#overlay'))return
+  e.preventDefault()
+  sound.unlock()
+  cycleWeapon(e.deltaY>0?1:-1)
+},{passive:false})
 
 function pickCue():MusicCue{
   if(mode==='complete'||['chart','logs','signal'].includes(run.stage))return 'cliffhanger_end'
@@ -51,8 +100,9 @@ function apply(){
   cameraButton.title=s.switchTo+' '+locView(opts.lang,otherView(opts.camera),views[otherView(opts.camera)])+' ('+shortcut+')'
   cameraButton.setAttribute('aria-label',s.cameraAria+', '+locView(opts.lang,opts.camera,views[opts.camera])+'. '+s.switchTo+' '+locView(opts.lang,otherView(opts.camera),views[otherView(opts.camera)]))
   cameraButton.setAttribute('aria-keyshortcuts',shortcut)
-  if(g)g.cam.mode=opts.camera
+  if(g){g.cam.mode=opts.camera;g.trailOn=opts.guideTrail}
   write('settings',opts)
+  updateHotbar()
 }
 function switchCamera(){
   opts.camera=otherView(opts.camera)
@@ -66,23 +116,29 @@ function toggleLang(){
   else if(mode==='guide')show('guide',guide(opts))
   else if(mode==='designlab')show('designlab',designLab(opts))
   else if(mode==='armory')show('armory',armory(run,opts))
+  else if(mode==='scenes')show('scenes',scenesPanel(run,opts.lang))
   else if(mode==='pause')pause()
   else if(mode==='log')show('log',journal(run,g,opts.lang))
+  else if(mode==='atlas')atlas()
   else if(mode==='starmap')renderStarMapUI()
   else if(mode==='milestone')board()
 }
-cameraButton.onmousedown=e=>e.preventDefault()
-cameraButton.onclick=()=>{
+cameraButton.onmousedown=e=>{e.preventDefault();e.stopPropagation()}
+cameraButton.onpointerdown=e=>{e.stopPropagation()}
+cameraButton.onclick=e=>{
+  e.stopPropagation()
   if(mode==='play'){sound.unlock();sound.play('ui');switchCamera();cameraButton.blur()}
 }
 function clear(){input.held.clear();input.press.clear();delete input.mouse}
 function show(state:string,html=''){
-  if(state!=='talk')sound.stopVoice()
+  if(state!=='talk'&&state!=='cinematic')sound.stopVoice()
   if(state!=='play'||mode!=='play')clear()
   document.querySelector<HTMLElement>('#game')!.dataset.mode=state
   cameraButton.hidden=state!=='play'
+  hotbarEl.hidden=state!=='play'
   mode=state;overlay.innerHTML=html;info.innerHTML='';timer=0
   smCanvas=state==='starmap'?overlay.querySelector<HTMLCanvasElement>('#starmap-canvas'):null
+  if(state==='play')updateHotbar()
   if(g)sound.setAmbience(state==='play'&&!g.m.room)
   sound.setMusic(pickCue())
 }
@@ -91,6 +147,7 @@ function store(){save=structuredClone(run);write('run',save)}
 function load(retry=false,camera=new Camera(opts.camera)){
   const stage=allStages.find(s=>s.id===run.stage)!
   g=new Game(stage,run,sound.play,camera)
+  g.trailOn=opts.guideTrail
   lastHud=""
   if(run.board){board();return}
   if(retry)notice=t(opts.lang).checkpointRestored
@@ -101,6 +158,10 @@ function start(r:Run){
   run.orders??=[]
   run.unlockedBlades??=['pulse']
   run.visited??=['aven']
+  run.activeWeapon??='sidearm'
+  run.seenScenes??=[]
+  run.tasks??=[]
+  run.tutSteps??=[]
   notice='';store();load()
 }
 function beat(b:Beat|undefined,next:()=>void){
@@ -110,6 +171,80 @@ function beat(b:Beat|undefined,next:()=>void){
     dialogue=lines(b[0],opts.lang);idx=0;after=next
     if(dialogue.length)talk();else next()
   })
+}
+// In-engine 10–14s animated 2.5D fallback cinematic (zero fake videos, skippable, EN/HI voice + subtitles).
+function startNeighborScene(keyStr:string,returnTo='play'){
+  const sc=neighborScenes[keyStr]
+  if(!sc)return
+  if(sc.rewardTask&&!run.tasks.includes(sc.rewardTask)){
+    run.tasks.push(sc.rewardTask);run.score+=150
+  }
+  run.seenScenes??=[]
+  const first=!run.seenScenes.includes(keyStr)
+  if(first)run.seenScenes.push(keyStr)
+  store()
+  // Respect cinematics toggle or repeat-visit concise mode
+  if(!opts.cinematics||(!first&&returnTo==='play')){
+    dialogue=sc.beats.map(b=>({id:b.id,name:b.name,words:beatText(b,opts.lang),expr:b.expr}))
+    idx=0;after=()=>show(returnTo==='scenes'?'scenes':'play')
+    talk();return
+  }
+  const launchFallback=()=>{
+    activeCin=sc;cinTime=0;cinBeatIdx=-1;cinReturn=returnTo
+    cinCam=new Camera('cinematic');cinCam.motion=false
+    show('cinematic',`<div class="cinema-bars"></div>
+      <div class="cinema-tag">${sceneTitle(sc,opts.lang)} · ${t(opts.lang).scenesTag}</div>
+      <section class="cinema-box"><canvas width="64" height="64"></canvas>
+        <div><h3></h3><p></p></div>
+        ${btn('skip-cin',cap('Q')+' '+t(opts.lang).skipScene,true)}
+      </section>`)
+    stepNeighborScene(0)
+  }
+  // If the creator supplied a real approved MP4/WebM clip, play it silently then sync dialogue.
+  if(clipUrl(sc.id)){
+    show('clip')
+    cinema.show(sc.id,()=>{
+      dialogue=sc.beats.map(b=>({id:b.id,name:b.name,words:beatText(b,opts.lang),expr:b.expr}))
+      idx=0;after=()=>show(returnTo==='scenes'?'scenes':'play')
+      talk()
+    })
+    return
+  }
+  launchFallback()
+}
+function stepNeighborScene(dt:number){
+  if(!activeCin)return
+  const sc=activeCin
+  cinTime+=dt
+  let accT=0,cur=0
+  for(let i=0;i<sc.beats.length;i++){
+    if(cinTime<accT+sc.beats[i].dur){cur=i;break}
+    accT+=sc.beats[i].dur
+    cur=sc.beats.length
+  }
+  if(cur>=sc.beats.length){finishNeighborScene();return}
+  const b=sc.beats[cur]
+  if(cur!==cinBeatIdx){
+    cinBeatIdx=cur
+    const h3=overlay.querySelector('.cinema-box h3')
+    const p=overlay.querySelector('.cinema-box p')
+    const cvs=overlay.querySelector<HTMLCanvasElement>('.cinema-box canvas')
+    if(h3)h3.textContent=locSpeaker(opts.lang,b.name)
+    if(p)p.textContent=beatText(b,opts.lang)
+    if(cvs)portrait(cvs,b.name,b.expr)
+    sound.playVoice(opts.lang,b.id)
+  }
+  const total=sc.beats.reduce((s,x)=>s+x.dur,0)
+  const k=Math.min(1,cinTime/total)
+  const pan=opts.motion&&!reducedMotion.matches?k:.5
+  cinCam.snap({x:sc.focusX+sc.panX*(pan-.5),y:sc.focusY+sc.panY*(pan-.5)},g.m)
+}
+function finishNeighborScene(){
+  sound.stopVoice()
+  const backTo=cinReturn
+  activeCin=null;cinBeatIdx=-1
+  if(backTo==='scenes')show('scenes',scenesPanel(run,opts.lang))
+  else{show('play');if(g)g.info(t(opts.lang).neighborDone)}
 }
 function talk(){
   const l=dialogue[idx],ui=t(opts.lang)
@@ -162,7 +297,7 @@ function renderStarMapUI(){
   show('starmap',html)
   if(smCanvas){
     smCanvas.onwheel=e=>{
-      e.preventDefault()
+      e.preventDefault();e.stopPropagation()
       starmap.zoomBy(e.deltaY>0?-.14:.14)
       sound.play('zoom')
     }
@@ -199,7 +334,7 @@ function won(){
 }
 function unlockBladesFor(stageId:string){
   let unlocked=''
-  for(const k of bladeKeys){
+  for(const k of ['pulse','sabre','tonfa','pike'] as const){
     if(blades[k].unlockStage===stageId&&!run.unlockedBlades.includes(k)){
       run.unlockedBlades.push(k)
       unlocked=bladeNames[opts.lang][k]
@@ -244,14 +379,15 @@ function atlas(){
   const ui=t(opts.lang)
   parent='play'
   show('atlas',panel(ui.districtMap,g.m.room?locRoom(opts.lang,g.m.room):locStage(opts.lang,g.stage.id,g.stage).title,
-    '<div class="atlas"><canvas width="540" height="370"></canvas><div><h3>'+ui.objective+'</h3><p>'+locStage(opts.lang,g.stage.id,g.stage).goal+'</p><p>'+ui.mapLegend+'</p><p>'+ui.mapNote+'</p>'+btn('starmap',ui.openStarMap)+btn('back',ui.returnBtn,true)+'</div></div>',true))
+    '<div class="atlas"><canvas width="540" height="370"></canvas><div><h3>'+ui.objective+'</h3><p>'+locStage(opts.lang,g.stage.id,g.stage).goal+'</p><p>'+ui.mapLegend+'</p><p>'+ui.mapNote+'</p>'+btn('toggle-trail',ui.guideTrail+' <b>'+(opts.guideTrail?ui.on:ui.off)+'</b>')+btn('starmap',ui.openStarMap)+btn('back',ui.returnBtn,true)+'</div></div>',true))
   chart(overlay.querySelector('canvas')!.getContext('2d')!,g)
 }
 function back(){
   if(mode==='pause')show('play')
   else if(mode==='confirm')home()
+  else if(mode==='cinematic')finishNeighborScene()
   else if(parent==='lost'&&mode==='settings')defeat()
-  else if(mode==='credits'||mode==='designlab'){
+  else if(mode==='credits'||mode==='designlab'||mode==='scenes'){
     if(parent==='log')show('log',journal(run,g,opts.lang))
     else show('guide',guide(opts))
   }
@@ -284,11 +420,15 @@ function doAction(id:string){
   else if(id==='replay'||id==='hard')start(fresh(id==='hard'))
   else if(id==='home')home()
   else if(id==='board')returnToBoard()
+  else if(id==='toggle-trail'){opts.guideTrail=!opts.guideTrail;apply();atlas()}
   else if(id==='starmap')openStarMap(mode)
   else if(id==='armory'){parent=mode;show('armory',armory(run,opts))}
+  else if(id==='scenes'){parent=mode;show('scenes',scenesPanel(run,opts.lang))}
+  else if(id.startsWith('play-scene-')){startNeighborScene(id.slice(11),'scenes')}
+  else if(id==='skip-cin'){finishNeighborScene()}
   else if(id.startsWith('equip-')){
     const k=id.slice(6) as typeof run.loadout.blade
-    if(run.unlockedBlades.includes(k)){run.loadout.blade=k;store();show('armory',armory(run,opts))}
+    if(run.unlockedBlades.includes(k)){selectWeapon(k,false);show('armory',armory(run,opts))}
   }
   else if(id==='designlab'){parent=mode;show('designlab',designLab(opts))}
   else if(id==='sm-in'){starmap.zoomBy(.18);sound.play('zoom')}
@@ -297,7 +437,6 @@ function doAction(id:string){
     const pid=id.slice(10) as PlanetId
     if(planetIds.includes(pid)){
       starmap.selected=pid
-      // Ensure zoom reveals the clicked planet smoothly.
       if(pid==='neris'&&starmap.targetZoom>.64)starmap.setZoom(.60)
       if(pid==='thalos'&&starmap.targetZoom>.42)starmap.setZoom(.40)
       if(pid==='veyra'&&starmap.targetZoom>.30)starmap.setZoom(.28)
@@ -335,7 +474,7 @@ function doAction(id:string){
     else if(id==='defaults'){opts=structuredClone(defaults);bind=undefined}
     else if(id==='quality')opts.quality=(opts.quality+1)%3
     else if(id==='camera')opts.camera=otherView(opts.camera)
-    else if(id==='type'||id==='motion'||id==='assist'||id==='large'||id==='muted')opts[id]=!opts[id]
+    else if(id==='type'||id==='motion'||id==='assist'||id==='large'||id==='muted'||id==='guideTrail'||id==='cinematics')opts[id]=!opts[id]
     apply();show('settings',settings(opts,bind))
   }
 }
@@ -369,6 +508,10 @@ window.onkeydown=e=>{
     show('settings',settings(opts,bind));return
   }
   if(mode==='clip'){cinema.skip();return}
+  if(mode==='cinematic'){
+    if(code==='KeyQ'||code==='Escape'||code==='Enter'||code==='Space')finishNeighborScene()
+    return
+  }
   if(mode==='talk'){
     if(code==='KeyQ'||code==='Escape'){sound.stopVoice();after()}
     else if(code==='Enter'||code==='Space'||a==='act')advance()
@@ -395,17 +538,15 @@ window.onkeydown=e=>{
     else if(a==='map')atlas()
     else if(a==='starmap')openStarMap('play')
     else if(a==='camera')cameraButton.click()
-    else if(/^Digit[1-4]$/.test(code)){
-      const bk=bladeKeys[Number(code.slice(5))-1]
-      if(bk&&run.unlockedBlades.includes(bk)&&run.loadout.blade!==bk){
-        run.loadout.blade=bk;store();g.info(bladeNames[opts.lang][bk]);sound.play('ui')
-      }
+    else if(/^Digit[1-5]$/.test(code)){
+      const slot=weaponSlots[Number(code.slice(5))-1]
+      if(slot)selectWeapon(slot)
     }
     else if(a){cameraButton.blur();input.held.add(a);input.press.add(a)}
     return
   }
   if(code==='Escape'||code==='Tab'&&mode==='log'||mode==='atlas'&&a==='map'){
-    if(['atlas','log','settings','guide','pause','credits','armory','designlab'].includes(mode))back()
+    if(['atlas','log','settings','guide','pause','credits','armory','designlab','scenes'].includes(mode))back()
     else if(mode==='confirm')home()
     return
   }
@@ -428,7 +569,11 @@ window.onblur=()=>{clear();if(mode==='play')pause()}
 let prev=performance.now(),acc=0,lastHud='',frames=0
 function tick(now:number){
   const dt=Math.min(.1,(now-prev)/1000);prev=now;frames++
-  if(mode==='play'||mode==='talk')run.elapsed+=dt
+  if(mode==='play'||mode==='talk'||mode==='cinematic')run.elapsed+=dt
+  if(mode==='cinematic'&&activeCin){
+    stepNeighborScene(dt)
+    render.draw(g.m,cinCam,now/1000,opts.quality,g,opts.motion)
+  }
   if(mode==='starmap'&&smCanvas){
     starmap.render(
       smCanvas,run,dt,opts.motion&&!reducedMotion.matches,
@@ -437,7 +582,7 @@ function tick(now:number){
     )
   }
   if(mode==='play'){
-    g.assist=opts.assist;acc+=dt
+    g.assist=opts.assist;g.trailOn=opts.guideTrail;acc+=dt
     g.cam.motion=opts.motion&&!reducedMotion.matches
     const found=run.finds.length
     const hadBoss=g.foes.some(e=>e.boss),hadFoes=g.foes.length>0
@@ -448,7 +593,8 @@ function tick(now:number){
     else if(g.status==='won')won()
     else if(g.side){
       const key=g.side;g.side=''
-      beat([key],()=>show('play'))
+      if(key.startsWith('nb:'))startNeighborScene(key,'play')
+      else beat([key],()=>show('play'))
     }
     else if((timer-=dt)<=0){
       const h=hud(g,opts,notice)
@@ -456,8 +602,8 @@ function tick(now:number){
       timer=.05
     }
   }else if(mode==='talk'){sceneTime+=dt;type()}
-  if(g&&!['title','confirm','complete','starmap'].includes(mode)&&(!['settings','guide','credits','designlab'].includes(mode)||parent!=='title'))render.play(g,opts.quality,opts.motion)
-  else if(mode!=='starmap')render.title(opts.motion?now/1000:0,opts.quality)
+  if(g&&!['title','confirm','complete','starmap','cinematic'].includes(mode)&&(!['settings','guide','credits','designlab','scenes'].includes(mode)||parent!=='title'))render.play(g,opts.quality,opts.motion)
+  else if(!['starmap','cinematic'].includes(mode))render.title(opts.motion?now/1000:0,opts.quality)
   requestAnimationFrame(tick)
 }
 // Read-only probe for browser regression drivers. No input or save shortcuts.
@@ -465,7 +611,8 @@ if(location.search.includes('qa=1'))Object.defineProperty(window,'ogRead',{get:(
   mode,frames,id:g?.stage.id,p:g?.p&&{...g.p},cam:g&&{...g.cam},target:g&&{...g.target},
   path:g?.path.map(p=>[...p]),focus:g?.focus,zone:g?.stage.region,room:g?.m.room,bolts:g?.bolts.map(b=>({...b})),
   foes:g?.foes.map(e=>({...e})),t:g?.t,run:structuredClone(run),line:dialogue[idx]?.id,energy:g?.energy,
-  lang:opts.lang,blade:run.loadout.blade,unlockedBlades:[...run.unlockedBlades],
+  lang:opts.lang,blade:run.loadout.blade,activeWeapon:run.activeWeapon,unlockedBlades:[...run.unlockedBlades],
+  trailOn:g?.trailOn,seenScenes:[...run.seenScenes],tasks:[...run.tasks],
   starmap:{zoom:starmap.zoom,selected:starmap.selected,revealed:revealedPlanets(starmap.zoom+.06),unlocked:transitUnlocked(run)},
   audio:{volume:opts.volume,musicVol:opts.musicVol,voiceVol:opts.voiceVol,muted:opts.muted,cue:sound.currentCue}
 })})
