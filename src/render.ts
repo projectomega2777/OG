@@ -12,13 +12,17 @@ import type {Pt} from './data.ts'
 import type {Game,SlashFx} from './game.ts'
 import type {Lang} from './save.ts'
 import {asset} from './assets.ts'
-import type {Camera} from './camera.ts'
+import type {Frame,View} from './camera.ts'
 import {gardenPlots,parcelSpot,observatoryConsole,watchtowerConsole,localInspects,liveNpcPos} from './daily.ts'
 import {timeOfDay,lightGrades,lerpGrade} from './lighting.ts'
 import {renderFracture} from './fracture.ts'
 import {renderFracture3D} from './fracture3d.ts'
+import {crownSize} from './avenArt.ts'
+import {current} from './avenTerrain.ts'
 
-type Frame=Pick<Camera,'x'|'top'|'width'|'height'|'pitch'>
+export interface WorldRenderer {
+  play(game:Readonly<Game>,quality:number,motion:boolean,lang:Lang):void
+}
 const titleFrame:Frame={x:3,top:32,width:576,height:324,pitch:1}
 
 function marker(c:Pen,x:number,y:number,t:number,color=gold){
@@ -76,8 +80,9 @@ function propImage(o:Prop,region:Region){
   if(art)return {img:art,pad:0}
   let img=shapes.get(o)
   if(!img){
-    const off=pen(Math.max(108,o.w+48),o.kind==='house'?186:112)
-    off.translate(off.canvas.width/2,off.canvas.height-6);object(off,o,region)
+    const tree=region==='aven'&&(o.kind==='tree'||o.kind==='pine')
+    const off=pen(tree?168:Math.max(108,o.w+48),o.kind==='house'?186:tree?154:112)
+    off.translate(Math.floor(off.canvas.width/2),off.canvas.height-6);object(off,o,region)
     img=off.canvas;shapes.set(o,img)
   }
   return {img,pad:6}
@@ -107,9 +112,9 @@ function drawProp(c:Pen,o:Prop,region:Region,t:number){
 
 export function obscures(o:Prop,p:Pt,pitch:number){
   const roof=o.kind==='house'
-  if(!roof&&o.kind!=='tree'&&o.kind!=='pine')return false
-  const width=roof?o.w/2+17:o.kind==='pine'?32:43
-  const height=roof?(o.w>=135?158:108):o.kind==='pine'?74:90
+  if(!roof&&o.kind!=='tree'&&o.kind!=='pine'&&o.kind!=='stall')return false
+  const width=roof||o.kind==='stall'?o.w/2+12:o.kind==='pine'?32:crownSize(o)*1.29
+  const height=roof?(o.w>=135||o.label==='Watchtower'?163:128):o.kind==='pine'?112:o.kind==='stall'?72:crownSize(o)*2.4
   return p.y<o.y&&Math.abs(o.x-p.x)<width&&(o.y-p.y)*pitch<height
 }
 
@@ -172,8 +177,13 @@ export function chart(c:Pen,g:Game){
   c.restore()
 }
 
-export class Render{
+export class Render implements WorldRenderer{
   c=document.querySelector('canvas')!.getContext('2d',{alpha:false})!
+  // The two Canvas backends share terrain, sprites and light transitions.
+  private readonly backends:Record<View,WorldRenderer>={
+    exploration:{play:(g,q,motion)=>this.draw(g.m,g.cam,g.t,q,g,motion,true)},
+    cinematic:{play:(g,q,motion)=>this.draw(g.m,g.cam,g.t,q,g,motion)}
+  }
   private curGrade=lightGrades.morning
   private lastZone=''
   title(t:number,q:number){
@@ -197,14 +207,16 @@ export class Render{
     const snap=!motion||this.lastZone!==g.stage.region
     this.curGrade=snap?targetGrade:lerpGrade(this.curGrade,targetGrade,0.04)
     this.lastZone=g.stage.region
-    this.draw(g.m,g.cam,g.t,q,g,motion)
+    this.backends[g.cam.mode].play(g,q,motion,lang)
   }
-  draw(m:World,cam:Frame,t:number,q:number,g?:Game,motion=true){
+  draw(m:World,cam:Frame,t:number,q:number,g?:Readonly<Game>,motion=true,orthographic=false){
     const {x:px,top,width:w,height:h,pitch}=cam
     const c=this.c,p=g?.p||{x:394,y:282},py=top/pitch
     const row=(y:number)=>Math.round(y*pitch)
+    const flat=orthographic&&pitch===1
+    const aspect=flat?1:.78*pitch
     const ring=(x:number,y:number,r:number,color:string)=>{
-      disk(c,x,row(y),r,color+'26',.78*pitch);ellipse(c,x,row(y),r,color,.78*pitch,2)
+      disk(c,x,row(y),r,color+'26',aspect);ellipse(c,x,row(y),r,color,aspect,2)
     }
     const a=motion?t:0
     if(c.canvas.width!==w)c.canvas.width=w
@@ -214,9 +226,14 @@ export class Render{
     if(!bg){bg=landscape(m);ground.set(m,bg)}
     c.save();c.translate(-px,-top)
     const sy=Math.max(0,Math.floor(top/pitch)),sh=Math.min(m.h-sy,Math.ceil(h/pitch)+2)
-    c.drawImage(bg,px,sy,w,sh,px,row(sy),w,row(sy+sh)-row(sy))
+    if(flat)c.drawImage(bg,px,top,w,h,px,top,w,h)
+    else c.drawImage(bg,px,sy,w,sh,px,row(sy),w,row(sy+sh)-row(sy))
     // Animated water ripples & cliffside waterfall mist spray
     for(const b of m.waters){
+      if(m.region==='aven'){
+        if(b.right>=px&&b.left<=px+w)current(c,b,a,row,sy,sy+sh)
+        continue
+      }
       for(let j=0;j<Math.ceil(m.h/4);j++){
         const y=(j*4+Math.floor(a*9))%m.h
         if(row(y)<top||row(y)>top+h)continue
@@ -250,7 +267,15 @@ export class Render{
       add(o.y,()=>{
         if(obscures(o,p,pitch))c.globalAlpha=.30
         else if(g&&(g.foes.some(e=>obscures(o,e,pitch))||g.escort&&obscures(o,g.escort,pitch)))c.globalAlpha=.46
-        drawProp(c,o,m.region,motion&&q?a:0);c.globalAlpha=1
+        drawProp(c,o,m.region,motion&&q?a:0)
+        if(m.region==='aven'&&o.kind==='fountain'){
+          for(const d of [-1,1])for(let i=0;i<4;i++){
+            const f=(a*.88+i*.25)%1
+            rect(c,o.x+d*(4+f*o.w*.38),o.y-o.h*.46-36+f*f*27,1,2,'#ddffffbd')
+            rect(c,o.x+d*o.w*.38-f*5,o.y-o.h*.46-9+f*4,2+f*7,1,'#b2eff2aa')
+          }
+        }
+        c.globalAlpha=1
       })
     }
     // Handcrafted garden planters & Lina's potted seedling (dry → blooming!)
@@ -320,7 +345,7 @@ export class Render{
       const earlier=g?liveNpcPos(o,t-.15,p,g.foes.length>0):o
       const walking=lp.x!==earlier.x||lp.y!==earlier.y
       add(lp.y,()=>{
-        walker(c,o.label,lp.x,lp.y,walking?Math.atan2(lp.y-earlier.y,lp.x-earlier.x):distance(lp,p)<93?Math.atan2(p.y-lp.y,p.x-lp.x):1.4,a,walking?t*5:0)
+        walker(c,o.outfit||o.label,lp.x,lp.y,walking?Math.atan2(lp.y-earlier.y,lp.x-earlier.x):distance(lp,p)<93?Math.atan2(p.y-lp.y,p.x-lp.x):1.4,a,walking?t*9:0)
         if(g&&o.line.startsWith('nb:')&&!g.run.seenScenes.includes(o.line)&&!g.foes.length){
           marker(c,lp.x,lp.y-46,a,'#6ef0d8')
         }
@@ -349,8 +374,8 @@ export class Render{
             if(g.stage.id==='escort'||g.stage.ambush){
               disk(c,unit.x,unit.y-10,9,night);disk(c,unit.x,unit.y-10,5,cyan)
             }else walker(c,'Survivor',unit.x,unit.y,1.4,t,distance(unit,p)>27?t*10:0)
-            disk(c,unit.x,unit.y,13,cyan+'26',.78*pitch)
-            ellipse(c,unit.x,unit.y,13,cyan,.78*pitch,2)
+            disk(c,unit.x,unit.y,13,cyan+'26',aspect)
+            ellipse(c,unit.x,unit.y,13,cyan,aspect,2)
           })
         }
         for(const e of g.foes){
@@ -377,7 +402,7 @@ export class Render{
         }
         for(const s of g.strikes){
           ring(s.x,s.y,27,s.t>0?'#ff6253':ice)
-          if(s.t>0)ellipse(c,s.x,row(s.y),s.t*32,gold,.77*pitch)
+          if(s.t>0)ellipse(c,s.x,row(s.y),s.t*32,gold,aspect)
           else glow(c,s.x,row(s.y),47,'#ff845acc')
         }
       }
@@ -418,8 +443,8 @@ export class Render{
         const pic=asset('fx/relic'),r=(.52-g.pulse)*310
         if(pic)c.drawImage(pic,Math.floor(r/21)*128,0,128,128,p.x-r,p.y-r,r*2,r*2)
         else{
-          disk(c,p.x,p.y,r,'#c689ff26',.78*pitch)
-          ellipse(c,p.x,p.y,r,'#c689ff',.78*pitch,2)
+          disk(c,p.x,p.y,r,'#c689ff26',aspect)
+          ellipse(c,p.x,p.y,r,'#c689ff',aspect,2)
         }
       }
     })
@@ -493,7 +518,7 @@ export class Render{
       // Crisp tiny lantern wick pixel glint ONLY at evening/night — zero wide overlapping halos!
       if(q&&gr.lampAlpha>.14)for(const o of objects){
         if(o.kind!=='lamp')continue
-        rect(c,o.x-px-1,row(o.y)-top-29,3,4,'#f5d79b')
+        rect(c,o.x-px-1,row(o.y)-top-(m.region==='aven'?44:29),3,4,'#f5d79b')
       }
     }
     if(g?.p.hit)rect(c,0,0,w,h,'#ff51462c')

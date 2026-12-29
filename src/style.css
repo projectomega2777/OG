@@ -134,6 +134,8 @@ html[lang="hi"] .cinema-box p{font-size:1.42cqw;line-height:1.5}
 #game>#camera{inset:auto 2% 3% auto;padding:.55cqw .78cqw;gap:.6cqw;background:#110f23ed;border-color:#776796;font-size:1.15cqw;min-height:24px}
 #game>#camera[hidden]{display:none}
 #camera svg{width:1.55cqw;color:var(--ice)}
+#camera small{color:#c9b8da;font:inherit;font-size:1cqw}
+#camera span{color:var(--ice)}
 #game>#camera:is(:hover,:focus-visible){color:var(--ice);border-color:var(--ice);background:#28213e}
 #game>#camera:focus-visible{outline:2px solid var(--ice);outline-offset:2px}
 #game>#camera kbd{font-size:1.0cqw}

@@ -38,7 +38,7 @@ export const actionHi:Record<Action,string>={
 }
 
 export const viewHi:Record<View,string>={
-  exploration:'एक्सप्लोरेशन व्यू',cinematic:'सिनेमैटिक व्यू'
+  exploration:'2D ऊपर से',cinematic:'2.5D तिरछा'
 }
 
 export const bladeNames:Record<Lang,Record<BladeKey,string>>={
@@ -115,7 +115,7 @@ export const uiStrings={
     rebindPrompt:'Press a letter, digit, Shift or Space. Esc cancels. Matching keys swap.',
     back:'Back',restoreDefaults:'Restore defaults',
     envoyTraining:'Envoy training',
-    guideP1:'Switch between wide Exploration View and close Cinematic View. Scroll or press G for the interactive Star Map. Gold marks your objective. Blue doors lead indoors. Violet discoveries raise maximum health. Shoot crates to heal.',
+    guideP1:'Use the view button to switch between 2D Top-down and 2.5D Angled. Press G for the interactive Star Map. Gold marks your objective. Blue doors lead indoors. Violet discoveries raise maximum health. Shoot crates to heal.',
     guideP2:'Hold fire to track nearby enemies, or aim and shoot with the mouse. Strike (K) chains 3-hit combos, breaks shields and reflects fire. Use 1–4 to swap unlocked blades.',
     credits:'Credits',
     creditsBody:'Original story, world and characters by the creator of OG.<br>Temporary pixel scenery, characters, procedural star map and Web Audio effects are project-authored. Optional music and voice assets load cleanly when supplied.',
@@ -212,7 +212,7 @@ export const uiStrings={
     rebindPrompt:'कोई अक्षर, अंक, Shift या Space दबाएँ। Esc रद्द करता है।',
     back:'वापस',restoreDefaults:'डिफ़ॉल्ट लौटाएँ',
     envoyTraining:'दूत प्रशिक्षण',
-    guideP1:'एक्सप्लोरेशन और सिनेमैटिक व्यू के बीच बदलें। इंटरैक्टिव स्टार मैप के लिए G दबाएँ या स्क्रॉल करें। सोना लक्ष्य दिखाता है। नीले दरवाज़े अंदर ले जाते हैं। बैंगनी खोजें अधिकतम स्वास्थ्य बढ़ाती हैं।',
+    guideP1:'व्यू बटन से 2D ऊपर से और 2.5D तिरछे दृश्य के बीच बदलें। इंटरैक्टिव स्टार मैप के लिए G दबाएँ। सोना लक्ष्य दिखाता है। नीले दरवाज़े अंदर ले जाते हैं। बैंगनी खोजें अधिकतम स्वास्थ्य बढ़ाती हैं।',
     guideP2:'गोली चलाने के लिए फ़ायर दबाए रखें या माउस से निशाना लगाएँ। K से 3-वार कॉम्बो, ढाल तोड़ना और शॉट पैरी करें। अनलॉक ब्लेड बदलने के लिए 1–4 दबाएँ।',
     credits:'श्रेय',
     creditsBody:'मूल कहानी, दुनिया और पात्र OG के रचनाकार द्वारा बनाए गए हैं।<br>अस्थायी पिक्सेल दृश्य, पात्र, प्रोसीजरल स्टार मैप और Web Audio प्रभाव प्रोजेक्ट-निर्मित हैं। संगीत व वॉइस फ़ाइलें जोड़ने पर स्वतः चलेंगी।',
@@ -398,7 +398,15 @@ export function locReason(lang:Lang,reason:string){
   if(reason==='Missed extraction')return uiStrings.hi.missedExtract
   return reason
 }
+const stallCards:Record<string,Record<Lang,string>>={
+  plum:{en:'Orchard fruit · Follow the western path to the orchard',hi:'ताज़े फल · पश्चिम का रास्ता बाग तक जाता है'},
+  amber:{en:'Bread basket · Cliff Bakery lies south of Market Hall',hi:'रोटी की टोकरी · क्लिफ़ बेकरी बाज़ार भवन के दक्षिण में है'},
+  teal:{en:'River fruit · Four bridges cross the gorge',hi:'नदी किनारे के फल · घाटी पर चार पुल हैं'},
+  rose:{en:'Cut flowers · Look for three planters near the estate',hi:'ताज़े फूल · हवेली के पास तीन गमले खोजें'},
+  violet:{en:'Ribbon stall · Check the board inside Market Hall',hi:'रिबन की दुकान · बाज़ार भवन के अंदर सूचना पट्ट देखें'}
+}
 export function locNotice(lang:Lang,notice:string){
+  if(notice?.startsWith('stall.'))return stallCards[notice.slice(6)]?.[lang]||''
   if(lang!=='hi'||!notice)return notice
   if(notice==='Checkpoint restored')return uiStrings.hi.checkpointRestored
   if(notice==='Evidence archived')return uiStrings.hi.evidenceSaved
@@ -427,6 +435,7 @@ export function locFocus(lang:Lang,action:string,label:string){
   if(lang!=='hi')return label
   const s=uiStrings.hi
   if(action==='water')return 'पौधे को पानी दें'
+  if(action==='browse')return 'दुकान देखें'
   if(action==='parcel-pick')return 'पार्सल उठाएँ'
   if(action==='parcel-deliver')return 'पार्सल दें: '+locSpeaker('hi',label.slice(18))
   if(action==='observe')return 'आकाश देखें'

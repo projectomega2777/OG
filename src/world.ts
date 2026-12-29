@@ -5,8 +5,9 @@ export type Kind='house'|'tree'|'pine'|'lamp'|'wall'|'flower'|'rock'|'fountain'|
 export interface Prop extends Pt {kind:Kind;w:number;h:number;seed:number;label:string}
 export interface Road{points:XY[];width:number}
 export interface Landmark extends Pt{label:string}
-export type Npc=Landmark&{line:string}
-export interface Water{left:number;right:number;crossings:number[]}
+export type Npc=Landmark&{line:string;outfit?:'Florist'|'Porter'|'Ranger'|'Scholar';errand?:XY}
+export interface Water{left:number;right:number;crossings:number[];falls:XY[]}
+export const halfBridge=37
 export class World{
   region:Region;room:string
   w=1800;h=1240
@@ -25,9 +26,9 @@ export class World{
   }
   npc(label:string,x:number,y:number,line=''){this.npcs.push({label,x,y,line})}
   find(label:string,x:number,y:number){this.finds.push({label,x,y})}
-  river(left:number,right:number,...crossings:number[]){this.waters.push({left,right,crossings})}
+  river(left:number,right:number,...crossings:number[]){this.waters.push({left,right,crossings,falls:[]})}
   water(x:number,y:number,r=0){
-    return this.waters.some(b=>x>b.left-r&&x<b.right+r&&!b.crossings.some(v=>Math.abs(y-v)<37-r))
+    return this.waters.some(b=>x>b.left-r&&x<b.right+r&&!b.crossings.some(v=>Math.abs(y-v)<halfBridge-r))
   }
   solid(x:number,y:number,r=7){
     const edge=this.room?31:23
@@ -77,7 +78,8 @@ export function avenue(){
   // Expanded semi-open mountain cliff-top neighborhood (2320x1520).
   // Preserves all original west/central coordinates and adds Market Quarter + South Cascade Park.
   m.w=2320;m.h=1520
-  m.river(921,1025,305,735,1050,1320)
+  m.river(909,1039,305,735,1050,1320)
+  m.waters[0].falls=[[126,224],[1386,1500]]
   // Core original homes & civic buildings
   m.home('Vale Estate',394,234,196)
   m.home('Observatory',739,207,140)
@@ -99,6 +101,21 @@ export function avenue(){
   m.npc('Nera',590,1332,'nb:nera')
   m.npc('Vey',1360,1332,'nb:vey')
   m.npc('Resident',233,614);m.npc('Resident',305,956);m.npc('Resident',1810,645);m.npc('Resident',1190,1338)
+  // Round trips start and end on the public side of each counter or gate.
+  function local(outfit:Npc['outfit'],x:number,y:number,tx:number,ty:number){
+    m.npcs.push({label:'Resident',line:'',outfit,x,y,errand:[tx,ty]})
+  }
+  local('Florist',162,340,191,329)
+  local('Porter',340,356,377,393)
+  local('Scholar',545,342,584,327)
+  local('Ranger',894,315,969,310)
+  local('Florist',1826,496,1866,552)
+  local('Scholar',2072,502,2125,526)
+  local('Porter',1995,607,2043,591)
+  local('Ranger',1746,618,1792,550)
+  local('Porter',1831,842,1862,872)
+  local('Florist',2054,849,2022,903)
+  local('Scholar',347,746,322,702)
   // Original core street network
   m.road(59,[394,233],[394,410],[351,517],[353,622],[407,724],[406,902],[530,1031],[779,1030],[974,1050],[1198,1085],[1315,997])
   m.road(48,[140,355],[291,342],[394,354],[558,329],[677,328],[845,303],[970,305],[1144,295])
@@ -121,13 +138,34 @@ export function avenue(){
   m.road(38,[782,976],[780,1180],[590,1280])
   m.road(36,[1315,997],[1360,1160],[1360,1280])
   m.road(34,[1960,720],[2160,760],[2180,1080],[1960,1260],[1820,1260])
+  // Broader courses under the estate steps, the eastern arcade and civic squares.
+  m.road(94,[214,341],[355,336],[474,321],[540,332],[688,328],[799,302],[895,305])
+  m.road(74,[386,231],[397,333],[356,507])
+  m.road(69,[236,278],[384,257],[509,274])
+  m.road(89,[1780,568],[1925,616],[2070,553],[2087,464])
+  m.road(90,[1800,472],[1840,579],[1866,685],[1958,705],[2088,623])
+  m.road(83,[1827,811],[1940,862],[2068,829])
+  m.road(84,[292,734],[423,719],[508,740])
   // Market Plaza & South Cascade gathering hubs
   m.add('fountain',531,297,53,34)
   m.add('fountain',401,702,62,39)
   m.add('fountain',1890,695,54,35)
   // Market stalls framing the east Market Terrace (colorful pixel awnings, non-blocking)
   for(const [sx,sy,lbl] of [[1825,470,'amber'],[2088,470,'teal'],[1830,820,'rose'],[2065,830,'violet']] as const){
-    m.add('stall',sx,sy,58,28,lbl)
+    m.add('stall',sx,sy,88,35,lbl)
+  }
+  m.add('stall',209,314,88,34,'plum')
+  m.add('stall',836,274,77,32,'teal')
+  m.add('stall',280,685,78,31,'rose')
+  m.add('stall',1757,537,74,32,'plum')
+  m.add('stall',2093,573,86,33,'amber')
+  for(const [x,y,w] of [[333,254,48],[454,249,43],[591,235,97],[779,240,34],[868,409,59],
+    [321,601,68],[564,795,80],[103,866,79],[621,1160,94],[854,1214,86],[1267,1378,77],
+    [1775,716,65],[2070,722,83],[1848,940,53],[2032,940,47],[1880,1103,80]]){
+    m.add('wall',x,y,w,7,y>500?'rail':'terrace')
+  }
+  for(const [x,y] of [[317,177],[465,189],[857,449],[1100,398],[1836,411],[2096,389],[2024,688],[1788,902],[1850,1006],[666,677],[583,811]]){
+    if(!m.solid(x,y,20))m.add('tree',x,y,18,14,'orchard')
   }
   // Scenic wooden overlook benches
   for(const [bx,by] of [[575,126],[626,126],[1845,670],[1935,670],[1570,1060],[1145,1340],[700,1340]] as const){
@@ -137,10 +175,10 @@ export function avenue(){
     m.add('tree',x,224,21,14);m.add('flower',x,260,62,23)
     m.add('flower',x,416,84,27);m.add('lamp',x,389,7,6)
   }
-  for(const [x,y] of [[179,238],[232,315],[607,198],[849,207],[818,397],[231,432],[443,461],[610,850],[476,968],[642,1051],[166,887],[295,827],[146,1055],[826,823],[615,304],[1745,270],[2150,310],[2210,640],[2120,1240],[1705,1390],[430,1380],[720,1395],[1180,1410]]){
+  for(const [x,y] of [[179,238],[607,198],[849,207],[818,397],[231,432],[443,461],[610,850],[476,968],[642,1051],[166,887],[295,827],[146,1055],[826,823],[615,304],[1745,270],[2150,310],[2210,640],[2120,1240],[1705,1390],[430,1380],[720,1395],[1180,1410]]){
     m.add('tree',x,y,19,15)
   }
-  for(const [x,y] of [[300,364],[449,347],[610,349],[696,285],[170,658],[288,733],[452,683],[642,759],[816,779],[228,981],[552,926],[810,1020],[1122,730],[1103,314],[1314,960],[1820,580],[2085,580],[1885,990],[2025,1010],[1760,1245],[1460,1300],[1120,1300],[845,1300],[485,1315]])m.add('lamp',x,y,7,6)
+  for(const [x,y] of [[300,364],[449,347],[610,349],[696,285],[170,658],[288,733],[452,683],[642,759],[816,779],[228,981],[552,926],[810,1020],[1122,730],[1103,314],[1314,960],[1820,580],[2144,580],[1885,990],[2025,1010],[1760,1245],[1460,1300],[1120,1300],[845,1300],[485,1315]])m.add('lamp',x,y,7,6)
   for(const x of [621,743])m.add('flower',x,396,65,26)
   m.add('flower',676,276,65,20)
   m.add('flower',1825,600,56,22)
@@ -156,7 +194,8 @@ export function avenue(){
   m.find('Glasswood',1493,222);m.find('South overlook',1615,1020);m.find('River shrine',1101,583)
   m.find('Market terrace',2095,695);m.find('Cascade park',1160,1385)
   m.boxes=[[256,694],[359,856],[655,605],[1086,318],[1260,622],[1600,674],[1207,1021],[788,696],[1790,740],[1995,1140],[710,1245]]
-  decorate(m,chapterAnchors('aven'),310)
+  const errands=m.npcs.flatMap(n=>n.errand?[n.errand]:[])
+  decorate(m,[...chapterAnchors('aven'),...errands],310)
   return m
 }
 // Minimum distance to the spine of a paved lane, negative within the lane.
@@ -179,6 +218,9 @@ export function decorate(m:World,anchors:XY[],count:number){
     if([...anchors,...m.boxes].some(([a,b])=>Math.hypot(x-a,y-b)<79))continue
     if([...m.npcs,...m.finds].some(a=>Math.hypot(x-a.x,y-a.y)<43))continue
     const kind:Kind=industrial?(r()<.44?'cargo':r()<.52?'pylon':'rock'):(r()<.16?'rock':r()<.54?'tree':'pine')
+    // The estate has two planted rows. Keep a clear path behind each
+    // blossom tree, between the entrance court and the northern terrace.
+    if(m.region==='aven'&&y>148&&y<210&&(Math.abs(x-514)<32||Math.abs(x-276)<32))continue
     m.add(kind,x,y,kind==='cargo'?34:19,kind==='cargo'?23:14)
     if(!--count)break
   }

@@ -100,6 +100,7 @@ function apply(){
   document.querySelector('#game')!.classList.toggle('large',opts.large)
   const shortcut=key(opts.keys.camera)
   cameraButton.querySelector('span')!.textContent=locView(opts.lang,opts.camera,views[opts.camera])
+  cameraButton.querySelector('small')!.textContent=opts.camera==='exploration'?'↔ 2.5D':'↔ 2D'
   cameraButton.querySelector('kbd')!.textContent=shortcut
   cameraButton.title=s.switchTo+' '+locView(opts.lang,otherView(opts.camera),views[otherView(opts.camera)])+' ('+shortcut+')'
   cameraButton.setAttribute('aria-label',s.cameraAria+', '+locView(opts.lang,opts.camera,views[opts.camera])+'. '+s.switchTo+' '+locView(opts.lang,otherView(opts.camera),views[otherView(opts.camera)]))

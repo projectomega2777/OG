@@ -6,6 +6,8 @@ import {specimenTree,residence,flowers,polygon,wallSegment,rockCluster} from './
 import {groundCover,flagstones,riverGorge} from './terrain.ts'
 import type {Region} from './data.ts'
 import type {World,Prop} from './world.ts'
+import {avenObject} from './avenArt.ts'
+import {avenueStones,gorge,plateau} from './avenTerrain.ts'
 
 const ink='#1e192d'
 const themes={
@@ -37,7 +39,8 @@ function paving(c:Pen,m:World){
     mask.fillStyle='#fff';mask.beginPath()
     mask.ellipse(x,y,x>1200?184:115,x>1200?135:85,0,0,7);mask.fill()
   }
-  flagstones(c,mask,m)
+  if(m.region==='aven')avenueStones(c,mask,m)
+  else flagstones(c,mask,m)
   if(m.region==='aven'){
     for(const [x,y] of m.rings){
       const rx=x>1200?149:92,ry=Math.round(rx*.72)
@@ -358,25 +361,16 @@ export function landscape(m:World){
     return c.canvas
   }
   groundCover(c,m)
-  paving(c,m);water(c,m)
+  paving(c,m)
+  if(m.region!=='aven')water(c,m)
   if(m.region==='aven'){
-    for(const x of [369,419])for(let y=252;y<327;y+=6){
-      rect(c,x,y,1,5,'#d5bda2');rect(c,x+1,y,1,5,'#76676e')
-    }
-    const x=394,y=308
+    const x=394,y=327
     disk(c,x,y,21,'#82777e',.7);ellipse(c,x,y,21,'#d6bfa1',.7)
     ellipse(c,x,y,17,'#b6a794',.7)
     for(let i=0;i<8;i++){
       const a=i*Math.PI/4,n=i%2?11:18,u=Math.cos(a),v=Math.sin(a)
       polygon(c,'#c8b89e',[[x,y],[x+u*n,y+v*n*.7],[x-v*3,y+u*2]])
       polygon(c,'#726772',[[x,y],[x+v*3,y-u*2],[x+u*n,y+v*n*.7]])
-    }
-    for(const side of [-1,1]){
-      for(let j=0;j<135;j++){
-        const f=r(),bx=x+side*(34+23*f+Math.sin(f*3.1)*11)+r(6),by=252+f*60+r(3)
-        disk(c,bx,by,2+r(1.8),'#4c665a',.58);rect(c,bx-1,by-1,3,1,'#9aa67d')
-        if(j%4===0)rect(c,bx-1,by-2,2,2,j%3?'#e4b896':'#ba9cae')
-      }
     }
   }
   if(m.region==='aven')for(const f of m.finds)landmark(c,f.x,f.y,f.label)
@@ -386,6 +380,7 @@ export function landscape(m:World){
     if(o.kind==='house'){
       disk(c,x,y+2,w*.58,'#15102838',.20)
       rect(c,x-w/2+2,y-4,w-4,7,'#16122940')
+      if(m.region==='aven')continue
       for(const s of [-1,1])glow(c,x+s*30,y+12,12,'#ffaf4712')
       for(let a=0;a<4;a++){
         rect(c,x-19-a*3,y+14-a*4,38+a*6,5,'#493956')
@@ -397,7 +392,8 @@ export function landscape(m:World){
       disk(c,x+4,y-1,w*.56,'#0c0e2740',.28)
     }
   }
-  clifftopEdges(c,m);riverGorge(c,m)
+  if(m.region==='aven'){plateau(c,m);gorge(c,m)}
+  else{clifftopEdges(c,m);riverGorge(c,m)}
   return c.canvas
 }
 
@@ -518,6 +514,7 @@ function drawPylon(c:Pen,o:Prop,region:Region){
 }
 
 export function object(c:Pen,o:Prop,region:Region='aven'){
+  if(region==='aven'&&avenObject(c,o))return
   const r=rand(o.seed),w=o.w,h=o.h
   switch(o.kind){
     case 'tree':case 'pine':specimenTree(c,o,region);break

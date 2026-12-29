@@ -74,8 +74,12 @@ try{
   const before=await read()
   const first=defaults.camera,second=otherView(first)
   await check(first);await shot(first)
-  await key.press('KeyC')
-  await page.waitForFunction(()=>window.ogRead.cam.width>448&&window.ogRead.cam.width<768)
+  // Start watching before sending the key. A busy runner can deliver
+  // the key-up acknowledgement after the 360 ms transition has ended.
+  await Promise.all([
+    page.waitForFunction(()=>window.ogRead.cam.width>448&&window.ogRead.cam.width<768),
+    key.press('KeyC')
+  ])
   await check(second);await shot(second)
   await change(first,'button')
   const after=await read()

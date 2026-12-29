@@ -74,6 +74,15 @@ export const npcPatrols:Record<string,{dx:number;dy:number;speed:number}>={
 }
 
 export function liveNpcPos(n:Npc,t:number,player:Pt,activeCombat:boolean):Pt{
+  if(n.errand){
+    const [x,y]=n.errand
+    const duration=Math.hypot(x-n.x,y-n.y)/22
+    const cycle=2*duration+6
+    const seconds=((t+n.x*.37)%cycle+cycle)%cycle
+    // Pause at each end to browse or watch the road. Conversations pause game time.
+    const u=Math.max(0,Math.min(1,(Math.min(seconds,cycle-seconds)-1.5)/duration))
+    return {x:Math.round(n.x+(x-n.x)*u),y:Math.round(n.y+(y-n.y)*u)}
+  }
   const p=npcPatrols[n.label]
   if(!p||activeCombat||Math.hypot(player.x-n.x,player.y-n.y)<72)return {x:n.x,y:n.y}
   const offset=Math.sin(t*p.speed)

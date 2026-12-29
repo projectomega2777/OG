@@ -225,12 +225,12 @@ function paintCompactCharacter(
   const bend=low?3.5:stopping?1.5:pose==='hit'?2:0
   const tilt=(low?2.5:stopping?-1.2:pose==='recoil'&&phase<3?-1.8:lean*1.5)
   const wide=1-side*.42
-  const capeDrag=sway*3.6+(walk?cycle*2.1:Math.sin(phase*.78)*.9)
+  const capeDrag=Math.abs(sway)*4+(walk?cycle*2.1:Math.sin(phase*.78)*1.2)
   const P=(col:string,pts:Point[])=>polygon(c,col,pts)
   const shadowCol='#17122668'
 
   // Ground contact shadow anchors character firmly to terrain
-  disk(c,0,-1,9,'#14102488',.34)
+  disk(c,1,-1,12,'#14102466',.34)
   disk(c,0,-1,6,'#100b2055',.28)
 
   // Compact grounded boots & legs with believable alternating planting
@@ -240,17 +240,18 @@ function paintCompactCharacter(
     const hipX=d*2.7*wide,footX=hipX+side*stride
     const footY=-1.5-lift+dy*stride*.45
     const kneeY=-6.5+bend*.4-lift*.35
-    line(c,hipX,-11+bend,footX,kneeY,ink,4)
-    line(c,footX,kneeY,footX,footY,ink,4)
-    line(c,hipX,-11+bend,footX,kneeY,d<0?'#383344':'#4f485e',2.5)
-    line(c,footX,kneeY,footX,footY,boot,2.5)
+    line(c,hipX-2,-11+bend,footX-2,kneeY,ink,5)
+    line(c,footX-2,kneeY,footX-2,footY-1,ink,5)
+    line(c,hipX-1,-11+bend,footX-1,kneeY,d<0?'#383344':'#4f485e',3)
+    line(c,footX-1,kneeY,footX-1,footY,boot,3)
+    rect(c,footX-1,kneeY+2,3,1,'#90716a')
     // Cute rounded boot toe
     rect(c,footX-2,footY-1,4+Math.round(side*1.5),3,ink)
     rect(c,footX-1,footY,2+Math.round(side*1.2),1,'#8c767c')
   }
 
   c.save()
-  c.translate(tilt,bend-bounce)
+  c.translate(Math.round(tilt),Math.round(bend-bounce))
 
   // Billowing iconic cape tab (back layer for NICRIS, Ivara, Vey)
   if(hero||ivara||vey){
@@ -258,6 +259,13 @@ function paintCompactCharacter(
     const cLight=hero?'#9b76d4':ivara?'#7e5d9e':'#4b5678'
     const cEdge=hero?'#c8aff2':ivara?gold:'#8a96bd'
     const hem=hero?-5:-4
+    if(hero){
+      const end=-16-capeDrag-side*3,wave=hem-2-(walk?3:0)-Math.sin(phase*.78)*2
+      P(ink,[[-5,-22],[-12,-18],[end+2,wave-6],[end-1,wave+1],[end+4,wave-1],[-9,hem+2],[-1,-12]])
+      P('#633281',[[-6,-21],[-11,-17],[end+3,wave-6],[end,wave-1],[end+4,wave-3],[-9,hem],[-2,-13]])
+      P('#a55bc1',[[-6,-20],[-12,-15],[end+2,wave-4],[-10,-14]])
+      line(c,end+4,wave-2,-10,hem,'#b68ad0')
+    }
     P(ink,[[-7,-22],[5,-22],[4,-12],[-3-capeDrag,hem+1],[-11-capeDrag,hem-2],[-10,-14]])
     P(cBase,[[-6,-21],[4,-21],[3,-12],[-3-capeDrag,hem],[-10-capeDrag,hem-2.5],[-9,-14]])
     P(cLight,[[-6,-21],[-1,-21],[-3,-13],[-9-capeDrag,hem-3],[-8,-14]])
@@ -265,7 +273,7 @@ function paintCompactCharacter(
   }
 
   // Tapered compact torso (broader shoulders for Vey/Bram, sleek envoy coat for NICRIS)
-  const tw=bram?8:vey?7:6.2
+  const tw=bram||jan?8:vey||hero||name==='Ranger'?7:6.2
   P(ink,[[-tw,-22],[tw-0.5,-22],[tw+1,-10],[3.5,-8],[0,-9.5],[-4,-8],[-tw-1,-11]])
   P(cloth,[[-tw+1,-21],[tw-1.5,-21],[tw,-11],[3,-9],[0,-10.5],[-3.5,-9],[-tw,-12]])
   P('#ffffff26',[[-tw+1,-21],[-1,-21],[-1,-14],[-tw+1,-13]])
@@ -301,7 +309,23 @@ function paintCompactCharacter(
     P('#e4e7f4',[[-4,-18],[4,-18],[4.5,-9],[-4.5,-9]])
     line(c,-5,-19,5,-19,trim,2)
   }else if(jan){
+    P('#5d3656',[[-7,-20],[6,-20],[10,-6],[4,-4],[0,-12],[-5,-4],[-10,-6]])
+    line(c,-6,-21,-8,-6,trim);line(c,5,-21,7,-6,trim)
+    P(ivory,[[-3,-21],[4,-21],[1,-16]])
     line(c,-5,-14,5,-14,gold);rect(c,1,-18,2,2,gold)
+  }else if(name==='Florist'||name==='Scholar'){
+    P(ink,[[-6,-15],[5,-15],[10,-4],[5,-2],[-7,-2],[-10,-5]])
+    P(cloth,[[-5,-15],[4,-15],[8,-5],[5,-3],[-6,-3],[-8,-5]])
+    P('#e1bb95',[[-4,-16],[3,-16],[6,-5],[-5,-4]])
+    line(c,-4,-13,5,-13,trim,2)
+  }else if(name==='Porter'){
+    rect(c,-11,-21,9,13,ink);rect(c,-10,-20,7,11,'#a2673e')
+    rect(c,-10,-17,7,2,trim);line(c,5,-21,-4,-12,'#895134',2)
+  }else if(name==='Ranger'){
+    rect(c,10,-27,2,27,'#604137')
+    P(ink,[[7,-26],[11,-40],[15,-26]])
+    P(silver,[[9,-27],[11,-37],[13,-27]])
+    rect(c,-6,-15,12,2,trim)
   }else if(sera){
     line(c,-5,-13,5,-13,leather,2);rect(c,-2,-13,4,2,gold)
   }
@@ -331,19 +355,24 @@ function paintCompactCharacter(
         for(let k=0;k<3;k++)rect(c,18+k*1.2,-10+k*2.5+(phase%3),2,2,'#b8fff9')
       }
     }else if(low){hx+=2.5;hy-=1.5}
-    line(c,shX,shY,hx,hy,ink,4)
-    line(c,shX,shY,hx,hy,cloth,2.2)
+    line(c,shX-2,shY,hx-2,hy-2,ink,5)
+    line(c,shX-1,shY,hx-1,hy-2,cloth,3)
+    if(hero){
+      rect(c,shX-2,shY,5,3,'#76728c');rect(c,shX-2,shY,4,1,silver)
+      rect(c,shX-1,shY+3,3,1,'#b59776')
+    }
     rect(c,hx-1.5,hy-1.5,3.5,3.5,ink)
     rect(c,hx-1,hy-1,2.5,2.5,skin)
     // Iconic cyan Iris wrist prism on NICRIS's left wrist (crisp bright pixel glint!)
     if(d<0&&hero){
-      rect(c,hx-1,hy-3,3,2,'#194c5c');rect(c,hx,hy-3,2,2,cyan)
+      disk(c,hx,hy-3,3,ink);disk(c,hx,hy-3,2,'#387892');rect(c,hx-1,hy-4,3,2,cyan)
+      rect(c,hx-1,hy-5,1,2,ivory)
       if(pose==='interact'||pose==='parry')glow(c,hx,hy-2,4,'#7efaf144')
     }
   }
 
   // Expressive oversized compact head (~42% of total height for instant charm & readability!)
-  c.translate(side*.9,0)
+  c.translate(Math.round(side),0)
   const hx=0,hy=-29
   // Back hair halo outline
   P(ink,[[hx-9,hy+1],[hx-9,hy-7],[hx-4,hy-12],[hx+4,hy-12],[hx+9,hy-7],[hx+9,hy+2],[hx+5,hy+7],[hx-5,hy+7]])
@@ -352,22 +381,35 @@ function paintCompactCharacter(
     // Rounded warm face plate inside clean bangs
     P('#1e172a',[[hx-6,hy-3],[hx+7,hy-3],[hx+7,hy+3],[hx+4,hy+6],[hx-3,hy+6],[hx-6,hy+3]])
     P(skin,[[hx-5,hy-2],[hx+6,hy-2],[hx+6,hy+3],[hx+3.5,hy+5.5],[hx-2.5,hy+5.5],[hx-5,hy+3]])
+    if(hero){
+      P('#d88c61',[[-6,-31],[7,-31],[7,-26],[4,-23],[-3,-23],[-6,-26]])
+      rect(c,-8,-29,3,4,'#b96a50');rect(c,-7,-25,1,2,gold)
+      rect(c,side*3,-24,2,1,'#803e38')
+      rect(c,side*3+1,-25,2,1,'#f7b97e')
+    }
     // Warm rosy cheek pixel
     if(hero||lina||tala)rect(c,hx-4+side*1.5,hy+3,2,1,'#e68b8b66')
     // Clear, charming expressive pixel eyes balanced inside three-quarter face plate
     const ex1=hx-3.2+side*1.5,ex2=hx+2.6+side*1.1,ey=hy+.5
-    if(m.blink){
+    if(m.blink||pose==='hit'){
       rect(c,ex1,ey+1,2,1,ink)
-      if(side<.55)rect(c,ex2,ey+1,2,1,ink)
+      if(side<.95)rect(c,ex2,ey+1,2,1,ink)
     }else{
       rect(c,ex1,ey-1,2.6,3.5,ink);rect(c,ex1,ey-1,1.2,1.2,ivory)
-      if(side<.55){rect(c,ex2,ey-1,2.4,3.5,ink);rect(c,ex2,ey-1,1.2,1.2,ivory)}
+      if(side<.95){rect(c,ex2,ey-1,2.4,3.5,ink);rect(c,ex2,ey-1,1.2,1.2,ivory)}
+      if(hero){
+        rect(c,ex1,ey+1,1,1,'#704242')
+        if(pose==='strike'||pose==='recoil')line(c,ex1-1,ey-3,ex1+3,ey-1,ink)
+      }
     }
     if(rook||sol){
       rect(c,ex1-1,ey-1,4,3,'#78a8b555');rect(c,ex1-1,ey-2,4,1,ink)
       if(side<.55){rect(c,ex2-1,ey-1,4,3,'#78a8b555');rect(c,ex2-1,ey-2,4,1,ink)}
     }
-    if(jan)rect(c,hx-1+side*2,hy+4,4,1,'#e6d8c5')
+    if(jan){
+      rect(c,hx-2+side*2,hy+4,5,1,'#e6d8c5')
+      rect(c,ex1-1,ey-3,4,1,'#e6d8c5')
+    }
   }
   // Crisp sculpted top hair silhouette + curved shine highlight
   P(ink,[[hx-9,hy-3],[hx-9,hy-8],[hx-4,hy-12],[hx+4,hy-12],[hx+9,hy-8],[hx+9,hy-2],[hx+4,hy-3],[hx-2,hy-1],[hx-6,hy-3]])
@@ -375,9 +417,31 @@ function paintCompactCharacter(
   line(c,hx-5,hy-9,hx+1,hy-10,'#ffffff38',2)
   // Signature hair/hat details readable even at wide Exploration View!
   if(hero){
-    // Bold unmistakable pale silver-cream streak sweeping down the front fringe!
-    line(c,hx+1,hy-11,hx+4,hy-5,'#f4efe8',2)
-    line(c,hx+2,hy-10,hx+3,hy-6,'#d8d2e6',1)
+    // Swept fringe, separated tufts at the nape and one folded silver lock.
+    P('#161321',[[-8,-26],[-13,-30],[-10,-31],[-14,-36],[-10,-36],[-12,-42],[-5,-40],[0,-44],[3,-42],[7,-43],[11,-37],[10,-30],[6,-34],[0,-30],[0,-33],[-6,-28],[-7,-32]])
+    P('#302638',[[-8,-30],[-12,-35],[-8,-34],[-10,-40],[-5,-39],[0,-42],[6,-41],[9,-36],[2,-35],[-4,-32],[-3,-35]])
+    P('#4c3f50',[[-9,-39],[-5,-38],[1,-41],[5,-40],[-2,-37],[-6,-35]])
+    line(c,-9,-39,-6,-38,'#796470')
+    P('#b2a8c0',[[3,-41],[6,-41],[8,-37],[5,-33],[2,-31],[4,-36]])
+    P('#f9efdf',[[4,-41],[6,-40],[7,-37],[3,-32],[5,-37]])
+    if(north)P('#3b3044',[[-8,-32],[6,-34],[0,-29],[-6,-27],[-3,-31]])
+  }else if(jan){
+    disk(c,-5,-38,4,hair);disk(c,-6,-38,3,'#f2ecdb')
+    line(c,-8,-36,-6,-29,'#b6a9ab',2);line(c,0,-37,5,-34,'#b6a9ab',2)
+    if(!north)rect(c,-4+side,-29,3,1,'#ab8068')
+  }else if(name==='Porter'){
+    disk(c,0,-37,10,ink,.55);disk(c,0,-38,9,'#456557',.49)
+    rect(c,-9,-36,21,3,ink);rect(c,-8,-36,19,1,'#83a466');rect(c,3,-39,3,2,gold)
+  }else if(name==='Florist'){
+    disk(c,-7,-39,6,ink);disk(c,-7,-39,5,hair)
+    line(c,-8,-36,4,-40,trim,2);disk(c,-7,-35,3,'#fdf0d1');disk(c,-7,-35,1,gold)
+  }else if(name==='Scholar'){
+    rect(c,-6,-31,13,1,ink);rect(c,-5,-30,4,3,'#79a4ac88');rect(c,2,-30,4,3,'#79a4ac88')
+    line(c,-7,-36,5,-37,'#865240',2)
+  }else if(name==='Ranger'){
+    disk(c,0,-35,10,ink,.86);disk(c,0,-35,9,'#8586a0',.76)
+    rect(c,-11,-35,22,4,ink);rect(c,-10,-34,20,1,silver)
+    line(c,0,-43,0,-34,trim,2);rect(c,-6,-39,3,2,ivory)
   }else if(lina){
     // Slim connected auburn side braid tucked neatly along cheek edge
     for(let j=0;j<4;j++){

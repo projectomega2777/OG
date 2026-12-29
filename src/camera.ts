@@ -1,11 +1,27 @@
 import type {Pt} from './data.ts'
 import {clamp} from './physics.ts'
 
-export const views={exploration:'Exploration View',cinematic:'Cinematic View'}
+// Keep these keys stable for v2 settings.
+export const views={exploration:'2D Top-down',cinematic:'2.5D Angled'}
 export type View=keyof typeof views
 export const otherView=(view:View):View=>view==='cinematic'?'exploration':'cinematic'
 
 type Bounds={w:number,h:number}
+export interface Frame {x:number;top:number;width:number;height:number;pitch:number}
+export interface Projection {
+  project(frame:Frame,p:Pt,lift?:number):Pt
+  unproject(frame:Frame,pointer:Pt,lift?:number):Pt
+}
+// Normalized game-rect coordinates, using the live frame even during a switch.
+const overhead:Projection={
+  project(f,p,lift=0){
+    return {x:(p.x-f.x)/f.width,y:(p.y*f.pitch-lift-f.top)/f.height}
+  },
+  unproject(f,p,lift=0){
+    return {x:f.x+p.x*f.width,y:(f.top+p.y*f.height+lift)/f.pitch}
+  }
+}
+export const projections:Record<View,Projection>={exploration:overhead,cinematic:overhead}
 const ease=(x:number)=>x*x*(3-2*x)
 const approach=(x:number,on:boolean,step:number)=>clamp(x+(on?step:-step),0,1)
 
@@ -67,6 +83,6 @@ export class Camera{
   // Pointer coordinates are fractions of the game rect, including during zoom.
   // The visual center of a bolt is 13 pixels above its ground position.
   aim(pointer:Pt):Pt{
-    return {x:this.x+pointer.x*this.width,y:(this.top+pointer.y*this.height+13)/this.pitch}
+    return projections[this.mode].unproject(this,pointer,13)
   }
 }

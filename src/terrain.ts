@@ -5,7 +5,7 @@ import {polygon,type Point} from './illustration.ts'
 import type {World} from './world.ts'
 
 const soils={
-  aven:[[45,70,65],[117,134,90]],
+  aven:[[80,101,57],[197,189,91]],
   neris:[[44,48,62],[92,98,110]],
   thalos:[[54,84,104],[132,168,184]],
   veyra:[[88,48,54],[168,104,82]],
@@ -69,12 +69,12 @@ export function groundCover(c:Pen,m:World){
 
   // Natural grass tufts / pebble grit
   for(let j=0;j<m.w*m.h/145;j++){
-    const x=r(m.w),y=r(m.h),v=green?'#c9c58c5c':'#dfc0b034'
+    const x=r(m.w),y=r(m.h),v=green?'#f6e7a273':'#dfc0b034'
     rect(c,x,y,1+r(3),1,v)
     if(!green||j%3){rect(c,x+3,y+1,2,1,'#292a3e28');continue}
     for(let k=0;k<4;k++){
       const u=x+r(10),vv=y+r(5)
-      line(c,u,vv,u-1,vv-2-r(2),'#486a55');line(c,u,vv,u+2,vv-3,'#91a173')
+      line(c,u,vv,u-1,vv-2-r(2),'#6f803c');line(c,u,vv,u+2,vv-3,'#c9cb67')
     }
     if(j%13===0){rect(c,x+2,y-3,2,2,'#c2ae7a');rect(c,x+5,y-5,2,1,'#ddd2b2')}
   }
@@ -86,8 +86,8 @@ export function flagstones(c:Pen,mask:Pen,m:World){
     :m.region==='thalos'?['#7b98ad','#8caab8','#7491a6','#9eb9c4']
     :m.region==='neris'?['#697282','#727c8c','#5f6878','#788291']
     :m.region==='port'?['#544f5c','#4c4654','#5d5663','#47424f']
-    :['#9d9399','#a99d9b','#928a94','#a59b9d','#b0a4a0','#948e97']
-  const mortar=m.region==='veyra'?'#7d4f4a':m.region==='thalos'?'#4a687c':m.region==='neris'?'#3e4656':m.region==='port'?'#2e2a36':'#736e78'
+    :['#cbb6a5','#d2bcac','#c6b1a3','#c9b3a7','#d7c2ae','#c4b1a9']
+  const mortar=m.region==='veyra'?'#7d4f4a':m.region==='thalos'?'#4a687c':m.region==='neris'?'#3e4656':m.region==='port'?'#2e2a36':'#a79592'
   rect(tile,0,0,w,h,mortar)
 
   if(m.region==='neris'||m.region==='port'){

@@ -9,7 +9,7 @@ export const actions=Object.keys(defaultKeys) as Action[]
 export const defaults={
   volume:40,musicVol:55,voiceVol:85,muted:false,quality:2,motion:true,type:true,large:false,assist:false,
   guideTrail:true,cinematics:true,fractureFx:true,fracture3d:false,
-  camera:'cinematic' as View,lang:'en' as Lang,keys:{...defaultKeys}
+  camera:'exploration' as View,lang:'en' as Lang,keys:{...defaultKeys}
 }
 export type Settings=typeof defaults
 export function preferences(saved:Partial<Settings>):Settings{

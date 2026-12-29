@@ -12,7 +12,7 @@ import {createFracture,stepFracture,type FractureState} from './fracture.ts'
 
 export interface SlashFx {x:number;y:number;a:number;r:number;t:number;max:number;blade:BladeKey;step:number}
 export interface ParryFx {x:number;y:number;t:number}
-export type FocusAction='door'|'exit'|'use'|'find'|'npc'|'water'|'parcel-pick'|'parcel-deliver'|'observe'|'watchtower'|'inspect'
+export type FocusAction='door'|'exit'|'use'|'find'|'npc'|'water'|'parcel-pick'|'parcel-deliver'|'observe'|'watchtower'|'inspect'|'browse'
 type Focus=Pt&{label:string,action:FocusAction,id:string}
 export class Game{
   stage:Stage;run:Run;sound:(id:string)=>void
@@ -23,6 +23,7 @@ export class Game{
   trailOn=true;fractureFx=true;fracture3d=false;observePending=false
   fracture:FractureState=createFracture()
   survey:ReturnType<typeof surveyStops>=[]
+  private guidedStop?:Pt
   status:'active'|'lost'|'won'='active';reason='';assist=false
   foes:Enemy[]=[];boxes:{x:number,y:number,hp:number}[]=[];orbs:Pt[]=[]
   bolts:Bolt[]=[];strikes:{x:number,y:number,t:number}[]=[]
@@ -34,6 +35,16 @@ export class Game{
     this.p=player(...run.spawn,(run.upgrade==='shell'?130:100)+run.finds.length*3)
     this.pending=[...stage.pins||[]]
     this.m=run.room?interior(stage.region,run.room):outside(stage.region)
+    // A v2 checkpoint may predate a new fence, stall or riverbank.
+    if(!run.room&&stage.region==='aven'&&this.m.solid(this.p.x,this.p.y)){
+      search: for(let r=1;r<=120;r++){
+        for(let i=0;i<32;i++){
+          const x=this.p.x+Math.round(r*Math.cos(i*Math.PI/16))
+          const y=this.p.y+Math.round(r*Math.sin(i*Math.PI/16))
+          if(!this.m.solid(x,y,9)){this.p.x=x;this.p.y=y;break search}
+        }
+      }
+    }
     if(stage.survey)this.survey=surveyStops(outside(stage.region))
     this.boxes=outside(stage.region).boxes.map(([x,y])=>({x,y,hp:3}))
     this.cam=camera
@@ -58,7 +69,9 @@ export class Game{
     return [this.center]
   }
   get target(){
-    return this.targets.reduce((a,b)=>distance(this.p,a)<distance(this.p,b)?a:b)
+    const options=this.targets
+    if(this.guidedStop&&options.includes(this.guidedStop))return this.guidedStop
+    return options.reduce((a,b)=>distance(this.p,a)<distance(this.p,b)?a:b)
   }
   get focus():Focus|undefined{
     const {m,p,stage:s}=this
@@ -119,6 +132,9 @@ export class Game{
       for(const o of m.finds)if(!this.run.finds.includes(o.label)&&near(o)){
         return {...o,label:'Discover '+o.label,action:'find',id:o.label}
       }
+      for(const o of m.props)if(o.kind==='stall'&&p.y>=o.y&&p.y<=o.y+26&&Math.abs(p.x-o.x)<o.w/2){
+        return {x:o.x,y:o.y,label:'Browse stall',action:'browse',id:o.label}
+      }
       for(const o of m.npcs){
         const lp=liveNpcPos(o,this.t,p,false)
         if(distance(p,lp)<34)return {...lp,label:'Talk to '+o.label,action:'npc',id:o.line||('ctx:'+o.label)}
@@ -130,6 +146,11 @@ export class Game{
     this.gesture=a.action==='water'?'water':a.action==='parcel-pick'||a.action==='find'?'pickup':'interact'
     this.gestureEnd=this.t+.72
     const s=this.stage
+    if(a.action==='browse'){
+      this.sound('inspect')
+      this.info('stall.'+a.id)
+      return
+    }
     if(a.action==='water'){
       this.sound('water')
       this.run.watered??=[]
@@ -204,6 +225,7 @@ export class Game{
     }
     this.sound('get')
     if(a.action==='door'||a.action==='exit'){
+      this.guidedStop=undefined
       this.m=a.action==='door'?interior(s.region,a.id):outside(s.region)
       const point=this.m.room?inside:exterior(this.m.door(a.id))
       Object.assign(this.p,xy(point),{dodge:0,dir:this.m.room?-Math.PI/2:Math.PI/2})
@@ -257,6 +279,9 @@ export class Game{
     this.cam.follow(p,this.m,dt,this.foes.length>0,Math.sin(this.t*155)*this.shake,this.partner)
     this.repath-=dt
     if(this.repath<=0){
+      // A detour around a house or river can make the next stop appear
+      // closer. Keep the chosen marker until discovery or a room change.
+      if(s.survey)this.guidedStop=this.m.room?undefined:this.target
       this.path=route(this.m,p,this.target);this.repath=.22
     }
     if(i.press.has('act')){
