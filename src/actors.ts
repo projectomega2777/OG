@@ -10,25 +10,13 @@ const styles:Record<string,string[]>={
   Survivor:['#564564','#85daca','#e4a386','#9c604a'],'Dock operator':['#956050','#ffcd91','#594363','#bb7454']
 }
 export const slug=(s:string)=>s.toLowerCase().replaceAll(' ','-')
-function portraitPose(c:Pen,name:string,x:number,y:number,dir:number,t:number,run=0,air=false,aim?:number,back=false){
+function portraitPose(c:Pen,name:string){
   const [coat,trim,hair,skin]=styles[name]||styles.Survivor
-  c.save();c.translate(Math.round(x),Math.round(y));c.scale(dir,1)
-  const pic=asset('portraits/'+slug(name))
-  if(pic){
-    const f=aim!==undefined?6:air?5:run?1+Math.floor(run*1.4)%4:0
-    c.drawImage(pic,pic.width>=64*(f+1)?64*f:0,0,64,64,-18,-36,36,36);c.restore();return
-  }
+  c.save();c.translate(11,37)
   const b=(x:number,y:number,w:number,h:number,color:string)=>rect(c,x,y,w,h,color)
-  const stride=air?4:Math.round(Math.sin(run)*5)
-  for(const a of [-1,1]){
-    const dx=stride*a
-    line(c,a*2-2,-11,dx+a*3-2,-4,night,4)
-    b(dx+a*3-2,-4,5,4,night);b(dx+a*3-2,-4,4,1,'#695574')
-  }
-  c.translate(0,Math.round(Math.sin(t*3)*.64))
   if(name==='NICRIS'||name==='Lina'){
     for(let a=0;a<14;a++){
-      const yy=-24+Math.floor(a*(run?.18:.47)+Math.sin(t*4+a*.32)*1.3)
+      const yy=-24+Math.floor(a*.47+Math.sin(a*.32)*1.3)
       b(-6-a,yy,1,6-a%2,'#513599');b(-6-a,yy,1,2,trim)
     }
   }
@@ -44,19 +32,9 @@ function portraitPose(c:Pen,name:string,x:number,y:number,dir:number,t:number,ru
   }else if(name==='Rook'||name==='Sol'){b(-5,-29,12,3,night);b(1,-29,5,2,trim)}
   else if(name==='Lina'||name==='Ivara'){b(-9,-30,5,10,hair);b(-8,-31,3,2,gold)}
   else if(name==='Sera'||name==='Dock operator'){b(-7,-33,14,3,gold);b(2,-31,7,2,trim)}
-  if(back){b(-6,-30,10,6,hair);b(-4,-32,7,1,'#60445a')}
   b(-6,-23,13,3,trim);b(-7,-22,10,2,'#56349b')
   b(-7,-20,6,9,night);b(-7,-21,6,3,'#d7cbdb');b(-6,-18,4,6,coat)
   b(-6,-14,4,2,cyan);b(-6,-12,4,3,skin)
-  if(back){
-    b(-5,-21,9,12,coat);b(-5,-20,8,2,'#696480')
-    b(-4,-20,6,1,trim);b(-2,-19,2,5,trim);b(-2,-18,2,2,cyan)
-  }
-  if(aim!==undefined){
-    c.translate(1,-17);c.rotate(dir===1?aim:Math.PI-aim)
-    b(0,-2,11,5,coat);b(7,-4,14,6,night);b(9,-4,10,2,'#a89ebc')
-    b(13,-2,9,2,cyan);b(5,-2,2,5,cyan)
-  }
   c.restore()
 }
 export function robot(c:Pen,e:Enemy,t:number){
@@ -106,7 +84,7 @@ export function portrait(canvas:HTMLCanvasElement,name:string){
   }else if(name==='Sentinel'){
     c.translate(32,51);c.scale(1.5,1.5);robot(c,{x:0,y:29,boss:true,role:'sentinel',dir:1} as Enemy,0)
   }else{
-    c.scale(3,3);portraitPose(c,name,11,37,1,0)
+    c.scale(3,3);portraitPose(c,name)
   }
 }
 

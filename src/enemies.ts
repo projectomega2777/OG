@@ -67,6 +67,9 @@ export function enemies(g:Game,dt:number){
       a=e.steer
     }else if(e.role==='scout'&&d<130)a+=e.step%2?1.78:-1.78
     else if(d<(rush?81:boss?94:117))v=0
+    if(g.stage.guard&&e.role!=='turret'&&distance(e,g.center)>20&&visible(g.m,e,g.center,7)){
+      a=angle(e,g.center);v=33
+    }
     if(e.role!=='turret')slide(g.m,e,Math.cos(a)*dt*v,Math.sin(a)*dt*v)
     if(e.wait<=0&&canSee&&d<(rush?114:boss?233:202)){
       e.warning=boss?.95-e.phase*.09:rush?.46:.71

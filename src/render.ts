@@ -20,6 +20,8 @@ function marker(c:Pen,x:number,y:number,t:number,color=gold){
 const shapes=new WeakMap<Prop,HTMLCanvasElement>()
 const ground=new WeakMap<World,HTMLCanvasElement>()
 function drawProp(c:Pen,o:Prop){
+  const art=asset('tiles/'+o.kind)
+  if(art){c.drawImage(art,Math.round(o.x-art.width/2),o.y-art.height);return}
   let img=shapes.get(o)
   if(!img){
     const off=pen(Math.max(108,o.w+48),o.kind==='house'?186:112)
@@ -69,6 +71,8 @@ export class Render{
   title(t:number,q:number){
     const c=this.c
     this.draw(outside('aven'),{x:3,y:32},t,q)
+    const cover=asset('ui/title')
+    if(cover)c.drawImage(cover,0,0,576,324)
     const shade=c.createLinearGradient(0,0,415,0)
     shade.addColorStop(0,'#0a091cf9');shade.addColorStop(.42,'#0d0b22df');shade.addColorStop(.86,'#190f3011');shade.addColorStop(1,'#18102f09')
     rect(c,0,0,576,324,shade);rect(c,0,256,576,68,grade(c,256,324,'#08091c00','#080818ea'))
@@ -103,6 +107,19 @@ export class Render{
     }
     if(m.room){ellipse(c,288,263,21,cyan,.53);marker(c,288,269,a,cyan)}
     const target=g?.target
+    if(g&&target&&!g.foes.length&&distance(p,target)>98){
+      let prev=p
+      for(const [x,y] of g.path.slice(0,13)){
+        const d=Math.hypot(x-prev.x,y-prev.y)
+        for(let l=0;l<d;l+=12){
+          const xx=prev.x+(x-prev.x)*l/d,yy=prev.y+(y-prev.y)*l/d
+          const len=Math.hypot(xx-p.x,yy-p.y)
+          if(len>27&&len<126)rect(c,xx,yy,3,2,'#ffe0a09e')
+        }
+        prev={x,y}
+        if(distance(prev,p)>127)break
+      }
+    }
     const actors=[...m.npcs]
     if(g&&g.here&&g.stage.actor&&!actors.some(o=>o.label===g.stage.actor)&&!g.escort){
       actors.push({...g.center,label:g.stage.actor,line:''})
@@ -115,6 +132,7 @@ export class Render{
         ellipse(c,f.x,f.y,13,'#cb91fe',.56)
         marker(c,f.x,f.y-13,a,'#da90ff')
       }
+      if(g.stage.guard)ring(c,g.center.x,g.center.y,46,cyan)
       if(g.here)for(const [x,y] of g.stage.hazards||[]){
         const phase=(t+x*.02)%3
         ring(c,x,y,42,phase<.8?'#ff6755':phase>2.15?gold:'#805670')
@@ -132,7 +150,7 @@ export class Render{
         if(g.escort){
           const unit=g.escort
           add(unit.y,()=>{
-            if(g.stage.id==='escort'){
+            if(g.stage.id==='escort'||g.stage.ambush){
               disk(c,unit.x,unit.y-10,9,night);disk(c,unit.x,unit.y-10,5,cyan)
             }else walker(c,'Survivor',unit.x,unit.y,1.4,t,distance(unit,p)>27?t*10:0)
             ring(c,unit.x,unit.y,13,cyan)
@@ -154,13 +172,19 @@ export class Render{
             if(armored(e))ellipse(c,e.x,e.y-28,35,gold,1,2)
           })
         }
-        for(const s of g.strikes)ring(c,s.x,s.y,27,s.t>0?'#ff6253':ice)
+        for(const s of g.strikes){
+          ring(c,s.x,s.y,27,s.t>0?'#ff6253':ice)
+          if(s.t>0)ellipse(c,s.x,s.y,s.t*32,gold,.77)
+          else glow(c,s.x,s.y,47,'#ff845acc')
+        }
       }
       if(target&&!g.foes.length){
-        for(const dest of g.targets){
+        for(const dest of g.stage.survey?[target]:g.targets){
           const {x,y}=dest
           ring(c,x,y,19,gold)
-          if(g.here&&!g.stage.actor&&!g.escort){
+          if(g.stage.relic){
+            glow(c,x,y-16,35,'#906affca');marker(c,x,y-18,a,cyan)
+          }else if(g.here&&!g.stage.actor&&!g.escort){
             rect(c,x-6,y-15,12,16,night);rect(c,x-5,y-15,10,7,cyan)
           }
         }
@@ -198,7 +222,7 @@ export class Render{
         rect(c,b.x-1,y-1,3,3,ice)
       }
       if(target){
-        if(!g.foes.length)for(const o of g.targets)marker(c,o.x,o.y-44,a)
+        if(!g.foes.length)for(const o of g.stage.survey?[target]:g.targets)marker(c,o.x,o.y-44,a)
         if(target.x<px+14||target.x>px+562||target.y<py+42||target.y>py+318){
           const dx=target.x-p.x,dy=target.y-p.y
           const f=Math.min(248/Math.abs(dx||1),100/Math.abs(dy||1))

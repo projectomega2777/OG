@@ -2,50 +2,126 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {Game} from '../src/game.ts'
 import {fresh} from '../src/save.ts'
-import {chapter} from '../src/data.ts'
-import {G,land,platforms} from '../src/physics.ts'
+import {chapter,allStages} from '../src/data.ts'
+import {outside,interior,xy,exterior,inside} from '../src/world.ts'
+import {distance,route,slide,visible} from '../src/physics.ts'
 import {readFileSync} from 'node:fs'
-const game=(index=0)=>new Game(chapter[index],fresh(),()=>{})
-const tick=(g,frames,held=[],press=[])=>{
-  for(let i=0;i<frames;i++)g.step(1/120,{held:new Set(held),press:new Set(i?[]:press)})
+
+const play=(id='promise')=>new Game(allStages.find(s=>s.id===id),fresh(),()=>{})
+function tick(g,n,held=[],press=[]){
+  for(let i=0;i<n;i++)g.step(1/120,{held:new Set(held),press:new Set(i?[]:press)})
 }
-test('movement, variable jump, dash, platforms and return to floor',()=>{
-  const g=game()
-  tick(g,40,['jump'],['jump'])
-  assert.ok(g.p.y<G-70)
-  tick(g,22,['right'],['dash'])
-  assert.ok(g.p.x>137&&g.p.cool>0)
-  tick(g,100)
-  assert.equal(g.p.y,G)
-  const s=chapter[1]
-  assert.equal(land(s,platforms(s),333,203,220),216)
-  assert.equal(land(s,platforms(s),641,245,265),undefined)
+test('normalized movement, two-axis camera and direction-locked dodge',()=>{
+  const a=play(),b=play()
+  const start={...a.p},cam={...a.cam}
+  tick(a,44,['right']);tick(b,44,['right','down'])
+  assert.ok(Math.abs(distance(start,a.p)-distance(start,b.p))<.01)
+  assert.ok(b.cam.x>cam.x&&b.cam.y>cam.y)
+  tick(b,1,['down'],['dash']);assert.ok(b.p.inv>0&&b.p.cool>0)
 })
-test('a missed jump loses the stage, a new checkpoint is safe',()=>{
-  const g=game(1);tick(g,600,['right']);assert.equal(g.status,'lost')
-  assert.equal(game(1).p.hp,100)
-})
-test('training targets can be hit and require clearing',()=>{
-  const g=game(2);tick(g,170,['fire'])
-  assert.equal(g.kills,1);assert.ok(g.enemyGoal)
-})
-test('parry converts hostile shots, damage has a grace period',()=>{
-  const g=game()
-  g.fire(39,239,0,80,false,12)
-  tick(g,3,[],['strike']);assert.ok(g.bolts[0].good)
-  g.hurt(10,1);g.hurt(10,1);assert.equal(g.p.hp,90)
-})
-test('stage IDs and safe checkpoints are consistent',()=>{
-  assert.equal(chapter.length,new Set(chapter.map(s=>s.id)).size)
-  for(const [i,s] of chapter.entries()){
-    assert.ok(s.width>=576)
-    assert.equal(land(s,platforms(s),64,G,G+1),G)
-    for(const [x,w] of s.pits||[])assert.ok(x>=130&&x+w<s.width-55)
-    for(const [x] of s.tasks||[])assert.ok(x<s.width)
-    const g=game(i);tick(g,30);assert.equal(g.status,'active')
+test('all Aven doorways and both sides of every bridge connect to the estate',()=>{
+  const m=outside('aven')
+  for(const o of m.props.filter(p=>p.kind==='house')){
+    const door=xy(exterior(o)),p={...door}
+    assert.ok(!m.solid(p.x,p.y))
+    slide(m,p,0,-66)
+    assert.ok(p.y>=o.y+7)
+    assert.ok(!interior('aven',o.label).solid(...inside))
+  }
+  for(const y of [305,735,1050]){
+    const p={x:903,y}
+    slide(m,p,140,0);assert.ok(p.x>1025)
+  }
+  const p={x:881,y:456}
+  slide(m,p,400,0);assert.ok(p.x<=915)
+  for(const o of m.props.filter(p=>['tree','pine','wall','rock','house'].includes(p.kind))){
+    assert.equal(m.solid(o.x,o.y-o.h/2),true)
   }
 })
-const byId=(name,hard=false)=>new Game(chapter.find(s=>s.id===name),fresh(hard),()=>{})
+test('all stages have unique IDs and unobstructed objectives',()=>{
+  assert.equal(new Set(allStages.map(s=>s.id)).size,allStages.length)
+  for(const s of allStages){
+    const m=s.room?interior(s.region,s.room):outside(s.region)
+    for(const [x,y] of [s.at,...s.pins||[],...s.escort?[s.escort]:[]])assert.ok(!m.solid(x,y,8),s.id)
+    if(s.spawn&&!s.arrival)assert.ok(!outside(s.region).solid(...s.spawn),s.id)
+  }
+})
+test('survey credit requires all ten unique Aven sites and a return to Command',()=>{
+  const g=play('walk')
+  Object.assign(g.p,g.center)
+  tick(g,1,[],['act'])
+  assert.equal(g.status,'active')
+  assert.equal(g.m.room,'Command')
+  assert.equal(g.remaining.length,10)
+  tick(g,1,[],['act'])
+  assert.equal(g.m.room,'')
+  g.run.finds.push(...g.survey.map(v=>v.label).slice(0,9),'Dry dock')
+  assert.equal(g.remaining.length,1)
+  const resumed=new Game(g.stage,g.run,()=>{})
+  assert.equal(resumed.remaining.length,1)
+  g.run.finds.push(g.remaining[0].label)
+  Object.assign(resumed.p,resumed.center)
+  tick(resumed,1,[],['act'])
+  assert.equal(resumed.status,'won')
+})
+test('camera stays inside every district and room at both extremes',()=>{
+  const g=play()
+  for(const m of [outside('aven'),outside('neris'),outside('thalos'),outside('veyra'),outside('port'),interior('aven','Command')]){
+    g.m=m
+    Object.assign(g.p,{x:33,y:33});g.look(1)
+    assert.deepEqual(g.cam,{x:0,y:0})
+    Object.assign(g.p,{x:m.w-33,y:m.h-33});g.look(1)
+    assert.deepEqual(g.cam,{x:m.w-576,y:m.h-324})
+  }
+})
+test('supply crates break once, drop repairs and cap healing',()=>{
+  const g=play()
+  const b=g.boxes[0]
+  for(let i=0;i<3;i++){g.fire(b,0,0,true,1);tick(g,1)}
+  assert.equal(b.hp,0)
+  assert.equal(g.orbs.length,1)
+  g.p.hp-=12
+  Object.assign(g.p,{x:b.x,y:b.y});tick(g,1)
+  assert.equal(g.p.hp,g.p.max)
+  assert.equal(g.orbs.length,0)
+})
+test('optional discoveries can be reached by walking and give a permanent reward once',()=>{
+  const g=play(),m=g.m
+  for(const found of m.finds){
+    assert.ok(!m.solid(found.x,found.y))
+    const path=route(m,g.p,found)
+    assert.ok(distance(xy(path.at(-1)),found)<16)
+    Object.assign(g.p,{x:found.x,y:found.y})
+    const health=g.p.max;tick(g,1,[],['act']);tick(g,1,[],['act'])
+    assert.equal(g.p.max,health+3)
+  }
+})
+test('buildings stop fire and a timed blade parry reflects incoming bolts',()=>{
+  const g=play()
+  assert.equal(visible(g.m,g.p,{x:394,y:132}),false)
+  g.fire({x:364,y:287},0,80,false,12);tick(g,3,[],['strike'])
+  assert.equal(g.bolts[0].good,true)
+  g.hurt(11);g.hurt(11);assert.equal(g.p.hp,89)
+})
+test('missing an extraction has a clean restart',()=>{
+  const g=play('departure')
+  g.t=g.stage.seconds;tick(g,1)
+  assert.equal(g.status,'lost')
+  assert.equal(play('departure').status,'active')
+})
+test('relic must be activated in reach and entry never discloses its meaning',()=>{
+  const g=play('awakening');tick(g,1,[],['burst']);assert.equal(g.awakening,0)
+  Object.assign(g.p,g.center);tick(g,1,[],['act']);assert.equal(g.status,'active')
+  tick(g,70,[],['burst']);assert.equal(g.status,'won')
+})
+test('an escort does not complete if left behind',()=>{
+  const g=play('escort')
+  Object.assign(g.p,g.center);tick(g,1,[],['act'])
+  assert.ok(g.escort);g.foes=[];g.wave=9
+  Object.assign(g.p,xy(g.stage.escort));tick(g,10)
+  assert.equal(g.status,'active')
+  g.gate=0;tick(g,1);assert.equal(g.status,'lost')
+})
 test('ordered story ranges cover every numbered line once and C01 through C12 in order',()=>{
   const beats=chapter.flatMap(s=>[s.intro,s.outro]).filter(Boolean)
   const clips=beats.map(b=>b[1]).filter(Boolean)
@@ -58,53 +134,4 @@ test('ordered story ranges cover every numbered line once and C01 through C12 in
   })
   assert.deepEqual(selected,scenes.flat())
   assert.equal(selected.length,114)
-})
-test('escort cannot exit without collecting the group',()=>{
-  const g=byId('north')
-  g.p.x=g.stage.width-25;tick(g,10)
-  assert.equal(g.status,'active');assert.equal(g.rescued,0)
-  for(const [x] of g.stage.tasks){g.p.x=x;tick(g,1,[],['act'])}
-  assert.equal(g.rescued,3)
-  g.p.x=g.stage.width-25;tick(g,10);assert.equal(g.status,'active')
-  tick(g,340);assert.equal(g.status,'won')
-})
-test('relic requires activation, rescues have a cooldown and cannot be spammed',()=>{
-  const g=byId('awakening')
-  tick(g,120,['right','fire'])
-  assert.equal(g.status,'active')
-  tick(g,70,[],['burst']);assert.equal(g.status,'won')
-  const next=byId('jump');next.run.relic=true
-  tick(next,20,[],['burst']);const e=next.energy;assert.ok(e<1)
-  tick(next,10,[],['burst']);assert.ok(next.energy>e)
-})
-test('port defenses require all approaches and can fail independently of player health',()=>{
-  const g=byId('gate')
-  g.foes=[];tick(g,1);assert.equal(g.wave,1);assert.equal(g.status,'active')
-  g.foes=[];tick(g,1);assert.equal(g.wave,2);assert.equal(g.status,'active')
-  g.foes=[];tick(g,1);assert.equal(g.status,'won')
-  const failure=byId('gate')
-  for(const f of failure.foes)f.x=101
-  failure.p.inv=10;tick(failure,600)
-  assert.equal(failure.status,'lost')
-  assert.equal(failure.reason,'Evacuation gate lost')
-})
-test('fragile rail crumbles and regenerates, pressure wall and escape clock are active',()=>{
-  const g=byId('invasion')
-  assert.equal(land(g.stage,g.rails,410,203,221),216)
-  tick(g,100)
-  assert.equal(land(g.stage,g.rails,410,203,221),undefined)
-  tick(g,291)
-  assert.equal(land(g.stage,g.rails,410,203,221),216)
-  tick(g,310);assert.equal(g.reason,'Caught in the collapse')
-  const sprint=byId('intercept');sprint.t=sprint.stage.seconds;tick(sprint,1)
-  assert.equal(sprint.reason,'Missed extraction')
-  const hard=byId('intercept',true);assert.ok(hard.timeLeft<sprint.stage.seconds)
-})
-test('healing supplies, mouse aim and intact cover',()=>{
-  const g=byId('range')
-  g.hurt(38,1);g.foes=[];g.p.x=630;g.p.vx=0
-  g.step(1/120,{press:new Set(),held:new Set(),mouse:{x:690,y:239}})
-  assert.ok(g.bolts[0].good)
-  tick(g,100,['fire']);assert.equal(g.boxes[0].hp,0)
-  tick(g,60,['right']);assert.ok(g.p.hp>62)
 })

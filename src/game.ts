@@ -4,15 +4,16 @@ import {move,player,type Input} from './player.ts'
 import {combat,type Bolt} from './combat.ts'
 import {enemies,spawn,type Enemy} from './enemies.ts'
 import {W,H,clamp,distance,route,angle,slide,visible} from './physics.ts'
-import {outside,interior,exterior,inside,xy,pos,type World} from './world.ts'
+import {outside,interior,exterior,inside,xy,pos,surveyStops,type World} from './world.ts'
 
 type Focus=Pt&{label:string,action:'door'|'exit'|'use'|'find'|'npc',id:string}
 export class Game{
   stage:Stage;run:Run;sound:(id:string)=>void
   p;cam={x:0,y:0};t=0;shake=0;pulse=0;energy=100;m:World
   points=0;kills=0;rescued=0;gate=100;wave=0;awakening=0
-  begun=false;escort?:Pt;follow=0;steer=0
+  begun=false;escort?:Pt;follow=0;steer=0;ambushDistance=0
   path:XY[]=[];repath=0;pending:XY[];side='';message='';until=0
+  survey:ReturnType<typeof surveyStops>=[]
   status:'active'|'lost'|'won'='active';reason='';assist=false
   foes:Enemy[]=[];boxes:{x:number,y:number,hp:number}[]=[];orbs:Pt[]=[]
   bolts:Bolt[]=[];strikes:{x:number,y:number,t:number}[]=[]
@@ -22,6 +23,7 @@ export class Game{
     this.p=player(...run.spawn,(run.upgrade==='shell'?130:100)+run.finds.length*3)
     this.pending=[...stage.pins||[]]
     this.m=run.room?interior(stage.region,run.room):outside(stage.region)
+    if(stage.survey)this.survey=surveyStops(outside(stage.region))
     this.boxes=outside(stage.region).boxes.map(([x,y])=>({x,y,hp:3}))
     this.look(1)
   }
@@ -32,8 +34,13 @@ export class Game{
   get center(){return xy(this.stage.at)}
   get timeLeft(){return (this.stage.seconds||0)*(this.run.hard?.85:this.assist?1.5:1)-this.t}
   get here(){return this.m.room===(this.stage.room||'')}
+  get remaining(){return this.survey.filter(stop=>!this.run.finds.includes(stop.label))}
   get targets():Pt[]{
     const s=this.stage
+    if(s.survey){
+      const stops=this.m.room?this.m.finds.filter(o=>!this.run.finds.includes(o.label)):this.remaining
+      if(stops.length)return stops
+    }
     if(this.m.room&&!this.here)return [xy(inside)]
     if(!this.here)return [xy(exterior(this.m.door(s.room!)))]
     if(this.foes.length)return this.foes
@@ -47,7 +54,7 @@ export class Game{
   get focus():Focus|undefined{
     const {m,p,stage:s}=this
     const near=(q:Pt,r=33)=>distance(p,q)<r&&visible(m,p,q,1)
-    if(this.here&&!this.foes.length&&!this.escort&&(!s.fight||s.escort||s.pins||s.verb)&&near(this.target)){
+    if(this.here&&!s.relic&&!this.foes.length&&!this.escort&&(!s.survey||!this.remaining.length)&&(!s.fight||s.escort||s.pins||s.verb)&&near(this.target)){
       return {...this.target,label:s.verb||(s.pins?'Scan':s.escort?'Lead group':s.actor?'Talk to '+s.actor:'Interact'),action:'use',id:s.id}
     }
     if(m.room&&near(xy(inside)))return {...xy(inside),label:'Go outside',action:'exit',id:m.room}
@@ -73,6 +80,7 @@ export class Game{
       this.info(this.m.room||'Back outside')
     }else if(a.action==='find'){
       this.run.finds.push(a.id);this.p.max+=3;this.p.hp=this.p.max;this.run.score+=200
+      this.repath=0;this.fx(a.x,a.y-12,'#bf97ff',22)
       this.info(a.id+' · +3 max health')
     }else if(a.action==='npc'){
       if(a.id)this.side=a.id
@@ -84,6 +92,7 @@ export class Game{
       else if(!this.pending.length)this.status='won'
     }else if(s.escort){
       this.escort=xy(s.at);this.begun=true
+      this.ambushDistance=distance(this.center,xy(s.escort))
       if(s.fight)spawn(this,s.fight[this.wave++],this.center)
     }else if(!s.fight||this.begun)this.status='won'
   }
@@ -126,6 +135,7 @@ export class Game{
       this.begun=true;spawn(this,s.fight[this.wave++],this.center)
     }
     if(!this.m.room){
+      if(s.collapse&&Math.floor(this.t/1.64)>Math.floor((this.t-dt)/1.64))this.strikes.push({x:p.x,y:p.y,t:.79})
       enemies(this,dt);combat(this,i,dt)
       for(const a of this.strikes){
         a.t-=dt
@@ -155,6 +165,7 @@ export class Game{
     if(s.seconds&&this.timeLeft<=0)this.fail('Missed extraction')
     if(this.status!=='active'||this.foes.length)return
     if(s.pins&&!this.pending.length)this.status='won'
+    if(s.ambush&&this.escort&&s.fight?.[this.wave]&&distance(p,xy(s.escort!))>this.ambushDistance*(1-this.wave/s.fight.length))return
     if(this.begun&&s.fight?.[this.wave]){
       spawn(this,s.fight[this.wave++],this.escort||this.center)
     }else if(this.escort){

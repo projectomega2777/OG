@@ -6,6 +6,8 @@ mkdirSync(out,{recursive:true})
 const browser=await chromium.launch({channel:process.env.BROWSER||'chrome'})
 const page=await browser.newPage({viewport:{width:1280,height:720}})
 const errors=[],story=process.argv.includes('--story')
+const field=process.argv.includes('--field')
+const orders=['walk','express','mirror','lifeline','recon','overdrive']
 const words=Array.from(readFileSync('docs/04-Demo-Dialogue-Script.md','utf8').matchAll(/^[A-Za-z ():]+: "(.+)"\r?$/gm),m=>m[1])
 page.on('console',m=>{if(m.type()==='error'){errors.push(m.text());console.error(m.text())}})
 page.on('pageerror',e=>{errors.push(e.message);console.error(e.message)})
@@ -54,6 +56,26 @@ try{
       else if(s.mode==='milestone'||s.mode==='complete'){
         await wait(370);await shot(s.mode)
         if(s.mode==='milestone'&&await page.locator('[data-do=continue]').count()){
+          if(field){
+            const n=s.run.orders.length
+            assert.deepEqual(s.run.orders,orders.slice(0,n))
+            if(n===0&&!seen.has('walk'))console.log('Mandatory Aven wall seconds',(Date.now()-then)/1000)
+            if(n<orders.length){
+              await page.locator('[data-do=field-'+orders[n]+']').click()
+              assert.equal((await read()).id,orders[n])
+              continue
+            }
+            await shot('field-clear')
+            const wall=(Date.now()-then)/1000
+            console.log('Field complete',seen.size,'wall',wall,'fps',Math.round((s.frames-first)/wall),'dialogue',count,JSON.stringify(s.run))
+            await page.reload()
+            await page.locator('[data-do=start]').click()
+            assert.deepEqual((await read()).run.orders,orders)
+            await page.locator('[data-do=continue]').click()
+            assert.equal((await read()).id,'quay')
+            console.log('Board reload and Neris departure passed')
+            done=true;break
+          }
           await tap('Enter');continue
         }
         const wall=(Date.now()-then)/1000
@@ -65,8 +87,8 @@ try{
       }else throw Error('unexpected '+s.mode)
       continue
     }
-    if(Date.now()-changed>85000)throw Error('timeout '+JSON.stringify(s))
-    if(s.focus&&['door','exit','use'].includes(s.focus.action)&&Math.hypot(s.focus.x-s.target.x,s.focus.y-s.target.y)<30){
+    if(Date.now()-changed>(s.id==='walk'?150000:85000))throw Error('timeout '+JSON.stringify(s))
+    if(s.focus&&(['door','exit','use'].includes(s.focus.action)||s.id==='walk'&&s.focus.action==='find')&&Math.hypot(s.focus.x-s.target.x,s.focus.y-s.target.y)<30){
       await keys();await tap('KeyE');continue
     }
     const {p,foes,target}=s
@@ -80,9 +102,9 @@ try{
     const dx=x-p.x,dy=y-p.y,move=!foes.length||dist>42
     await keys(foes.length&&'KeyJ',move&&Math.abs(dx)>3&&(dx>0?'KeyD':'KeyA'),move&&Math.abs(dy)>3&&(dy>0?'KeyS':'KeyW'))
     if(foes.length){
-      if(dist<47&&!p.swing)await key.press('KeyK')
+      if(!p.swing&&(s.id==='mirror'?s.bolts.some(b=>!b.good&&Math.hypot(b.x-p.x,b.y-p.y)<47):dist<47))await key.press('KeyK')
       if(s.run.relic&&s.energy>=100&&dist<135)await key.press('KeyF')
-      if(!p.cool&&foes.some(f=>f.warning>0&&f.warning<.14))await key.press('Space')
+      if(s.id!=='mirror'&&!p.cool&&foes.some(f=>f.warning>0&&f.warning<.14))await key.press('Space')
     }
     if(++samples%110===0)console.log('at',s.id,p.x.toFixed(),p.y.toFixed(),s.room,'towards',target.x,target.y)
     await wait(40)

@@ -1,4 +1,4 @@
-import {chapter,medals,type XY} from './data.ts'
+import {chapter,allStages,medals,type XY} from './data.ts'
 import {standard,type Loadout} from './equipment.ts'
 export const defaultKeys={left:'KeyA',right:'KeyD',up:'KeyW',down:'KeyS',dash:'Space',fire:'KeyJ',strike:'KeyK',act:'KeyE',burst:'KeyF',map:'KeyM'}
 export type Action=keyof typeof defaultKeys
@@ -9,7 +9,7 @@ export type Settings=typeof defaults
 export function fresh(hard=false){
   return {version:2,stage:chapter[0].id,hard,elapsed:0,deaths:0,score:0,saved:0,kills:0,medals:[] as string[],
     packets:0,upgrade:'',relic:false,done:false,spawn:[394,287] as XY,room:'',finds:[] as string[],
-    loadout:{...standard} as Loadout}
+    loadout:{...standard} as Loadout,board:false,orders:[] as string[]}
 }
 export type Run=ReturnType<typeof fresh>
 
@@ -24,7 +24,7 @@ export function write(key:string,value:unknown){
 }
 export function checkpoint():Run|null{
   const r=read<Run|null>('run',null)
-  return r?.version===2&&Array.isArray(r.finds)&&Array.isArray(r.spawn)&&chapter.some(s=>s.id===r.stage)&&Array.isArray(r.medals)
+  return r?.version===2&&Array.isArray(r.finds)&&Array.isArray(r.spawn)&&allStages.some(s=>s.id===r.stage)&&Array.isArray(r.medals)
     &&r.medals.every(m=>medals.includes(m))
     &&[r.score,r.packets,r.elapsed,r.kills,r.saved,r.deaths].every(Number.isFinite)?r:null
 }

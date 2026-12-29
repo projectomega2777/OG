@@ -6,6 +6,10 @@ import {blades,relics} from './equipment.ts'
 export interface Bolt {x:number;y:number;vx:number;vy:number;good:boolean;damage:number;life:number}
 function hit(g:Game,e:Enemy,dmg:number,source:'gun'|'blade'|'burst'|'return'){
   if(e.hp<=0||e.shift>0)return
+  if(g.stage.counter&&e.role==='turret'&&source!=='return'){
+    g.fx(e.x,e.y-12,'#ffcc73',3)
+    return
+  }
   if(armored(e)&&source!=='burst'&&source!=='return'||shielding(e)&&source==='gun'){
     g.fx(e.x,e.y-15,'#ffc568',3);return
   }

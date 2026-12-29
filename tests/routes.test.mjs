@@ -2,61 +2,61 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {Game} from '../src/game.ts'
 import {fresh} from '../src/save.ts'
-import {chapter} from '../src/data.ts'
+import {chapter,commissions} from '../src/data.ts'
+import {distance} from '../src/physics.ts'
+import {pos,xy} from '../src/world.ts'
 
-// Fixed simulation inputs. This is a reachability check, never a runtime measurement.
-function traverse(stage,run){
-  const g=new Game(stage,run,()=>{})
-  const phases=new Set()
-  let jumping=-1
-  for(let frame=0;frame<120*80&&g.status==='active';frame++){
-    const {p,foes,target}=g
-    const held=new Set(),press=new Set()
-    const dx=target-p.x,dir=dx< -18?-1:1
-    if(stage.id==='sentinel')phases.add(foes[0].phase)
-    if(g.ready)press.add('act')
-    if(stage.relic||run.relic&&g.energy>=100&&foes.some(f=>Math.abs(f.x-p.x)<220))press.add('burst')
-    if(foes.length)held.add('fire')
-    if(foes.some(f=>Math.abs(f.x-p.x)<62)&&!p.swing)press.add('strike')
-    const gap=stage.pits?.find(([x,w])=>dir>0?x-p.x<31&&x-p.x>0:p.x-(x+w)<31&&p.x>x+w)
-    if(p.on||p.coyote>0){
-      jumping=-1
-      if(gap||g.next?.[3]&&Math.abs(dx)<116){
-        jumping=frame;press.add('jump')
+// Use the public simulation contract and movement keys. No timing claims from this test.
+function traverse(s,run){
+  const g=new Game(s,run,()=>{}),phases=new Set()
+  let held=new Set(),press=new Set()
+  for(let frame=0;frame<120*90&&g.status==='active';frame++){
+    if(frame%5===0){
+      held.clear()
+      const {p,foes,target,focus}=g
+      const d=distance(p,target)
+      if(focus&&(['door','exit','use'].includes(focus.action)||s.survey&&focus.action==='find')&&distance(focus,target)<30)press.add('act')
+      if(s.relic&&d<73||run.relic&&g.energy>=100&&foes.length&&d<135)press.add('burst')
+      if(foes.length){
+        held.add('fire')
+        for(const e of foes)if(e.boss)phases.add(e.phase)
+        if(!p.swing&&(s.counter?g.bolts.some(b=>!b.good&&distance(p,b)<47):d<47))press.add('strike')
+        if(!s.counter&&!p.cool&&foes.some(f=>f.warning>0&&f.warning<.14))press.add('dash')
+      }
+      if(!foes.length||d>42){
+        const [x,y]=g.path.find(q=>distance(p,xy(q))>13)||pos(target)
+        if(Math.abs(x-p.x)>3)held.add(x>p.x?'right':'left')
+        if(Math.abs(y-p.y)>3)held.add(y>p.y?'down':'up')
       }
     }
-    if(jumping>=0){
-      held.add('jump')
-      if(frame-jumping===43&&!g.next?.[3])press.add('dash')
-    }
-    const boss=foes.find(f=>f.role==='sentinel')
-    if(boss){
-      const attack=boss.step%3
-      if(attack===0&&boss.warning>0&&boss.warning<.2&&p.on){
-        press.add('jump');jumping=frame
-      }
-      if(attack===2&&boss.warning>0&&boss.warning<.1&&!p.cool)press.add('dash')
-    }
-    if(!(foes.length&&Math.abs(dx)<34&&p.on)&&!(g.next?.[3]&&Math.abs(dx)<18))held.add(dir>0?'right':'left')
-    g.step(1/120,{held,press})
+    g.step(1/120,{held,press});press.clear()
   }
-  assert.equal(g.status,'won',stage.id+' '+g.reason+' at '+g.p.x+' goal '+g.target)
-  if(stage.id==='sentinel')assert.deepEqual([...phases],[1,2,3])
-  if(stage.relic)run.relic=true
-  if(stage.packet)run.packets=stage.packet
-  if(stage.reward)run.medals.push(stage.reward)
-  run.saved+=g.rescued
+  assert.equal(g.status,'won',s.id+' '+g.reason+' at '+JSON.stringify(pos(g.p))+' goal '+JSON.stringify(pos(g.target))+' '+g.m.room)
+  if(['arena','sentinel'].includes(s.id))assert.equal(phases.size,3)
+  if(s.relic)run.relic=true
+  if(s.packet)run.packets=s.packet
+  if(s.reward)run.medals.push(s.reward)
+  run.saved+=s.rescue||0
+  return g
+}
+for(const s of commissions){
+  test('Optional Aven assignment · '+s.title,()=>{
+    const run=fresh()
+    run.spawn=[782,953];run.upgrade='shell';run.stage=s.id
+    traverse(s,run)
+    if(s.survey)assert.equal(run.finds.length,10)
+  })
 }
 for(const [hard,module] of [[false,'flux'],[true,'shell']]){
-  test((hard?'Challenge':'Standard')+' reaches every exit, using '+module,()=>{
+  test((hard?'Challenge':'Standard')+' reaches every district and the cliffhanger with '+module,()=>{
     const run=fresh(hard)
-    for(const stage of chapter){
-      traverse(stage,run)
-      if(stage.upgrade)run.upgrade=module
+    for(const s of chapter){
+      run.stage=s.id
+      if(s.spawn){run.room=s.arrival||'';run.spawn=s.spawn}
+      const g=traverse(s,run)
+      run.room=g.m.room;run.spawn=pos(g.p)
+      if(s.upgrade)run.upgrade=module
     }
-    assert.equal(run.saved,10)
-    assert.equal(run.packets,3)
-    assert.equal(run.medals.length,4)
-    assert.ok(run.relic)
+    assert.equal(run.saved,10);assert.equal(run.packets,3);assert.equal(run.medals.length,4);assert.ok(run.relic)
   })
 }

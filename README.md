@@ -1,6 +1,6 @@
 # OG · Boundary 01
 
-A local, keyboard-first browser action game. Play NICRIS, investigate the attacks, recover three evidence packets and protect the evacuation. Complete the observatory sequence to finish the chapter. This is the Codex development build. It has no public deployment or verified Astra checkpoint.
+A local overhead 2.5D action RPG. Play as NICRIS, meet Lina in the observatory garden, train with Rook and report to Ivara. Explore Aven in any direction. After the briefing, pick a field assignment or depart for Neris. Recover three evidence packets, protect the evacuation and finish the observatory sequence. This Codex development build has no public deployment or verified Astra checkpoint.
 
 ## Play locally
 
@@ -21,26 +21,42 @@ Use `npm run dev` for the development server at [port 46128](http://127.0.0.1:46
 
 | Action | Default |
 |---|---|
-| Run | A / D or left / right arrows |
-| Jump | Space or up arrow. Hold for height. |
-| Dash | Shift. Jump first to clear wide gaps. |
-| Shoot | Hold J for assisted forward fire or point and hold the mouse button. |
+| Move | WASD or arrows. Combine two directions to move diagonally. |
+| Dodge | Space or Shift. Move to select a direction. |
+| Shoot | Hold J to track a visible enemy, or point and hold the mouse button. |
 | Pulse blade | K. Break a guard’s shield or reflect approaching fire. |
-| Interact | E near an amber marker |
+| Interact | E to speak, scan, enter a building, leave or claim a discovery |
+| District map | M to open and close |
 | Null Relic | F after acquisition, when charged |
 | Advance dialogue | Enter, E, Space or click. First press finishes typing. |
 | Skip | Q or Esc for dialogue. Click Skip or press a key during a clip. |
 | Pause / journal | Esc / Tab |
 | Menus | Arrow keys, Enter or mouse |
 
-Watch the cyan health and amber dash bars. Use crates as cover, then shoot them to expose health. Upper ledges offer optional score pickups. Follow the arrow toward remaining targets, then leave by the cyan gate. On escort missions use E for every survivor and lead them to the exit. On gate defense keep attackers away from the cyan line. During the Sentinel fight, avoid the lane telegraphs and punish openings after the gold shield drops.
+The gold trail points toward the current objective. Blue doors lead indoors. Violet signals grant three additional maximum health and restore health once per discovery. The map shows all active objectives, including scans you can do in any order. Cross the river by any of three bridges and return to Command after the Warden. Choose a stronger suit or faster dodge recovery.
 
-**Saving.** Each stage begins at a safe autosave. Restart restores the current stage, including fresh health and unclaimed pickups. Resume after a reload returns to the latest stage start. Pause freezes the run. A confirmed New game replaces the run, keeping preferences and best scores. Replay offers Challenge with stronger and faster enemies and tighter escape limits. Rescue assist reduces incoming hit damage and adds time to Standard escapes.
+Watch the cyan health and amber dodge bars. Shoot supply crates for healing. Use E to gather an escort and keep the unit near you until you both reach extraction. Defend the cyan ring during gate attacks. Evade marked lanes and attack bosses after the gold shield drops.
+
+## Optional Aven assignments
+
+The briefing opens six assignments. Each first clear grants 500 bonus points. Completed assignments carry a diamond on the board. Pause and choose **Leave assignment** to return early. **Depart for Neris** advances the main story.
+
+| Assignment | Goal |
+|---|---|
+| Open patrol | Visit the six outdoor landmarks and four home archives in any order. Earlier finds count. Return to Command and press E. |
+| Express route | Choose a fast route between eight timed courier stops. |
+| Counterfire | Parry incoming shots with K. Turrets here only take damage from reflected shots. |
+| Lifeline | Guard a training unit across the river through successive ambushes. |
+| Woodland sweep | Secure four forest posts while dodging impacts. |
+| Overdrive | Face the Warden with flanking enemies and incoming strikes. |
+
+**Saving.** Each stage begins at a checkpoint. Retry or reload and Resume to restart that stage with full health. Discoveries persist. The optional board also saves between assignments. Pause freezes the run. Confirming New game replaces the current run and keeps preferences and best scores. Challenge adds damage, faster attacks and tighter deadlines. Rescue assist reduces damage and extends timers in Standard. The current save namespace is `og.district.2`. Older saves are untouched.
 
 ## Checks
 
 - `npm test` runs the deterministic movement, combat, progression, script order and route tests without a browser.
-- With the preview running, `node tests/play.mjs --smoke` checks the opening. `npm run test:recovery` covers controls, a fall and retry, reload, reset and viewport checks.
+- With the preview running, `npm run test:recovery` checks camera movement, doors, collision, discoveries, controls, defeat, retry, reload, reset and viewport sizes.
+- `npm run test:field` plays Aven from a new game, checks its dialogue, visits the assignment board, completes all six assignments, reloads the save and departs for Neris.
 - `npm run test:browser` plays through the preview with dialogue skips. `npm run test:story` waits for every numbered line to match the approved script. These use an isolated headless Chrome profile, real-time keyboard events and a read-only state probe enabled by ?qa=1. No warps or prefilled saves. Run browser tests one at a time to avoid input timing jitter. Use `$env:BROWSER='msedge'` to select installed Edge instead.
 - `npm run test:media` creates a disposable dev fixture in qa-output/ with a corrupt C01 and verifies skipping, failure and timeout behavior. It does not supply or validate finished footage.
 - Developer screenshots and logs go in qa-output/. No telemetry is sent.
@@ -48,6 +64,7 @@ Watch the cyan health and amber dash bars. Use crates as cover, then shoot them 
 ## Project files
 
 - [Handoff and test results](HANDOFF.md)
+- [Milestones and next work](PROGRESS.md)
 - [Creator asset checklist and credits](assets/README.md)
 - [Game instructions](AGENTS.md) and [approved dialogue](docs/04-Demo-Dialogue-Script.md)
 - [Aven data](src/data.ts), [chapter encounters](src/missions.ts), [gameplay simulation](src/game.ts), [browser entry](src/main.ts)

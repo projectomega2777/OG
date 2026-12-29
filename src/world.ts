@@ -1,5 +1,6 @@
 import type {Region,XY,Pt} from './data.ts'
 import {rand} from './paint.ts'
+import {chapter} from './data.ts'
 export type Kind='house'|'tree'|'pine'|'lamp'|'wall'|'flower'|'rock'|'fountain'|'screen'|'table'|'shelf'|'shuttle'|'pylon'|'cargo'|'crystal'
 export interface Prop extends Pt {kind:Kind;w:number;h:number;seed:number;label:string}
 export interface Road{points:XY[];width:number}
@@ -37,10 +38,16 @@ export class World{
 }
 export const exterior=(o:Prop):XY=>[o.x,o.y+23]
 export const inside:XY=[288,260]
+const operations=(s:string)=>s==='Command'||s==='Observatory'
+// Home archives are visible as destinations at the front door on the district map.
+export function surveyStops(m:World){
+  return m.finds.concat(m.props.filter(o=>o.kind==='house'&&!operations(o.label))
+    .map(o=>({...xy(exterior(o)),label:o.label+' archive'})))
+}
 export function interior(region:Region,name:string){
   const m=new World(region,name)
   m.w=576;m.h=324
-  const ops=name==='Command'||name==='Observatory'
+  const ops=operations(name)
   for(const x of [84,492]){
     m.add('shelf',x,82,75,33)
     m.add(ops?'screen':'table',x,171,73,33)
@@ -102,7 +109,7 @@ export function avenue(){
   m.find('West orchard',139,351);m.find('Star terrace',600,93);m.find('Old jetty',134,976)
   m.find('Glasswood',1493,222);m.find('South overlook',1615,1020);m.find('River shrine',1101,583)
   m.boxes=[[256,694],[359,856],[655,605],[1086,318],[1260,622],[1600,674],[1207,1021],[788,696]]
-  decorate(m,[[1144,295],[1315,997],[1100,750],[1470,612],[394,287],[660,313],[714,528]],223)
+  decorate(m,chapterAnchors('aven'),223)
   return m
 }
 // Minimum distance to the spine of a paved lane, negative within the lane.
@@ -118,7 +125,7 @@ export function lane(x:number,y:number,r:Road){
 export function decorate(m:World,anchors:XY[],count:number){
   const r=rand(1008+m.region.length*103)
   const industrial=['neris','port','thalos'].includes(m.region)
-  for(let j=0;j<count*5;j++){
+  for(let j=0,tries=count*5;j<tries;j++){
     const x=Math.round(30+r(m.w-60)),y=Math.round(42+r(m.h-75))
     if(m.solid(x,y,22)||m.roads.some(road=>lane(x,y,road)<24))continue
     if(m.rings.some(([a,b])=>Math.hypot(x-a,y-b)<(a>1200?184:127)))continue
@@ -130,8 +137,62 @@ export function decorate(m:World,anchors:XY[],count:number){
   }
 }
 const worlds=new Map<Region,World>()
+function chapterAnchors(region:Region):XY[]{
+  return chapter.filter(s=>s.region===region).flatMap(s=>[s.at,...s.pins||[],...s.escort?[s.escort]:[],...s.spawn?[s.spawn]:[]])
+}
+function district(region:Region){
+  const m=new World(region)
+  m.w=1440;m.h=960
+  if(region==='neris'){
+    m.river(630,808,221,536,816)
+    m.road(68,[166,714],[218,599],[341,464],[198,235],[517,165],[640,221],[808,221],[1090,224],[1265,294],[1277,525],[1230,784])
+    m.road(48,[166,714],[504,658],[509,535],[1000,536],[1080,393],[1090,224])
+    m.road(44,[341,464],[509,535],[526,368],[517,165])
+    m.road(62,[504,658],[587,816],[875,816],[1015,732],[1230,784])
+    m.road(45,[1000,536],[1015,732],[1207,580],[1277,525])
+    m.home('Dock office',412,299,125);m.npc('Dock operator',215,706)
+    m.add('shuttle',1230,737,144,56);m.rings.push([341,464])
+    m.find('Dry dock',1273,292);m.find('Crane tower',881,816)
+  }else if(region==='thalos'){
+    m.road(62,[193,774],[323,515],[350,215],[702,154],[1071,199],[1258,462],[1083,764],[697,679],[193,774])
+    m.road(56,[323,515],[550,420],[731,450],[930,392],[1258,462])
+    m.road(41,[350,215],[570,284],[731,450],[697,679],[930,392],[1071,199])
+    m.npc('Sol',731,450)
+    m.add('screen',731,392,122,29)
+    for(const [x,y] of [[400,422],[588,182],[950,758],[1146,488],[551,659]])m.add('screen',x,y,84,33)
+    m.rings.push([697,679],[1071,199])
+    m.find('Cryo array',702,154);m.find('Deep receiver',326,519)
+  }else if(region==='veyra'){
+    m.river(703,802,214,490,771)
+    m.road(51,[186,750],[206,670],[139,464],[250,198],[475,232],[481,503],[535,789],[186,750])
+    m.road(53,[475,232],[678,214],[922,214],[1107,232],[1231,373],[1192,780],[535,771])
+    m.road(48,[206,670],[481,503],[671,490],[1020,490],[1231,373])
+    m.road(35,[1107,232],[1020,490],[1053,675],[1192,780])
+    m.home('Festival Hall',486,450,148);m.home('North shelter',182,577)
+    m.home('Station',345,765);m.add('shuttle',1192,729,136,57)
+    m.npc('Sera',481,503);m.rings.push([250,198],[1107,232])
+    m.find('Outer terrace',921,215);m.find('Festival bell',137,461)
+  }else{
+    m.river(653,767,219,443,767)
+    m.road(65,[175,804],[402,657],[305,518],[251,298],[594,186],[652,219],[1120,232],[1270,469],[1034,732],[782,767],[560,776],[402,657])
+    m.road(57,[305,518],[555,443],[874,443],[1270,469])
+    m.road(48,[594,186],[555,443],[560,776],[175,804])
+    m.road(53,[1120,232],[874,443],[1034,732])
+    for(const [x,y] of [[251,298],[1120,232],[1034,732]] as XY[]){
+      m.rings.push([x,y]);m.add('shuttle',x,y-108,148,55)
+    }
+    m.find('Landing apron',177,804);m.find('Service dock',874,443)
+  }
+  const anchors=chapterAnchors(region)
+  for(const road of m.roads)for(const [x,y] of road.points){
+    if(!m.solid(x+39,y+31,14)&&anchors.every(([u,v])=>Math.hypot(x+39-u,y+31-v)>28))m.add('lamp',x+39,y+31,7,7)
+  }
+  m.boxes=m.roads.flatMap(a=>a.points).filter((p,i)=>i%4===1&&!m.solid(p[0],p[1]+28,15)).map(([x,y])=>[x,y+28])
+  decorate(m,anchors,149)
+  return m
+}
 export function outside(region:Region){
-  if(!worlds.has(region))worlds.set(region,avenue())
+  if(!worlds.has(region))worlds.set(region,region==='aven'?avenue():district(region))
   return worlds.get(region)!
 }
 export function xy([x,y]:XY):Pt{return {x,y}}

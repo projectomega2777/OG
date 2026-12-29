@@ -49,6 +49,18 @@ try{
   await tap('KeyM');assert.equal((await read()).mode,'atlas');await shot('map');await tap('KeyM')
   await walk(139,351);await tap('KeyE');assert.equal((await read()).run.finds.length,1)
   await walk(192,571);await tap('KeyE');assert.equal((await read()).room,'Iris Row');await tap('KeyE')
+  // Explore across all three bridges before accepting the first objective.
+  for(const [x,y] of [[1086,305],[858,735],[1088,1050]]){
+    await walk(974,y)
+    const mid=await read()
+    assert.ok(mid.p.x>921&&mid.p.x<1025&&Math.abs(mid.p.y-y)<24)
+    await walk(x,y)
+    const state=await read()
+    assert.equal(state.id,'promise')
+    assert.ok(x<921?state.p.x<921:state.p.x>1025)
+    assert.ok(state.cam.y>initial.cam.y)
+    if(y===735)await shot('middle-bridge')
+  }
   await walk(660,313);await tap('KeyE');await tap('KeyQ')
   await page.reload();await page.locator('[data-do=start]').click()
   s=await read();assert.equal(s.id,'rook');assert.equal(s.run.finds.length,1)
@@ -71,5 +83,5 @@ try{
   await tap('Escape');await page.locator('[data-do=home]').click()
   await page.locator('[data-do=new]').click();await page.locator('[data-do=replay]').click()
   assert.equal((await read()).run.deaths,0);assert.deepEqual(errors,[])
-  console.log('PASS',browser.version(),'collision, doors, camera, movement, mouse, map, discovery, reload, combat defeat/retry, resize, reset. 0 errors')
+  console.log('PASS',browser.version(),'collision, doors, three bridges, camera, movement, mouse, map, discovery, reload, combat defeat/retry, resize, reset. 0 errors')
 }finally{await browser.close()}

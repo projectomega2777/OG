@@ -1,6 +1,6 @@
 import './style.css'
 import {pos} from './world.ts'
-import {chapter,type Beat} from './data.ts'
+import {chapter,allStages,commissions,type Beat} from './data.ts'
 import {Game} from './game.ts'
 import {Cinema} from './cinema.ts'
 import {chart,Render} from './render.ts'
@@ -30,13 +30,14 @@ function show(state:string,html=''){
 function home(){show('title',title(save,opts))}
 function store(){save=structuredClone(run);write('run',save)}
 function load(retry=false){
-  const stage=chapter.find(s=>s.id===run.stage)!
+  const stage=allStages.find(s=>s.id===run.stage)!
   g=new Game(stage,run,sound.play)
   lastHud=""
+  if(run.board){board();return}
   if(retry)notice='Checkpoint restored'
   beat(retry?undefined:stage.intro,()=>show('play'))
 }
-function start(r:Run){run=structuredClone(r);notice='';store();load()}
+function start(r:Run){run=structuredClone(r);run.orders??=[];notice='';store();load()}
 function beat(b:Beat|undefined,next:()=>void){
   if(!b){next();return}
   show('clip')
@@ -75,25 +76,39 @@ function advance(){
 }
 function pause(){
   show('pause',panel(run.hard?'Challenge   /   Paused':'Mission paused',g.stage.title,
-  '<p>'+g.stage.goal+'</p><div class="stack">'+btn('resume','Resume',true)+btn('log','Mission log')+btn('settings','Settings & controls')+btn('retry','Restart checkpoint')+btn('home','Return to title')+'</div>'))
+  '<p>'+g.stage.goal+'</p><div class="stack">'+btn('resume','Resume',true)+btn('log','Mission log')+btn('settings','Settings & controls')+btn('retry','Restart checkpoint')+(commissions.includes(g.stage)?btn('board','Leave assignment'):'')+btn('home','Return to title')+'</div>'))
+}
+function board(){
+  show('milestone',panel('◆ First Flight  /  '+clock(run.elapsed),'Aven complete',
+    '<p>Briefing received. Depart for Neris or stay for optional field assignments. Each first clear earns 500 points.</p>'+
+    btn('continue','Depart for Neris',true)+'<div class="grid">'+commissions.map(s=>btn('field-'+s.id,s.title+(run.orders.includes(s.id)?' <b>◆</b>':''))).join('')+
+    '</div><div class="row">'+btn('new','New game')+btn('home','Title screen')+'</div>',true))
+}
+function returnToBoard(){
+  run.stage='brief';run.room='';run.spawn=[782,953];run.board=true
+  store();board()
 }
 function won(){
   const s=g.stage
   beat(s.outro,()=>{
-    if(s.finish)show('milestone',panel('◆  First Flight','Aven complete',
-      '<p>Training complete · Briefing received<br>Discoveries '+run.finds.length+' · '+clock(run.elapsed)+'</p>'+
-      (chapter[chapter.indexOf(s)+1]?btn('continue','Depart for Neris',true):'')+btn('replay','Replay Aven')+btn('home','Title screen')))
-    else if(s.upgrade)show('upgrade',panel('Iris   /   Training complete','Choose a module',
+    if(s.upgrade)show('upgrade',panel('Iris   /   Training complete','Choose a module',
       '<p>Equip one for the rest of this chapter.</p>'+btn('shell','Reinforced suit   /   +30 health',true)+btn('flux','Flux drive   /   Faster dash recharge')))
     else progress()
   })
 }
 function progress(){
   const s=g.stage,next=chapter[chapter.indexOf(s)+1]
+  if(commissions.includes(s)){
+    if(!run.orders.includes(s.id)){
+      run.orders.push(s.id);run.score+=g.points+500;run.kills+=g.kills
+    }
+    returnToBoard();return
+  }
   run.score+=g.points+(g.p.hp===g.p.max?350:100)+Math.max(0,Math.floor(g.timeLeft))*10
   run.kills+=g.kills;run.saved+=s.rescue||0
   if(s.packet)run.packets=s.packet
   if(s.reward)run.medals.push(s.reward)
+  if(s.finish){returnToBoard();return}
   if(s.relic)run.relic=true
   notice=s.reward?'◆ '+s.reward:s.packet?'Evidence archived':s.upgrade?'Module equipped':s.relic?'Null Relic linked':''
   if(next){
@@ -136,7 +151,12 @@ function doAction(id:string){
   else if(id==='new')show('confirm',panel('OG','New game?','<p>Starting over replaces this chapter’s checkpoint. Settings and best scores stay.</p>'+btn('home','Cancel')+btn('replay','Start over',true)))
   else if(id==='replay'||id==='hard')start(fresh(id==='hard'))
   else if(id==='home')home()
-  else if(id==='continue')progress()
+  else if(id==='board')returnToBoard()
+  else if(id==='continue'||id.startsWith('field-')){
+    const s=id==='continue'?chapter[chapter.findIndex(a=>a.finish)+1]:commissions.find(a=>a.id===id.slice(6))!
+    run.board=false;run.stage=s.id;run.spawn=s.spawn||[782,953];run.room=''
+    notice='';store();load()
+  }
   else if(id==='resume')show('play')
   else if(id==='retry'){run.deaths++;store();load(true)}
   else if(id==='skip')after()
@@ -243,7 +263,7 @@ function tick(now:number){
 // A read-only probe for the browser regression driver. No input or save shortcuts.
 if(location.search.includes('qa=1'))Object.defineProperty(window,'ogRead',{get:()=>({
   mode,frames,id:g?.stage.id,p:g?.p&&{...g.p},cam:g&&{...g.cam},target:g&&{...g.target},
-  path:g?.path.map(p=>[...p]),focus:g?.focus,zone:g?.stage.region,room:g?.m.room,
+  path:g?.path.map(p=>[...p]),focus:g?.focus,zone:g?.stage.region,room:g?.m.room,bolts:g?.bolts.map(b=>({...b})),
   foes:g?.foes.map(e=>({...e})),t:g?.t,run:structuredClone(run),line:dialogue[idx]?.id,energy:g?.energy
 })})
 apply();home();requestAnimationFrame(tick)

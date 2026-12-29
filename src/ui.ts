@@ -55,7 +55,7 @@ export function guide(o:Settings){
   <div class="row">${btn('back','Back',true)}${btn('credits','Credits')}</div>`,true)
 }
 export function journal(r:Run,g:Game){
-  return panel('Iris   /   Mission log',g.stage.title,`<p>${g.stage.goal} · Checkpoint ${chapter.indexOf(g.stage)+1} of ${chapter.length}</p>
+  return panel('Iris   /   Mission log',g.stage.title,`<p>${g.stage.goal} · ${chapter.includes(g.stage)?'Checkpoint '+(chapter.indexOf(g.stage)+1)+' of '+chapter.length:'Field assignment'}</p>
     <div class="grid"><div><h3>Evidence</h3>${records.map((v,i)=>i<r.packets?'<li>'+v+'</li>':'<li class="dim">— Not recovered</li>').join('')}</div>
     <div><h3>Achievements</h3>${medals.map(m=>r.medals.includes(m)?'<li class="gold">◆ '+m+'</li>':'<li class="dim">◇ '+m+'</li>').join('')}</div></div>
     <h3>Abilities</h3><p>Dodge · Pulse blade ${r.upgrade==='shell'?'· Reinforced suit':r.upgrade?'· Flux drive':''} ${r.relic?'· Null Relic':''}</p>
@@ -67,7 +67,9 @@ export function hud(g:Game,o:Settings,notice:string){
   const stats=[s.seconds?clock(Math.ceil(g.timeLeft)):'',g.escort||s.guard?'Protection '+Math.ceil(g.gate)+'%':''].filter(Boolean).join(' · ')
   let goal=s.goal
   if(!g.here)goal=g.m.room?'Return outside':('Enter '+s.room)
-  else if(g.foes.length)goal=boss?'Defeat the '+(boss.role==='warden'?'warden':'Sentinel'):'Clear hostiles · '+g.foes.length
+  if(s.survey)goal=g.m.room?(g.m.finds.some(f=>!r.finds.includes(f.label))?'Scan the archive':'Return outside'):
+    g.remaining.length?'Discoveries · '+(g.survey.length-g.remaining.length)+' / '+g.survey.length:'Return to Command'
+  else if(g.foes.length)goal=s.counter?'Reflect turret fire · '+g.foes.length:boss?'Defeat the '+(boss.role==='warden'?'warden':'Sentinel'):'Clear hostiles · '+g.foes.length
   else if(g.escort)goal='Reach the extraction ring'
   else if(g.pending.length)goal+=' · '+g.pending.length
   const msg=g.until>g.t?g.message:g.t<3?notice:''

@@ -22,19 +22,19 @@ The game resolves these relative to assets/cutscenes/ in src/assets.ts. MP4 (H.2
 Keep Flow/Gemini comparison results and original source files outside the runtime globs. The creator owns the comparison using the three C01 prompts. Use the selected, authorized export only. C07 has a half-second in-engine skyline at activation. Coordinate the final clip’s timing to avoid duplicating that moment.
 
 ## Image slots
-Every stem below takes a .png or .webp extension, in that order. The sprite, portrait, foreground and effects slots need transparency. Use exact lowercase names. Render scale is 576 × 324, integer-rounded camera, 32-pixel ground tiles.
+Every stem below takes a .png or .webp extension, in that order. Use lowercase names and transparent sprites, portraits, props and effects. Compose for the elevated overhead camera. The internal view is 576 × 324. Rendering rounds camera positions to whole pixels. Keep roofs, trees and buildings separate from the ground so they can fade when characters pass behind them.
 
 | Path relative to assets/ | Exact stems or expansion | Layout |
 |---|---|---|
-| sprites/characters/ | nicris, jan, lina, rook, ivara, sol, sera, dock-operator, survivor | Horizontal row of 64 × 64 frames. Foot anchor at bottom center, face right. Idle, four run frames, air, firing. A single frame also works. |
-| sprites/enemies/ | rusher, scout, guard, turret, target, sentinel | Single square pose, 64 × 64. Centered, face right. Sentinel draws at twice the standard scale. |
+| sprites/characters/ | nicris, jan, lina, rook, ivara, sol, sera, dock-operator, survivor, resident | 64 × 64 frames, feet at bottom center. Columns are idle, four walk frames, firing. Rows are south, east and north. West mirrors east. A single 64 × 64 frame also works. |
+| sprites/enemies/ | rusher, scout, guard, turret, target, warden, sentinel | Single square pose, 64 × 64, centered and facing right. Bosses draw at twice the standard scale. |
 | portraits/ | nicris, jan, lina, rook, ivara, sol, sera, dock-operator, survivor, iris, radio, sentinel | 64 × 64 square portrait |
-| backgrounds/ | For each of garden, academy, command, docks, lab, colony, ruins, vault, port, append -0, -1, -2, -3 | Layer 0 is a 576 × 324 sky. Layers 1–3 are 1152 × 324 seamless far city, near city, architecture. Put no collision features in decorative layers. |
-| tiles/ | garden, academy, command, docks, lab, colony, ruins, vault, port | 32 × 64 ground section with surface at top |
-| ui/ | title | Optional full 576 × 324 background including terrace. Leave left third dark and omit text. |
+| backgrounds/ | Reserved for future approved district floor layers | Terrain, paths, inlays and water currently use Canvas. No background file is required or loaded here. |
+| tiles/ | house, tree, pine, lamp, wall, flower, rock, fountain, screen, table, shelf, shuttle, pylon, cargo, crystal | One overhead prop per kind, native pixel dimensions. Anchor at bottom center. Match the footprint in src/world.ts. Heights can extend above the footprint. |
+| ui/ | title | Optional 576 × 324 overhead estate view. Leave left third dark and omit text. |
 | fx/ | relic | Eight 128 × 128 frames side by side |
 
-For example, assets/backgrounds/garden-0.png and assets/portraits/lina.png are real loader paths. Adding or renaming assets requires restarting dev or rebuilding. Vite resolves URLs, and a browser only requests the art referenced by the current scene. Only the active video is attached. Final art still needs pose-specific animation tuning and in-browser inspection. Keep originals out of public/ and dist/.
+The first suggested deliveries are assets/sprites/characters/nicris.png, assets/portraits/lina.png and assets/cutscenes/C01_aven_garden.mp4. Restart dev or rebuild after adding or renaming files. Keep masters outside the runtime globs, public/ and dist/. Vite resolves URLs. Only the current clip is attached. Final art still needs pose, footprint, occlusion and animation checks in the browser. The general house and wall slots currently cover several sizes. Add size-specific variants before approving final architecture.
 
 ## Provenance
 Record every later delivery here with logical ID, author, generator and version if applicable, prompt or source reference, original location, approved export filename, usage permission, required on-screen attribution, approval date and reviewer. Preserve any mandatory credits in the game as well. There are no creator media deliveries to list yet.

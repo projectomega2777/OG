@@ -1,7 +1,6 @@
 // Temporary geometry for the elevated district view. Cached on a per-map basis.
 import {type Pen,pen,rect,line,disk,grade,glow,rand,gold,cyan,night,ice} from './paint.ts'
 import type {World,Prop} from './world.ts'
-import {asset} from './assets.ts'
 const themes={
   aven:['#28404a','#315054','#253849','#426458','#34304b','#7d7291','#92829a','#665c80'],
   neris:['#32354c','#40445b','#272a42','#605969','#22263b','#796279','#918092','#605575'],
@@ -80,18 +79,74 @@ function water(c:Pen,m:World){
     }
   }
 }
+// Walkable inlays at survey sites. They never imply a solid footprint.
+function landmark(c:Pen,x:number,y:number,label:string){
+  const r=rand(x*43+y)
+  if(label==='Old jetty'){
+    for(let i=-4;i<=4;i++){
+      rect(c,x-39,y+i*7-4,78,7,night)
+      rect(c,x-39,y+i*7-3,78,6,i%2?'#9e6a5e':'#815858')
+      rect(c,x-36+r(22),y+i*7-2,r(40),1,'#c78b69')
+      for(const side of [-1,1])rect(c,x+side*36,y+i*7,2,2,gold)
+    }
+    for(const offset of [0,4,8])ellipse(c,x-21,y+11,offset+5,'#eeb783',.7)
+    return
+  }
+  const color=label==='West orchard'?'#ffab99':label==='River shrine'?cyan:label==='Glasswood'?'#c5a7ff':gold
+  disk(c,x,y,38,night,.69);disk(c,x,y-2,37,'#655671',.66)
+  disk(c,x,y-2,33,'#322b4a',.66);ellipse(c,x,y-2,34,color,.66)
+  if(label==='Star terrace'){
+    for(const rad of [10,18,27]){
+      ellipse(c,x,y-2,rad,'#87739d',.67)
+      disk(c,x+Math.cos(rad)*rad,y-2+Math.sin(rad)*rad*.67,2,cyan)
+    }
+    for(let i=0;i<18;i++)rect(c,x-20+r(40),y-13+r(24),1,1,ice)
+  }else if(label==='West orchard'){
+    for(let i=0;i<50;i++){
+      const a=r(6.28),d=22+r(10),u=x+Math.cos(a)*d,v=y+Math.sin(a)*d*.64
+      disk(c,u,v,4,'#2e6856',.77)
+      rect(c,u-1,v-2,3,3,i%3?'#ffa295':'#ffc16f')
+    }
+  }else if(label==='River shrine'){
+    for(let j=-2;j<=2;j++)for(let i=-22;i<=22;i++)rect(c,x+i,y+j*5+Math.sin(i*.17)*3,1,1,cyan)
+  }else{
+    for(let i=0;i<16;i++){
+      const a=i*Math.PI/8,rad=i%2?17:30,u=Math.cos(a),v=Math.sin(a)*.66
+      line(c,x-v*5,y+u*4,x+u*rad,y+v*rad,color)
+      line(c,x+v*5,y-u*4,x+u*rad,y+v*rad,'#807899')
+    }
+  }
+  glow(c,x,y,38,color+'42')
+}
 export function landscape(m:World){
   const c=pen(m.w,m.h),r=rand(8921),p=themes[m.region]
   rect(c,0,0,m.w,m.h,m.room?'#100f24':p[0])
   if(m.room){
+    const office=m.room==='Command'||m.room==='Observatory'
     for(let y=30;y<294;y+=12)for(let x=28;x<542;x+=29){
       rect(c,x,y,28,11,r()<.62?'#524057':'#60465c');rect(c,x,y,27,1,'#936576')
     }
     rect(c,31,21,514,56,'#292139')
     for(let x=32;x<543;x+=26){rect(c,x,24,24,49,'#473352');rect(c,x,25,24,2,'#916181')}
-    rect(c,154,96,270,147,'#302244');rect(c,157,99,264,141,'#cd9268');rect(c,159,101,260,137,'#773a58')
+    for(const x of [168,395]){
+      rect(c,x-20,22,40,51,night);rect(c,x-17,25,34,45,'#565283')
+      for(let j=0;j<19;j++)rect(c,x-15+r(30),26+r(35),1,1,ice)
+      for(let j=0;j<33;j+=4)rect(c,x-16+j,70,4,-r(11),'#151735')
+      rect(c,x-1,25,2,45,night);rect(c,x-17,47,34,2,night)
+      rect(c,x-22,71,44,4,'#b9908d')
+      for(const side of [-1,1])lantern(c,x+side*29,59)
+    }
+    rect(c,154,96,270,147,'#302244');rect(c,157,99,264,141,'#cd9268');rect(c,159,101,260,137,office?'#214558':m.room==='Iris Row'?'#354d5d':'#773a58')
     for(let x=169;x<412;x+=12){rect(c,x,108,6,3,gold);rect(c,x,228,6,3,gold)}
     for(const n of [44,47,61])ellipse(c,288,169,n,'#d89070')
+    for(const x of [186,389])for(const y of [121,213]){
+      for(let j=-7;j<=7;j++)rect(c,x-Math.abs(j)*.55,y+j,Math.abs(j)+1,1,'#c68470')
+    }
+    if(office)for(let j=0;j<4;j++){
+      const x=234+j*36,y=51-Math.sin(j)*8
+      disk(c,x,y,9,['#78efef','#ffb974','#9283ff','#e76d9a'][j])
+      ellipse(c,x,y,12,'#f1ebce',1)
+    }
     rect(c,259,248,58,54,'#8b5964');rect(c,259,285,58,4,gold)
     return c.canvas
   }
@@ -106,6 +161,7 @@ export function landscape(m:World){
     if(i%39===0){rect(c,x+1,y-2,2,2,i%4?'#cb85af':'#ffc78e');rect(c,x+4,y,1,2,'#fabdd0')}
   }
   paving(c,m);water(c,m)
+  if(m.region==='aven')for(const f of m.finds)landmark(c,f.x,f.y,f.label)
   for(const o of m.props){
     const {x,y,w,h}=o
     disk(c,x+7,y-2,w*.76,'#0c0e2754',.27)
@@ -172,7 +228,8 @@ function dome(c:Pen,x:number,y:number,r:number){
   rect(c,x-1,y-r-14,3,15,night);disk(c,x,y-r-14,3,cyan);glow(c,x,y-r-14,17,'#5ef9ff9c')
 }
 function house(c:Pen,o:Prop){
-  const w=o.w,h=w/2,elite=w>=135,obs=o.label==='Observatory',roof=elite?'#46416d':'#82445e'
+  const w=o.w,h=w/2,elite=w>=135,obs=o.label==='Observatory'
+  const roof=o.label==='Command'?'#2b546b':elite?'#46416d':o.label==='Iris Row'?'#36556d':o.label==='South Lodge'?'#684378':'#82445e'
   rect(c,-h,-87,w,88,night);rect(c,-h+3,-65,w-6,61,'#514363')
   for(let x=-h+4;x<h-4;x+=16)for(let y=-43;y<-5;y+=8){
     rect(c,x,y,13,6,((x+y)%3)?'#61526d':'#584964')
@@ -207,7 +264,11 @@ function house(c:Pen,o:Prop){
       rect(c,x-3,-67,3,33,cyan);rect(c,x-8,-51,15,2,gold)
       dome(c,x,-81,18)
     }
-    dome(c,0,-84,obs?47:37)
+    if(o.label==='Command'){
+      rect(c,-30,-115,60,39,night);rect(c,-27,-110,54,28,'#4b7288')
+      for(let i=-2;i<=2;i++)rect(c,i*9-2,-105,5,16,cyan)
+      for(let s=-1;s<=1;s+=2){rect(c,s*23,-139,2,25,night);disk(c,s*23,-139,2,gold)}
+    }else dome(c,0,-84,obs?47:37)
   }else{
     rect(c,h-31,-109,14,32,'#362741');rect(c,h-34,-110,20,5,'#b47777')
     rect(c,h-29,-104,3,27,'#99647a')
@@ -221,8 +282,6 @@ function house(c:Pen,o:Prop){
 }
 export function object(c:Pen,o:Prop){
   const r=rand(o.seed),w=o.w,h=o.h
-  const img=asset('tiles/'+o.kind)
-  if(img){c.drawImage(img,-img.width/2,-img.height);return}
   switch(o.kind){
     case 'tree':case 'pine':crown(c,o);break
     case 'house':house(c,o);break
@@ -254,7 +313,10 @@ export function object(c:Pen,o:Prop){
     case 'screen':
       rect(c,-w/2,-45,w,45,night);rect(c,-w/2+4,-42,w-8,29,'#276075')
       for(let i=0;i<25;i++)rect(c,r(w-23)-w/2+5,-37+r(22),r(14)+2,1,cyan)
-      rect(c,-w/2,-9,w,4,'#7783a6');break
+      rect(c,-w/2,-9,w,4,'#7783a6')
+      for(let i=0;i<7;i++)rect(c,i*4-w/2+4,-8,3,1,i%3?cyan:gold)
+      ellipse(c,17,-29,11,cyan,.8)
+      rect(c,16,-37,2,17,cyan);glow(c,16,-30,39,'#39e2f055');break
     case 'shuttle':
       for(let j=0;j<63;j++){
         const l=w*.49-j*.83
@@ -264,9 +326,27 @@ export function object(c:Pen,o:Prop){
       rect(c,-14,-26,28,26,night);rect(c,-11,-23,22,4,gold)
       for(const x of [-54,54]){rect(c,x-12,-50,24,45,'#36334d');rect(c,x-10,-14,20,5,cyan);glow(c,x,-12,22,'#7bfffd8a')}
       break
+    case 'table':
+      rect(c,-w/2,-h-4,w,h+3,night)
+      rect(c,-w/2+1,-h-10,w-2,h,'#996456')
+      for(let i=0;i<5;i++)rect(c,-w/2+1,-h-10+i*6,w-2,1,'#bb8462')
+      rect(c,-24,-35,18,15,'#eee2c9');rect(c,-22,-32,13,2,'#b48383')
+      rect(c,-21,-27,10,1,'#8e7274');rect(c,2,-31,17,10,'#413251')
+      rect(c,5,-29,11,6,cyan);lantern(c,24,-21);break
+    case 'shelf':
+      rect(c,-w/2,-h-24,w,h+25,night)
+      for(let z=-45;z<-3;z+=15){
+        rect(c,-w/2+2,z+9,w-4,3,'#996856')
+        for(let j=-w/2+4;j<w/2-6;j+=5){
+          const h=6+r(7)
+          rect(c,j,z+9-h,4,h,['#875476','#515b7c','#5d8690','#b87868','#9c6b56'][Math.floor(r(5))])
+          rect(c,j,z+5,3,1,'#f3bb82')
+        }
+      }
+      rect(c,-w/2-1,-h-26,w+2,4,'#ac776e');break
     default:
       rect(c,-w/2,-h-17,w,h+17,night);rect(c,-w/2+2,-h-15,w-4,h-2,'#89657b')
       rect(c,-w/2+2,-15,w-4,11,'#563951');rect(c,-w/2+4,-14,9,2,gold)
-      for(let i=0;i<w-9;i+=8)rect(c,i-w/2+5,-h-13,3,h-8,o.kind==='shelf'&&i%3?gold:'#714965')
+      for(let i=0;i<w-9;i+=8)rect(c,i-w/2+5,-h-13,3,h-8,'#714965')
   }
 }
