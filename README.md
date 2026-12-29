@@ -35,11 +35,12 @@ npm run preview
 ## Verification Commands
 
 - `npm run build` — `tsc --noEmit && vite build`
-- `npm test` — 34 deterministic unit & route tests
-- `npm run test:camera` · `npm run test:features` · `npm run test:fracture` · `npm run test:recovery` · `npm run test:media`
+- `npm test` — 35 deterministic unit & route tests (incl. matte daylight invariants, interior clearances & once-only local inspections)
+- `npm run test:camera` · `npm run test:features` · `npm run test:fracture` · `npm run test:recovery` · `npm run test:media` (stabilized `route()` walker)
+- `node tests/polish_shots.mjs before|after` — 12-scene matched lighting, interior & animation-strip comparison (`qa-output/polish-20261229/`)
 - `node tests/gallery.mjs after` — 10-shot visual gallery (`qa-output/astra-visual-20261229/after/`)
 - `node tests/showcase.mjs before|after` — 16-shot matched showcase across Aven & all 5 locales (`qa-output/visual-v2/`)
-- `npm run test:story` — Full Chrome 43-stage playthrough (`114/114` lines, both 3-phase bosses, `59 fps`, `0` deaths)
+- `npm run test:story` — Full Chrome 43-stage playthrough (`114/114` lines, both 3-phase bosses, `0` deaths; automated game clock `~8m33s`)
 
 ## Key Documents
 

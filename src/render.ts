@@ -13,7 +13,7 @@ import type {Game,SlashFx} from './game.ts'
 import type {Lang} from './save.ts'
 import {asset} from './assets.ts'
 import type {Camera} from './camera.ts'
-import {gardenPlots,parcelSpot,observatoryConsole,watchtowerConsole,liveNpcPos} from './daily.ts'
+import {gardenPlots,parcelSpot,observatoryConsole,watchtowerConsole,localInspects,liveNpcPos} from './daily.ts'
 import {timeOfDay,lightGrades,lerpGrade} from './lighting.ts'
 import {renderFracture} from './fracture.ts'
 import {renderFracture3D} from './fracture3d.ts'
@@ -23,7 +23,7 @@ const titleFrame:Frame={x:3,top:32,width:576,height:324,pitch:1}
 
 function marker(c:Pen,x:number,y:number,t:number,color=gold){
   y+=Math.sin(t*3)*2
-  glow(c,x,y,13,color+'5c')
+  glow(c,x,y,8,color+'24')
   for(let j=-6;j<=6;j++){
     const w=6-Math.abs(j)
     rect(c,x-w-1,y+j,w*2+3,1,night)
@@ -230,15 +230,15 @@ export class Render{
         }
         for(let i=0;i<3;i++){
           const mx=b.left+20+i*32+Math.sin(a*.9+i)*8
-          glow(c,mx,row(m.h-32),20,'#c2f4f833')
+          glow(c,mx,row(m.h-32),12,'#c2f4f81a')
         }
       }
     }
     if(!m.room&&q){
-      for(let i=0;i<8;i++){
-        const mx=((i*240+a*12)%m.w)
-        if(row(m.h-6)>=top&&row(m.h-6)<=top+h+24)glow(c,mx,row(m.h-6),64,'#8582b81f')
-        if(top<38)glow(c,((i*260+a*9)%m.w),row(12),54,'#7c77ad1a')
+      for(let i=0;i<6;i++){
+        const mx=((i*280+a*10)%m.w)
+        if(row(m.h-6)>=top&&row(m.h-6)<=top+h+24)glow(c,mx,row(m.h-6),34,'#8582b814')
+        if(top<38)glow(c,((i*300+a*8)%m.w),row(12),30,'#7c77ad12')
       }
     }
     const nearby=(o:Pt)=>o.x>px-144&&o.x<px+w+144&&o.y>py-30&&row(o.y)<top+h+186
@@ -263,7 +263,7 @@ export class Render{
           add(plot.y,()=>{
             seedling(c,plot.x,plot.y,a)
             if(!wet&&g)marker(c,plot.x,plot.y-30,a,'#7efaf1')
-            else if(wet){disk(c,plot.x+4,plot.y-14,2,'#ff96ba');glow(c,plot.x,plot.y-12,14,'#7efaf138')}
+            else if(wet){disk(c,plot.x+4,plot.y-14,2,'#ff96ba');glow(c,plot.x,plot.y-12,8,'#7efaf11c')}
           })
         }else{
           add(plot.y,()=>{
@@ -287,26 +287,26 @@ export class Render{
     if(m.room==='Watchtower'&&g&&!g.run.watchtowerChecked)marker(c,watchtowerConsole.x,row(watchtowerConsole.y)-22,a,gold)
     if(m.room){ellipse(c,288,row(263),21,cyan,.53*pitch);marker(c,288,row(269),a,cyan)}
 
-    // Refined glowing walkable BFS route trail (soft diamond stepping lights along real streets!)
+    // Subtle optional glowing walkable BFS route trail along actual streets
     const target=g?.target
     if(g&&g.trailOn&&target&&!g.foes.length&&distance(p,target)>42){
       let prev=p,travel=0
       for(const [x,y] of g.path){
         const d=Math.hypot(x-prev.x,y-prev.y)
-        for(let l=0;l<d;l+=12){
+        for(let l=0;l<d;l+=14){
           const xx=Math.round(prev.x+(x-prev.x)*l/d),yy=prev.y+(y-prev.y)*l/d
           const distFromStart=travel+l
-          if(distFromStart>24&&distFromStart<290){
-            const pulse=.36+.48*Math.max(0,Math.sin(distFromStart*.085-a*5))
-            const fade=pulse*(1-distFromStart/330),ry=row(yy)
-            c.globalAlpha=fade*.38
-            polygon(c,gold,[[xx,ry-4],[xx+4,ry],[xx,ry+4],[xx-4,ry]])
-            c.globalAlpha=fade
-            polygon(c,ice,[[xx,ry-2],[xx+2,ry],[xx,ry+2],[xx-2,ry]])
+          if(distFromStart>28&&distFromStart<270){
+            const pulse=.30+.34*Math.max(0,Math.sin(distFromStart*.085-a*4.6))
+            const fade=pulse*(1-distFromStart/300),ry=row(yy)
+            c.globalAlpha=fade*.24
+            polygon(c,gold,[[xx,ry-3],[xx+3,ry],[xx,ry+3],[xx-3,ry]])
+            c.globalAlpha=fade*.78
+            polygon(c,ice,[[xx,ry-1],[xx+1,ry],[xx,ry+1],[xx-1,ry]])
           }
         }
         travel+=d;prev={x,y}
-        if(travel>295)break
+        if(travel>275)break
       }
       c.globalAlpha=1
     }
@@ -423,10 +423,23 @@ export class Render{
         }
       }
     })
+    // Subtle localized ground lamp light pools ONLY at evening/night — drawn UNDER actors so faces stay crisp!
+    if(!m.room&&q&&this.curGrade.lampAlpha>.08){
+      for(const o of objects){
+        if(o.kind!=='lamp')continue
+        c.save();c.globalAlpha=this.curGrade.lampAlpha*.75
+        c.translate(o.x,row(o.y));c.scale(1,.58)
+        glow(c,0,-2,28,'#ffbe7458');c.restore()
+      }
+    }
     list.sort((a,b)=>a.y-b.y).forEach(item=>{
       const shift=row(item.y)-Math.round(item.y)
       c.translate(0,shift);item.draw();c.translate(0,-shift)
     })
+    if(m.region==='aven'&&m.room&&g){
+      const insp=localInspects.find(x=>x.room===m.room&&!(g.run.inspected||[]).includes(x.id))
+      if(insp)marker(c,insp.x,row(insp.y)-44,a,'#d4bfff')
+    }
     if(g){
       for(const s of g.slashFx)drawSlash(c,s,pitch)
       for(const pf of g.parryFx){
@@ -434,29 +447,23 @@ export class Render{
         c.save();c.globalAlpha=pf.t/.26
         ellipse(c,pf.x,row(pf.y),pr,'#b8fffa',.9,2)
         ellipse(c,pf.x,row(pf.y),pr*.65,ice,.9,1)
-        glow(c,pf.x,row(pf.y),pr,'#b8fffa55')
+        glow(c,pf.x,row(pf.y),pr*.7,'#b8fffa36')
         c.restore()
       }
     }
     if(q){
-      const lampScale=.55+this.curGrade.lampAlpha*1.4
-      for(const o of objects)if(o.kind==='lamp'||o.kind==='fountain'){
-        c.globalAlpha=o.kind==='lamp'?Math.min(1,lampScale):1
-        glow(c,o.x,row(o.y)-24,45+Math.sin(a*3+o.x)*3,o.kind==='lamp'?'#ff9a385a':'#62fffa50')
-      }
-      c.globalAlpha=1
-      // Region-tailored ambient atmosphere particles!
-      const pCount=q*22
+      // Subtle ambient dust/snow/petals — matte daytime stays clean, night keeps light pools localized.
+      const pCount=q*14
       for(let j=0;j<pCount;j++){
         const bx=px+((j*113+Math.sin(a+j)*10+3800-px*1.12)%768)
         const by=m.region==='thalos'?py+((j*47+a*22)%480):py+((j*47-a*7%480+3500-py*1.12)%480)
-        const col=m.region==='thalos'?'#dff6ffbe':m.region==='veyra'?(j%2?'#ffbe7bcc':'#f77d8dcc'):m.region==='neris'?'#ffca8088':m.region==='port'?'#ff945eb8':(j%2?'#fff4ae99':'#f8aedfaa')
-        rect(c,bx,row(by),m.region==='thalos'?2:2,m.region==='thalos'?2:1,col)
+        const col=m.region==='thalos'?'#dff6ff99':m.region==='veyra'?(j%2?'#ffbe7b88':'#f77d8d88'):m.region==='neris'?'#ffca8044':m.region==='port'?'#ff945e55':(j%2?'#fff4ae44':'#f8aedf55')
+        rect(c,bx,row(by),m.region==='thalos'?2:1,m.region==='thalos'?2:1,col)
       }
       if(m.region==='aven'&&!m.room&&q===2){
-        for(let j=0;j<12;j++){
+        for(let j=0;j<10;j++){
           const bx=540+((j*37+a*14)%260),by=210+((j*29+a*7)%190)
-          rect(c,bx+Math.sin(a+j)*5,row(by),2,1,j%2?'#eb7da5cc':'#d4a6ffbb')
+          rect(c,bx+Math.sin(a+j)*5,row(by),2,1,j%2?'#eb7da588':'#d4a6ff77')
         }
       }
     }
@@ -464,7 +471,7 @@ export class Render{
       if(q)for(const s of g.sparks)rect(c,s.x,row(s.y),2,2,s.c)
       for(const b of g.bolts){
         const y=row(b.y)-13
-        glow(c,b.x,y,14,b.good?'#3bfffd91':'#ff53299c')
+        glow(c,b.x,y,10,b.good?'#3bfffd66':'#ff532975')
         if(b.good)line(c,b.x,y,b.x-b.vx*.034,y-b.vy*.034*pitch,cyan,3)
         else{disk(c,b.x,y,5,'#ff5229');disk(c,b.x,y,3,gold)}
         rect(c,b.x-1,y-1,3,3,ice)
@@ -483,20 +490,10 @@ export class Render{
       c.globalCompositeOperation='multiply'
       rect(c,0,0,w,h,'rgba('+gr.tint.slice(0,3).map(Math.round).join(',')+','+gr.tint[3]+')')
       c.restore()
-      // Subtle diagonal morning/evening sunlight shafts (zero fog wash!)
-      if(q&&gr.rayAlpha>.02){
-        c.save();c.globalAlpha=gr.rayAlpha
-        for(let i=0;i<3;i++){
-          const rx=i*210+60
-          polygon(c,gr.rayColor,[[rx,0],[rx+68,0],[rx-40,h],[rx-108,h]])
-        }
-        c.restore()
-      }
-      if(q&&gr.lampAlpha>.22)for(const o of objects){
-        if(o.kind!=='lamp'&&o.kind!=='house')continue
-        c.save();c.globalAlpha=gr.lampAlpha;c.translate(o.x-px,row(o.y)-top)
-        c.scale(1,.6);glow(c,0,-3,o.kind==='lamp'?49:28,'#ffbf769c');c.restore()
-        if(o.kind==='lamp')rect(c,o.x-px-1,row(o.y)-top-29,3,4,'#ffe0ab')
+      // Crisp tiny lantern wick pixel glint ONLY at evening/night — zero wide overlapping halos!
+      if(q&&gr.lampAlpha>.14)for(const o of objects){
+        if(o.kind!=='lamp')continue
+        rect(c,o.x-px-1,row(o.y)-top-29,3,4,'#f5d79b')
       }
     }
     if(g?.p.hit)rect(c,0,0,w,h,'#ff51462c')

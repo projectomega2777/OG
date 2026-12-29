@@ -121,7 +121,7 @@ export function robot(c:Pen,e:Enemy,t:number){
   }
   if(warning>0){
     rect(c,-1,-27,2,6,gold);rect(c,-1,-20,2,2,ice)
-    glow(c,0,-8,20,'#ff7c4d66')
+    glow(c,0,-8,11,'#ff7c4d3e')
   }
   c.restore()
   if(!boss&&e.hp<e.max){
@@ -178,7 +178,7 @@ export function walker(c:Pen,name:string,x:number,y:number,a:number,t:number,ste
     phase:Math.floor((step?step/6.28:t*.48)*8)%8,
     blade:loadout?.blade||'pulse',
     blink,
-    sway:Math.sin(t*2.6+x*.04)*.25
+    sway:Math.sin(t*2.1+x*.04)*.16
   }
   const base='sprites/characters/'+slug(name),sheet=asset(base+'-'+motion.pose)
   const d=(Math.round(a/(Math.PI/4))+8)%8

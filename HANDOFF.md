@@ -1,6 +1,6 @@
 # OG · Development Handoff
 
-29 December 2026 (IST) · **Active branch:** `development/antigravity-visual-20261229` (non-submission Antigravity continuation of Astra's preserved visual pass — mixed-tool branch, NOT submitted)
+29 December 2026 (IST) · **Active branch:** `development/antigravity-visual-20261229` (non-submission mixed-tool Antigravity polish pass continuing Astra `4ac58dd` — NOT submitted)
 
 ## 1. Authorship, Preserved Checkpoints & Competition Eligibility
 
@@ -10,68 +10,62 @@
 | `checkpoint/codex-camera-20261229` (`codex-camera-20261229`) | `7f85938` | Local Codex (preserved dual-camera work) | Preserved untouched + `qa-output/OG-Codex-Camera-Uncommitted-20261229.zip` |
 | `development/antigravity` (`antigravity-checkpoint-20261229`) | `134fad0` | Antigravity (Gemini) | Prior Antigravity milestone |
 | `development/antigravity` (`antigravity-aven-v2-20261229`) | `44db26f` | Antigravity (Gemini) | Prior Antigravity milestone |
-| `development/antigravity` (`antigravity-fracture-daily-20261229`) | `f184b33` | Antigravity (Gemini) | Prior verified baseline |
+| `development/antigravity` (`antigravity-fracture-daily-20261229`) | `f184b33` | Antigravity (Gemini) | Prior Antigravity milestone |
 | `development/astra-visual-20261229` (`pre-astra-art-20261229`) | `bc86a4f` | Antigravity (Gemini) | Pre-Astra baseline |
-| `checkpoint/astra-visual-20261229` (`astra-visual-20261229`) | `4ac58dd` | **Astra / ChatGPT** (preserved uncommitted working tree) | Preserved untouched + `qa-output/OG-Astra-Visual-Uncommitted-20261229.zip` (`68302` bytes, includes `astra-visual-diff.patch`) |
-| `development/antigravity-visual-20261229` (`antigravity-visual-v2-20261229`) | current HEAD | **Antigravity** (Gemini) continuing Astra `4ac58dd` | Latest verified local non-submission build |
+| `checkpoint/astra-visual-20261229` (`astra-visual-20261229`) | `4ac58dd` | **Astra / ChatGPT** | Preserved untouched + `qa-output/OG-Astra-Visual-Uncommitted-20261229.zip` |
+| `development/antigravity-visual-20261229` (`antigravity-visual-v2-20261229`) | `2e664b7` | Antigravity (Gemini) continuing Astra `4ac58dd` | Preserved prior visual checkpoint |
+| `development/antigravity-visual-20261229` (`antigravity-polish-20261229`) | current HEAD | **Antigravity** (Gemini) continuing `2e664b7` | Latest verified local polish checkpoint |
 
-**Competition eligibility notice:** Latest creator update allows any available ChatGPT model, not solely GPT-6.3 Astra. **Eligibility of non-ChatGPT (Antigravity) modifications has NOT been confirmed by organizers.** Never misrepresent authorship or submit/publish a mixed-tool build without eligibility clarification and creator approval.
+**Competition eligibility notice:** Latest creator update allows any available ChatGPT model, not solely GPT-6.3 Astra. **Eligibility of non-ChatGPT (Antigravity) modifications has NOT been confirmed by organizers.** Do not misrepresent authorship or submit/publish without eligibility clarification and creator approval.
 
 Zero remote pushes, deployments, purchases, external uploads, new npm dependencies, or generated art/video/audio.
 
 ---
 
-## 2. Changes Since Preserved Astra Checkpoint `4ac58dd`
+## 2. Changes Since Checkpoint `2e664b7` (Final Polish & Playability Pass)
 
-**Preserved from Astra (`4ac58dd`):** Vale Estate/Observatory stone architecture, lancet windows, slate roofs, verdigris domes, dressed flagstone roads, branching trees & blossoms, terrain colour fields, waterfall gorge strata, engraved HUD & dialogue box framing, `src/costume.ts`, `src/illustration.ts`, `src/terrain.ts`, and `tests/gallery.mjs`.
+**Unchanged systems preserved intact:** Dual switchable cameras (`src/camera.ts`), `2320×1520` cliff-top Aven & 4 river bridges, 4-planet Star Map, 5-slot weapon hotbar & wheel cycling, Reality Fracture 2D prototype (`fracture3d` beta remains `false` by default), 43 main stages + 6 optional assignments, 114 EN/HI dialogue lines, voice/music/cinematic hooks, and backward-compatible `og.district.2` saves.
 
-**Completed & refined by Antigravity on `development/antigravity-visual-20261229`:**
-1. **Character Craft, Portraits & Enemies** (`src/costume.ts`, `src/actors.ts`):
-   - **Compact heroic proportions (~42% head-to-body ratio):** redesigned **NICRIS** (`#1c172b` clean outline, sweeping pale silver hair streak, billowing violet cape, silver pauldrons, cyan Iris wrist prism, blinking expressive eyes) and distinct silhouettes for `Lina`, `Jan`, `Rook`, `Ivara`, `Sol`, `Sera`, `Tala`, `Bram`, `Nera`, `Vey`.
-   - **Clean 64×64 portraits (`likeness`):** balanced three-quarter face, large eyes with specular catchlights, subtle nose bridge (no protruding hook), natural expression-matched mouths, sculpted hair highlights, and NICRIS's streak/clasp/Iris pin.
-   - **Fixed double-drawn enemy overlap bug (`robot`):** rebuilt every enemy/boss (`target`, `scout`, `turret`, `rusher`, `guard`, `warden`, `sentinel`) into one cohesive ink-outlined pixel silhouette with bobbing motion, shields, visor slits, and readable cores.
-2. **Fluid Locomotion, Camera Feel & Combat Feedback** (`src/player.ts`, `src/camera.ts`, `src/combat.ts`, `src/render.ts`):
-   - Snappy acceleration/deceleration (`rate=38/28`), stop/reversal brake pose & dust puff, squash-and-stretch impulse on dodge/stop/attack/parry, velocity-driven cape/hair sway (idle breathing kept strictly in `src/render.ts` so `p` physics state stays pure when stationary!), and gentle velocity lookahead (`±14/10 px`, zero drift when stopped). Preserves exact hitboxes, collision radius (`7`), camera sizes (`768`/`448`/`512`), and `cam.aim()` inversion.
-3. **Aven Polish + Region-Distinct Planets & Interiors** (`src/illustration.ts`, `src/terrain.ts`, `src/scenery.ts`, `src/render.ts`):
-   - Removed hard rectangular building shadow box behind houses; replaced with feathered ground-hugging ambient occlusion.
-   - Upgraded flat boxes/rectangles into handcrafted `gardenPlanter`, `courierParcel`, `supplyCrate`, `wallSegment`, and faceted `rockCluster` (including cryo crystal spires on Thalos).
-   - **Neris:** steel deckplates, quay pilings, riveted truss bridges with amber hazard stripes, corrugated harbor `Dock office`, shipping containers, steel drums, mooring beacons.
-   - **Thalos:** snow-swept blue-slate ground, frosted cryo-alloy paving, varied left/right parabolic relay dishes, twin cryo canisters, glowing telemetry monoliths, ice crystals, drifting snow motes.
-   - **Veyra (Boundary 01):** terracotta soil & rose sandstone paving, staggered terracotta-tiled adobe halls with festival cupolas & pennants, lantern-hung cedar bridges, amphorae, festival lantern totems, falling petals.
-   - **Outer Port:** dark tarmac apron with runway dashes, armored evac gantries, amber blast barricades, varied floodlight masts & red warning strobes.
-   - **Interiors:** room-matched floors (parquet oak, checkered slate, terracotta tile, steel deck), daylit mountain-sky windows in homes vs starlit twilight in Command/Observatory/Watchtower/Dock office, ornate bordered carpets.
-   - **Lighting snap & FX:** snaps region lighting grade on region switch (eliminates stray morning rays on Neris/Thalos/Port), adds subtle morning/evening sun shafts, diamond stepping route trail, smooth south cliff rim, and region-matched ambient motes.
-4. **UI Polish** (`src/style.css`): refined engraved panel borders, clearer locked/active `#hotbar` contrast, improved EN/HI spacing & wrapping.
-5. **Design Notes Only (NO code added):** Recorded creator-approved future **controllable 3D pixel-art space flight concept** and liked draft **The World Without You** in [docs/09-Future-Features.md](docs/09-Future-Features.md) and [docs/10-Creative-Options.md](docs/10-Creative-Options.md). Kept `fracture3d` beta `false` by default; did not expand Reality Fracture.
+**Refinements completed:**
+1. **Substantial Lighting / Glow Reduction** (`src/lighting.ts`, `src/render.ts`, `src/scenery.ts`, `src/illustration.ts`, `src/actors.ts`):
+   - **Morning & Daytime** are now clean, matte, naturally warm/neutral daylight (`lampAlpha: 0`, `rayAlpha: 0` — wide diagonal sun shafts and daytime lamp/fountain halos removed completely).
+   - **Evening & Night** retain atmosphere (`evening: lampAlpha 0.20, tint 0.20`, `night: lampAlpha 0.38, tint 0.44`) with **localized soft ground lamp pools drawn UNDER actors** so faces never get washed out by orange fog (verified on `12e-turn-west.png`). Added tiny 3×4 lantern wick pixel glints at dusk/night only.
+   - Halved baked glow radii/alphas across `lantern()` (`24 -> 9`), house windows (`24 -> 12`), landmarks (`38 -> 20`), screens (`39 -> 15`), shuttle thrusters (`22 -> 10`), Neris beacons (`22 -> 9`), Thalos dishes/monoliths (`16-18 -> 7-8`), Veyra lanterns (`16 -> 8`), Port floodlights/strobes (`24-28 -> 11-12`), enemy warning halos (`20 -> 11`), wet planters (`16 -> 8`), and waterfall/cliff mist.
+   - Toned down ambient motes and made the optional walkable BFS **route trail** subtler (`fade*.24` outer, `fade*.78` core).
+2. **Character & Sprite Polish** (`src/costume.ts`, `src/actors.ts`):
+   - Preserved NICRIS's approved compact heroic silhouette, pale streak, violet cape, and cyan Iris prism; refined squash/stretch (`0.02 -> 0.015`), cape sway quantization (`4 -> 5`), interact wrist prism glow (`6 -> 4`), balanced three-quarter eye framing across 8 directions, and slimmed/connected **Lina's** auburn side braid.
+3. **Interior Table Clearance Fix & Small Once-Only Interactions** (`src/world.ts`, `src/scenery.ts`, `src/daily.ts`, `src/save.ts`, `src/audio.ts`, `src/game.ts`, `src/i18n.ts`, `src/ui.ts`, `src/main.ts`):
+   - Shifted interior side shelves/tables/flowers inward (`x=84/492, w=75/73` → `x=118/458, w=56`) and adjusted small-table props so **zero furniture clips** in either camera view (verified visually on `05-aven-interior.png` and by unit test across all 7 Aven rooms).
+   - Added **4 once-only grounded local inspections** inside existing Aven interiors (zero new maps, zero farming exploits, zero spoilers): `Vale Estate` envoy seal (`estate-seal`), `Cliff Bakery` hearth ledger (`bakery-ledger`), `Market Hall` notice board (`market-board`), and `Courier House` dispatch log (`courier-board`).
+   - Each gives a distinct `'inspect'` sound hook, interact gesture, floating pale-lavender diamond marker above the table (cleared once inspected), `+15` energy & `+80` score **once only**, contextual EN/HI replies from `Jan`, `Bram`, `Tala`, and `Nera`, persistent `run.inspected` state (migrated cleanly on old v2 saves), and **Mission Log (`Tab`) → Local notes (`X/4`)**.
+4. **Stabilized `tests/media.mjs`:** Replaced the raw `KeyS` overshoot walk (`y>318` could drift into lamp `449,347` under heavy CPU load) with deterministic `route()` walking to Lina.
 
 ---
 
 ## 3. Verification Results (Final Build)
 
-Build output: `dist/assets/index-BFChWjVG.js` (`251.46 kB`, gzip `95.15 kB`) + `dist/assets/index-BEsPMdUS.css` (`15.68 kB`, gzip `4.78 kB`).
+Build output: `dist/assets/index-ebMolXPh.js` (`256.88 kB`, gzip `96.90 kB`) + `dist/assets/index-BEsPMdUS.css` (`15.68 kB`, gzip `4.78 kB`).
 
 | Check | Result | Timing / Key Facts |
 |---|---|---|
-| `npm run build` | **PASS** | `tsc --noEmit && vite build`, `771 ms`, 0 errors |
-| `npm test` | **34/34 PASS** | `15.59 s` (verified before 2-line idle-sway purity move; re-verified via browser tests right after) |
-| `npm run test:camera` | **PASS** | Chrome `159.0.8154.113`, 0 errors — C/button/keyboard focus, intermediate zoom, stationary `p` purity, pointer aim, indoors/roof/tree, reload, combat, 3 window sizes |
-| `npm run test:features` | **PASS** | Chrome `159.0.8154.113`, 0 errors — clifftop waterfall, EN/HI + Devanagari persistence, 4-planet progressive star map, hotbar/wheel, armory, design lab, audio sliders |
-| `npm run test:fracture` | **PASS** | Chrome `159.0.8154.113`, **`fps~57`**, 0 errors — morning routine (3/3), lighting, parcel, observatory, contextual NPC, Reality Fracture EN/HI, wheel swap, FX fallback, retry reset |
-| `npm run test:recovery` | **PASS** | Chrome `159.0.8154.113`, 0 errors — collisions, doors, bridges, combat defeat/retry, resize, reset |
-| `npm run test:media` | **PASS** | Standalone run (`0` errors): C01 skip `109 ms`, error `404 ms`, timeout `3013 ms`, all resumed at `01.3` *(first back-to-back run timed out at line 36 due to Playwright poll overshoot past `y=318` into lamp `449,347` under heavy CPU load; passed cleanly standalone)* |
-| `node tests/gallery.mjs after` | **10/10 PASS** | `estate`, `estate-wide`, `garden`, `market`, `bridge`, `falls`, `evening`, `night`, `portrait`, `combat` |
-| `node tests/showcase.mjs` | **16/16 before + after** | Matched showcase in `qa-output/visual-v2/{before,after}/` (`01..16` + `04b-aven-midstep`) |
-| `npm run test:story` | **PASS** | Chrome `159.0.8154.113`, **43/43 stages**, **0 deaths**, **59 mean FPS**, **114/114 canonical lines**, all 6 boss phases (`warden1..3`, `sentinel1..3`), 10 rescues, 3/3 packets, 4/4 medals, all 4 blades, 174 kills, score `37050`, finished with zero optional chores required. **Automated timing (NOT human):** Mandatory Aven `152.18 s` wall / `147.86 s` game clock (`~2m32s`); full 43-stage route `504.33 s` wall (`~8m24s`) / `497.75 s` game clock. |
+| `npm run build` | **PASS** | `tsc --noEmit && vite build`, `2.60 s`, 0 errors |
+| `npm test` | **35/35 PASS** | `22.85 s` — added suite for matte daylight invariants, interior clearances across all 7 rooms, once-only anti-farming `inspected` state, and old v2 save migration |
+| `node tests/polish_shots.mjs before\|after` | **12/12 each + anim strip** | Matched `qa-output/polish-20261229/{before,after}/` (`01..11` + `12a..12e` walk/diag/stop/turn strip); `after` scene probes `58–70 fps`, `0` errors |
+| `npm run test:camera` | **PASS** | Chrome `159.0.8154.113`, `0` errors |
+| `npm run test:features` | **PASS** | Chrome `159.0.8154.113`, `0` errors |
+| `npm run test:fracture` | **PASS** | Chrome `159.0.8154.113`, **`fps~48`** (under sequential suite run), `0` errors |
+| `npm run test:recovery` | **PASS** | Chrome `159.0.8154.113`, `0` errors |
+| `npm run test:media` | **PASS (back-to-back!)** | C01 skip `171 ms`, error `1167 ms`, timeout `2997 ms`, all resumed at `01.3`, `0` errors |
+| Live indoor-inspect check | **PASS** | Verified `estate-seal` `+80` once, repeat `E` refused, Mission Log `Local notes (1/4)` EN, `localStorage` + `page.reload()` persists `['estate-seal']`, `0` errors |
+| `npm run test:story` | **PASS** | Chrome `159.0.8154.113`, **43/43 stages**, **0 deaths**, **55 mean FPS**, **114/114 canonical lines**, `warden1..3` + `sentinel1..3`, 174 kills, 10 rescues, 3/3 packets, 4/4 medals, all 4 blades, score `37315`, finished with zero optional tasks/notes required. **Automated timing (NOT human):** Mandatory Aven `156.73 s` wall / `152.27 s` game clock (`~2m37s`); full 43-stage route `538.81 s` wall (`~8m59s`) / `512.86 s` game clock (`~8m33s`). |
 
-**Inspected Screenshots:**
-- Matched showcase (`qa-output/visual-v2/before/` vs `after/`): `01-aven-close`, `02-aven-wide`, `03-aven-portrait`, `04b-aven-midstep`, `05-aven-interact-water`, `06-aven-melee-fight`, `07-aven-bridge-falls`, `08-aven-interior`, `09-neris-docks`, `10-neris-close`, `11-thalos-array`, `12-thalos-close`, `13-veyra-festival`, `14-veyra-close`, `15-port-evac`, `16-port-close`.
-- Gallery after (`qa-output/astra-visual-20261229/after/`): `market`, `evening`, `night` (plus full 10-shot run).
+**Before/After Screenshots Visually Inspected (`qa-output/polish-20261229/`):** `01-aven-morning`, `03-aven-evening`, `04-aven-night`, `05-aven-interior`, `06-aven-melee`, `07-neris`, `08-thalos`, `09-veyra`, `10-port`, `11-aven-market-hi`, `12d-stop-brake`, `12e-turn-west`.
 
 ---
 
-## 4. Remaining Gaps, Missing External Assets & Local Preview
+## 4. Missing External Media, Known Limitations & Backlog
 
-- **Missing external media (placeholders/silent fallbacks active):** creator sprites & pose sheets (`assets/sprites/`), portraits (`assets/portraits/`), tiles (`assets/tiles/`), `title.png`, `C01`–`C12` & `NB_*` clips, original music loops, and EN/HI voice lines — see `docs/11-Audio-And-Voice-Production.md`, `docs/12-Asset-Generation-Checklist.md`, `docs/13-Cinematic-Production-Manifest.md`.
-- **Unimplemented future design concepts:** controllable 3D pixel-art spaceship flight & **The World Without You** (`docs/09-Future-Features.md`); **Borrowed Future** & **Cost of Victory** favored drafts (`docs/10-Creative-Options.md`).
-- **Minor visual follow-ups:** Interior side tables (`world.ts` fixed coordinates) touch left/right room frame edges; `test:media` could wait explicitly for `mode==='talk'` and clamp walk to `y=318` cleanly so heavy CPU loads never overshoot into lamp `(449,347)`. Human blind playtesting for chapter pacing remains pending.
+- **Exact `assets/` media status (verified on disk):** Only `assets/README.md` and `.gitkeep` placeholders exist under `assets/backgrounds`, `assets/cutscenes`, `assets/fx`, `assets/portraits`, `assets/sprites/characters`, `assets/sprites/enemies`, `assets/tiles`, `assets/ui`. **Zero** creator PNG/WebP art, **zero** `C01`–`C12`/`NB_*` MP4/WebM clips, **zero** music `.ogg/.mp3/.wav` files (5 cues), and **zero** EN/HI voice lines are supplied yet; runtime uses silent/procedural fallbacks cleanly. See `docs/11-Audio-And-Voice-Production.md`, `docs/12-Asset-Generation-Checklist.md`, and `docs/13-Cinematic-Production-Manifest.md`.
+- **Known limitations:** Automated full chapter is **`~8m33s` game clock / `~8m59s` wall** (NOT a 60-minute experience; human blind playtesting & organic expansion remain pending). Minor `08.10` English pronoun check (`"his face"` vs Ivara) remains open before final voice generation.
+- **Unimplemented future backlog (design notes ONLY — NOT built yet):** Controllable 3D pixel-art spaceship travel & **The World Without You** (`docs/09-Future-Features.md`); **Borrowed Future**, **Cost of Victory**, **Echo Combat**, **World Remembers**, **Living Battlefield** (`docs/10-Creative-Options.md`); full character customization, extra collectibles, and external media integration.
 - **Local preview:** **`http://127.0.0.1:46129/`**.

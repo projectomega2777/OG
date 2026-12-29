@@ -7,12 +7,12 @@ import {enemies,spawn,type Enemy} from './enemies.ts'
 import {distance,route,angle,slide,visible} from './physics.ts'
 import {Camera} from './camera.ts'
 import {outside,interior,exterior,inside,xy,pos,surveyStops,type World} from './world.ts'
-import {gardenPlots,parcelSpot,observatoryConsole,watchtowerConsole,liveNpcPos} from './daily.ts'
+import {gardenPlots,parcelSpot,observatoryConsole,watchtowerConsole,localInspects,liveNpcPos} from './daily.ts'
 import {createFracture,stepFracture,type FractureState} from './fracture.ts'
 
 export interface SlashFx {x:number;y:number;a:number;r:number;t:number;max:number;blade:BladeKey;step:number}
 export interface ParryFx {x:number;y:number;t:number}
-export type FocusAction='door'|'exit'|'use'|'find'|'npc'|'water'|'parcel-pick'|'parcel-deliver'|'observe'|'watchtower'
+export type FocusAction='door'|'exit'|'use'|'find'|'npc'|'water'|'parcel-pick'|'parcel-deliver'|'observe'|'watchtower'|'inspect'
 type Focus=Pt&{label:string,action:FocusAction,id:string}
 export class Game{
   stage:Stage;run:Run;sound:(id:string)=>void
@@ -84,6 +84,14 @@ export class Game{
       // Optional Watchtower beacon inspection (organic early anomaly report).
       if(m.region==='aven'&&m.room==='Watchtower'&&!this.run.watchtowerChecked&&near(watchtowerConsole,42)){
         return {...watchtowerConsole,label:'Inspect beacon',action:'watchtower',id:'watch'}
+      }
+      // Small once-only personal & neighborhood inspections inside existing Aven interiors.
+      if(m.region==='aven'&&m.room){
+        this.run.inspected??=[]
+        const item=localInspects.find(x=>x.room===m.room&&!this.run.inspected.includes(x.id))
+        if(item&&distance(p,item)<42){
+          return {x:item.x,y:item.y,label:item.labelEn,action:'inspect',id:item.id}
+        }
       }
       // Optional Aven daily-life morning routine (garden plots & estate parcel delivery).
       if(m.region==='aven'&&!m.room){
@@ -174,6 +182,19 @@ export class Game{
       this.run.score+=180
       this.fx(a.x,a.y-10,'#7efaf1',18)
       this.info('Watchtower: Early echo logged · +30 energy')
+      return
+    }
+    if(a.action==='inspect'){
+      const item=localInspects.find(x=>x.id===a.id)
+      this.sound('inspect')
+      this.run.inspected??=[]
+      if(item&&!this.run.inspected.includes(item.id)){
+        this.run.inspected.push(item.id)
+        this.energy=Math.min(100,this.energy+item.energy)
+        this.run.score+=item.score
+        this.fx(item.x,item.y-12,'#d4c2ff',12)
+        this.info('Note logged: '+item.id)
+      }
       return
     }
     if(a.action==='observe'){

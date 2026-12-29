@@ -124,14 +124,14 @@ function industrialHall(c:Pen,o:Prop){
     rect(c,sx-5,-high-43,10,3,'#b89060')
   }
   line(c,half*.5,-high-22,half*.5,-high-46,'#8592a6',2)
-  disk(c,half*.5,-high-46,3,gold);glow(c,half*.5,-high-46,12,'#ffc57255')
+  disk(c,half*.5,-high-46,3,gold);glow(c,half*.5,-high-46,6,'#ffc57228')
   // Overhead steel roller shutter cargo bay + warm amber porthole windows
   rect(c,-22,-32,44,32,ink);rect(c,-19,-29,38,29,'#2e3545')
   for(let y=-27;y<0;y+=4)rect(c,-18,y,36,2,'#4a556a')
   rect(c,-24,-34,48,4,'#d99a4e')
   for(const wx of [-half+16,half-30]){
     rect(c,wx,-32,14,14,ink);rect(c,wx+2,-30,10,10,'#e89a56');rect(c,wx+3,-29,5,5,'#fff0ba')
-    glow(c,wx+7,-25,18,'#ffaa5040')
+    glow(c,wx+7,-25,8,'#ffaa5020')
   }
   if(r()>.5)rect(c,-half+8,-high-12,18,4,'#78e4e6')
 }
@@ -179,7 +179,7 @@ function veyraHall(c:Pen,o:Prop){
     polygon(c,Math.floor(x/10)%2?'#e0586d':'#f7bd63',[[x,-high+3],[x+8,-high+3],[x+4,-high+11+dip]])
   }
   for(const lx of [-half+8,half-8]){
-    disk(c,lx,-28,4,'#f0685d');disk(c,lx-1,-29,2,'#ffe9a6');glow(c,lx,-28,14,'#ff8c4d55')
+    disk(c,lx,-28,4,'#d96257');disk(c,lx-1,-29,2,'#f7e2b2');glow(c,lx,-28,7,'#ff8c4d24')
   }
 }
 
@@ -214,7 +214,7 @@ export function residence(c:Pen,o:Prop,region:Region='aven'){
     for(const x of [-8,2,10])lancet(c,x,-high-30,6,28)
     slateRoof(c,-21,-high-89,42,23,colors,r)
     line(c,0,-high-97,0,-high-89,cream)
-    if(tower){disk(c,0,-high-98,4,gold);glow(c,0,-high-98,16,'#ffc57266')}
+    if(tower){disk(c,0,-high-98,4,gold);glow(c,0,-high-98,8,'#ffc5722c')}
   }else{
     const x=half*.52
     stone(c,x,-high-47,9,23,r,false);cornice(c,x,-high-48,9)
@@ -339,7 +339,7 @@ export function gardenPlanter(c:Pen,x:number,y:number,wet:boolean,t:number){
       rect(c,ox-2,-8,2,2,'#b89b63');rect(c,ox+1,-7,2,1,'#a38655')
     }
   }
-  if(wet)glow(c,0,-10,16,'#7efaf12c')
+  if(wet)glow(c,0,-10,8,'#7efaf116')
   c.restore()
 }
 

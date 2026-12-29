@@ -185,3 +185,50 @@ test('Reality Fracture activates on Warden phase 3, preserves controls/weapon/HP
   triggerFractureBreak(g,'TEST')
   endFracture(g.fracture)
 })
+
+test('matte daylight lighting, interior clearances and once-only local inspections prevent reward farming',async()=>{
+  const {localInspects}=await import('../src/daily.ts')
+  // Morning and daytime must stay matte and clear (no daylight lamp halos or sun shafts)
+  assert.equal(lightGrades.morning.lampAlpha,0)
+  assert.equal(lightGrades.morning.rayAlpha,0)
+  assert.equal(lightGrades.day.lampAlpha,0)
+  assert.equal(lightGrades.day.rayAlpha,0)
+  assert.ok(lightGrades.evening.rayAlpha===0&&lightGrades.evening.lampAlpha<=0.25)
+  assert.ok(lightGrades.night.lampAlpha<=0.45)
+
+  // Every interior keeps furniture cleanly clear of outer wall edges and archives unobstructed
+  for(const room of ['Vale Estate','Observatory','Command','Market Hall','Cliff Bakery','Courier House','Watchtower']){
+    const m=interior('aven',room)
+    for(const o of m.props){
+      assert.ok(o.x-o.w/2>=64,`Left furniture too close in ${room}: ${o.kind} at ${o.x}`)
+      assert.ok(o.x+o.w/2<=512,`Right furniture too close in ${room}: ${o.kind} at ${o.x}`)
+    }
+    for(const f of m.finds){
+      assert.equal(m.solid(f.x,f.y,2),false,`Archive blocked in ${room}: ${f.label}`)
+    }
+  }
+
+  // Once-only inspections grant reward once, cannot farm on repeat presses, and migrate cleanly from older saves
+  const run=fresh()
+  const g=new Game(allStages.find(s=>s.id==='promise'),run,()=>{})
+  g.m=interior('aven','Vale Estate')
+  const seal=localInspects.find(x=>x.id==='estate-seal')
+  Object.assign(g.p,{x:seal.x,y:seal.y+12})
+  assert.equal(g.focus?.action,'inspect')
+  tick(g,1,[],['act'])
+  assert.deepEqual(run.inspected,['estate-seal'])
+  assert.equal(run.score,seal.score)
+  assert.equal(g.focus?.action==='inspect',false,'Already inspected object must not re-offer reward')
+  // Direct replay of interact() must also refuse duplicate reward
+  g.interact({x:seal.x,y:seal.y,label:seal.labelEn,action:'inspect',id:seal.id})
+  assert.equal(run.score,seal.score,'Repeating inspect cannot farm score')
+  assert.ok(contextualNpcReply('Jan',run,'en')?.includes('seal'))
+  assert.ok(contextualNpcReply('Jan',run,'hi')?.match(/[\u0900-\u097F]/))
+  assert.equal(dailySummary(run).inspectedCount,1)
+
+  // Save migration safely adds inspected:[] to older v2 checkpoints
+  const oldRun=fresh();delete oldRun.inspected
+  globalThis.localStorage={getItem:k=>k==='og.district.2.run'?JSON.stringify(oldRun):null,setItem(){}}
+  const migrated=checkpoint()
+  assert.deepEqual(migrated?.inspected,[])
+})

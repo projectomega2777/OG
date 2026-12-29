@@ -171,6 +171,9 @@ function start(r:Run){
   run.watered??=[]
   run.parcel??='none'
   run.observed??=false
+  run.watchtowerChecked??=false
+  run.supplies??=[]
+  run.inspected??=[]
   notice='';store();load()
 }
 function beat(b:Beat|undefined,next:()=>void){
@@ -599,10 +602,10 @@ function tick(now:number){
   if(mode==='play'){
     g.assist=opts.assist;g.trailOn=opts.guideTrail;g.fractureFx=opts.fractureFx;g.fracture3d=opts.fracture3d;acc+=dt
     g.cam.motion=opts.motion&&!reducedMotion.matches
-    const found=run.finds.length,waterCount=run.watered.length,parcelPrev=run.parcel
+    const found=run.finds.length,waterCount=run.watered.length,parcelPrev=run.parcel,inspCount=run.inspected.length
     const hadBoss=g.foes.some(e=>e.boss),hadFoes=g.foes.length>0
     while(acc>=1/120){g.step(1/120,input);input.press.clear();acc-=1/120}
-    if(run.finds.length>found||run.watered.length!==waterCount||run.parcel!==parcelPrev)store()
+    if(run.finds.length>found||run.watered.length!==waterCount||run.parcel!==parcelPrev||run.inspected.length!==inspCount)store()
     if(hadBoss!==g.foes.some(e=>e.boss)||hadFoes!==(g.foes.length>0))sound.setMusic(pickCue())
     if(g.observePending){
       g.observePending=false;obsStep=0;show('observe',observePanel(0,opts.lang))
@@ -612,10 +615,11 @@ function tick(now:number){
       const key=g.side;g.side=''
       const ctxName=key.startsWith('ctx:')?key.slice(4)
         :key==='01.5'&&run.watered.length>=3?'Lina'
-        :key==='01.1'&&run.parcel!=='none'?'Jan'
+        :key==='01.1'&&(run.parcel!=='none'||run.inspected.includes('estate-seal'))?'Jan'
         :key==='02.1'&&run.observed?'Rook'
-        :key==='nb:bram'&&run.parcel==='bram'&&run.seenScenes.includes('nb:bram')?'Bram'
-        :key==='nb:tala'&&run.parcel==='tala'&&run.seenScenes.includes('nb:tala')?'Tala'
+        :key==='nb:bram'&&(run.parcel==='bram'||run.inspected.includes('bakery-ledger'))&&run.seenScenes.includes('nb:bram')?'Bram'
+        :key==='nb:tala'&&(run.parcel==='tala'||run.inspected.includes('market-board'))&&run.seenScenes.includes('nb:tala')?'Tala'
+        :key==='nb:nera'&&(run.watchtowerChecked||run.observed||run.inspected.includes('courier-board'))&&run.seenScenes.includes('nb:nera')?'Nera'
         :''
       const ctxReply=ctxName?contextualNpcReply(ctxName,run,opts.lang):null
       if(ctxReply){

@@ -51,12 +51,13 @@ export function interior(region:Region,name:string){
   const m=new World(region,name)
   m.w=576;m.h=324
   const ops=operations(name)||name==='Watchtower'
-  for(const x of [84,492]){
-    m.add('shelf',x,82,75,33)
-    m.add(ops?'screen':'table',x,171,73,33)
-    m.add(ops?'pylon':'flower',x,246,37,26)
+  // Keep side furniture cleanly framed inside cutaway walls and both camera views (no clipping!).
+  for(const x of [118,458]){
+    m.add('shelf',x,84,56,30)
+    m.add(ops?'screen':'table',x,172,56,30)
+    m.add(ops?'pylon':'flower',x,242,32,24)
   }
-  m.add(ops?'screen':'shelf',288,78,108,30)
+  m.add(ops?'screen':'shelf',288,78,104,28)
   if(name==='Command')m.npc('Ivara',290,120,'03.1')
   else if(name==='Observatory'){m.npc('Ivara',190,120);m.npc('Rook',380,135);m.npc('Lina',406,180)}
   else if(name==='Market Hall'){m.npc('Tala',236,135,'nb:tala');m.add('table',322,160,72,35)}
@@ -67,7 +68,7 @@ export function interior(region:Region,name:string){
     const family=name==='Vale Estate'
     m.npc(family?'Jan':'Resident',236,135,family?'01.1':'')
     m.add('table',322,160,72,35)
-    if(coreSurveyHomes.includes(name))m.find(name+' archive',440,99)
+    if(coreSurveyHomes.includes(name))m.find(name+' archive',418,108)
   }
   return m
 }

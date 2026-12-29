@@ -195,7 +195,7 @@ export function likeness(c:Pen,name:string,expr:Expression,colors:string[]){
 const frames=new Map<string,HTMLCanvasElement>()
 export function figure(c:Pen,name:string,colors:string[],x:number,y:number,a:number,m:Motion){
   const direction=(Math.round(a/(Math.PI/4))+8)%8
-  const swayStep=Math.round((m.sway||0)*4)
+  const swayStep=Math.round((m.sway||0)*5)
   const sqStep=Math.round((m.squash||0)*10)
   const leanStep=Math.round((m.lean||0)*3)
   const key=[name,colors[0],direction,m.pose,m.phase,m.blade,m.blink?1:0,swayStep,sqStep,leanStep].join('/')
@@ -204,9 +204,9 @@ export function figure(c:Pen,name:string,colors:string[],x:number,y:number,a:num
     const v=pen(80,76);v.translate(40,62)
     const rad=direction*Math.PI/4,cos=Math.cos(rad),sin=Math.sin(rad)
     const hand=cos<-.2?-1:1
-    const sx=1+(sqStep*.02),sy=1-(sqStep*.02)
+    const sx=1+(sqStep*.015),sy=1-(sqStep*.015)
     v.scale(hand*sx,sy)
-    paintCompactCharacter(v,name,colors,Math.abs(cos),Math.round(sin*10)/10,m,swayStep/4,leanStep/3)
+    paintCompactCharacter(v,name,colors,Math.abs(cos),Math.round(sin*10)/10,m,swayStep/5,leanStep/3)
     img=v.canvas;if(frames.size>=2400)frames.clear();frames.set(key,img)
   }
   c.drawImage(img,Math.round(x)-40,Math.round(y)-62)
@@ -338,7 +338,7 @@ function paintCompactCharacter(
     // Iconic cyan Iris wrist prism on NICRIS's left wrist (crisp bright pixel glint!)
     if(d<0&&hero){
       rect(c,hx-1,hy-3,3,2,'#194c5c');rect(c,hx,hy-3,2,2,cyan)
-      if(pose==='interact'||pose==='parry')glow(c,hx,hy-2,6,'#7efaf166')
+      if(pose==='interact'||pose==='parry')glow(c,hx,hy-2,4,'#7efaf144')
     }
   }
 
@@ -354,8 +354,8 @@ function paintCompactCharacter(
     P(skin,[[hx-5,hy-2],[hx+6,hy-2],[hx+6,hy+3],[hx+3.5,hy+5.5],[hx-2.5,hy+5.5],[hx-5,hy+3]])
     // Warm rosy cheek pixel
     if(hero||lina||tala)rect(c,hx-4+side*1.5,hy+3,2,1,'#e68b8b66')
-    // Clear, charming expressive pixel eyes (with natural blink frame!)
-    const ex1=hx-3+side*2.2,ex2=hx+3.5+side*1.6,ey=hy+1
+    // Clear, charming expressive pixel eyes balanced inside three-quarter face plate
+    const ex1=hx-3.2+side*1.5,ex2=hx+2.6+side*1.1,ey=hy+.5
     if(m.blink){
       rect(c,ex1,ey+1,2,1,ink)
       if(side<.55)rect(c,ex2,ey+1,2,1,ink)
@@ -379,8 +379,13 @@ function paintCompactCharacter(
     line(c,hx+1,hy-11,hx+4,hy-5,'#f4efe8',2)
     line(c,hx+2,hy-10,hx+3,hy-6,'#d8d2e6',1)
   }else if(lina){
-    for(let j=0;j<4;j++)disk(c,hx-6-sway*.8,hy-1+j*3.2,2.4,hair)
-    rect(c,hx-7,hy+8,3,2,trim)
+    // Slim connected auburn side braid tucked neatly along cheek edge
+    for(let j=0;j<4;j++){
+      const bx=hx-7.2-sway*.4,by=hy-1.2+j*3.0
+      disk(c,bx,by,2.1,ink);disk(c,bx,by,1.4,hair)
+      if(j%2===0)rect(c,bx-1,by-1,1,1,'#d48363')
+    }
+    rect(c,hx-8.5,hy+8,3,2,trim)
   }else if(ivara){
     disk(c,hx,hy-13,4.2,ink);disk(c,hx,hy-13,3,hair);rect(c,hx-2,hy-12,4,1,gold)
   }else if(bram){

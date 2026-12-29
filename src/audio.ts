@@ -21,6 +21,7 @@ const effects:Record<string,[number,number,number,number,OscillatorType?]>={
   step:[140,70,.04,.04,'triangle'],
   water:[480,1040,.20,.14,'sine'],
   parcel:[360,640,.14,.14,'triangle'],
+  inspect:[580,860,.14,.10,'sine'],
   fracture:[520,62,.58,.30,'sawtooth'],
   breakHit:[1380,180,.26,.28,'sawtooth']
 }

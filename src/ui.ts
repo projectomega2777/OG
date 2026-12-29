@@ -4,7 +4,7 @@ import {blades,bladeKeys,weaponSlots,type WeaponSlot} from './equipment.ts'
 import type {Game} from './game.ts'
 import {views} from './camera.ts'
 import {cinematicReplayList} from './cinematics.ts'
-import {dailySummary,skyReadings} from './daily.ts'
+import {dailySummary,skyReadings,localInspects} from './daily.ts'
 import {timeOfDay} from './lighting.ts'
 import {planetIds,planetStatus,targetStageForPlanet,transitUnlocked,type PlanetId} from './starmap.ts'
 import {t,locAction,locFocus,locMedal,locNotice,locRecord,locRegion,locRoom,locStage,locView,bladeNames,bladeDesc,planetNames,planetDesc,planetStatusLabel,creativeOptions,weaponSlotNames,weaponLockHint} from './i18n.ts'
@@ -109,6 +109,7 @@ export function journal(r:Run,g:Game,lang:Lang){
     <li class="${ds.parcelDone?'gold':'dim'}">${ds.parcelDone?'◆':'◇'} ${s.dailyParcel}${ds.parcelDone?' ('+(ds.parcelState==='bram'?(lang==='hi'?'ब्राम':'Bram'):(lang==='hi'?'ताला':'Tala'))+')':''}</li>
     <li class="${ds.observed?'gold':'dim'}">${ds.observed?'◆':'◇'} ${s.dailyObserve}</li>
     <li class="${ds.watchtowerChecked?'gold':'dim'}">${ds.watchtowerChecked?'◆':'◇'} ${s.dailyWatch}</li></div>
+    ${ds.inspectedCount?`<h3>${s.dailyNotes} (${ds.inspectedCount}/${ds.totalInspects})</h3><p>${ds.inspected.map(id=>{const it=localInspects.find(x=>x.id===id);return it?(lang==='hi'?it.noteHi:it.noteEn):''}).filter(Boolean).join(' · ')}</p>`:''}
     ${ds.supplies.length?`<p>${ds.supplies.map(k=>'◆ '+(s.supplyNames[k]||k)).join(' · ')}</p>`:''}
     <h3>${s.abilities}</h3><p>${s.dodge} · ${bladeNames[lang][r.loadout.blade]} ${r.upgrade==='shell'?'· '+s.reinforcedSuit:r.upgrade?'· '+s.fluxDrive:''} ${r.relic?'· '+s.nullRelic:''}</p>
     <p>${s.discoveries} ${r.finds.length} · ${s.score} ${r.score+g.points} &nbsp; / &nbsp; ${s.rescues} ${r.saved+g.rescued} &nbsp; / &nbsp; ${clock(r.elapsed)}</p>

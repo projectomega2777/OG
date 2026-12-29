@@ -105,7 +105,7 @@ export const uiStrings={
     tutCombo:'Tap melee rapidly for a 3-hit combo · Parry orange bolts',
     tod:{morning:'Morning',day:'Day',evening:'Evening',night:'Night'},
     dailyTitle:'Morning & neighborhood',
-    dailyGarden:'Water garden plants',dailyParcel:'Deliver estate parcel',dailyObserve:'Observatory sky sweep',dailyWatch:'Watchtower beacon check',
+    dailyGarden:'Water garden plants',dailyParcel:'Deliver estate parcel',dailyObserve:'Observatory sky sweep',dailyWatch:'Watchtower beacon check',dailyNotes:'Local notes',
     supplyNames:{'bakery-flatbread':'Warm Flatbread','market-ledger':'Dock Ledger','beacon-sync':'Beacon Sync'} as Record<string,string>,
     parcelTag:'Carrying parcel',obsTitle:'Sky observation',obsNext:'Next world ›',obsDone:'Log reading',
     obsReward:'Observation logged · +2 max health',
@@ -202,7 +202,7 @@ export const uiStrings={
     tutCombo:'3-वार कॉम्बो के लिए तेज़ी से प्रहार करें · नारंगी शॉट पैरी करें',
     tod:{morning:'सुबह',day:'दिन',evening:'शाम',night:'रात'},
     dailyTitle:'सुबह के कार्य और पड़ोस',
-    dailyGarden:'बगीचे के पौधों को पानी दें',dailyParcel:'एस्टेट पार्सल पहुँचाएँ',dailyObserve:'वेधशाला आकाश निरीक्षण',dailyWatch:'वॉचटावर बीकन जाँच',
+    dailyGarden:'बगीचे के पौधों को पानी दें',dailyParcel:'एस्टेट पार्सल पहुँचाएँ',dailyObserve:'वेधशाला आकाश निरीक्षण',dailyWatch:'वॉचटावर बीकन जाँच',dailyNotes:'स्थानीय टिप्पणियाँ',
     supplyNames:{'bakery-flatbread':'गर्म रोटी','market-ledger':'डॉक बहीखाता','beacon-sync':'बीकन सिंक'} as Record<string,string>,
     parcelTag:'पार्सल साथ है',obsTitle:'आकाश निरीक्षण',obsNext:'अगला ग्रह ›',obsDone:'रीडिंग दर्ज करें',
     obsReward:'निरीक्षण दर्ज · +2 अधिकतम स्वास्थ्य',
@@ -413,6 +413,11 @@ export function locNotice(lang:Lang,notice:string){
   if(notice==='Parcel collected · Deliver to Tala or Bram')return 'पार्सल लिया · ताला या ब्राम को दें'
   if(notice==='Parcel delivered · +3 max health')return 'पार्सल पहुँचाया · +3 अधिकतम स्वास्थ्य'
   if(notice==='Observation logged · +2 max health')return uiStrings.hi.obsReward
+  if(notice==='Note logged: estate-seal')return 'दूत की मुहर दर्ज · +15 ऊर्जा'
+  if(notice==='Note logged: bakery-ledger')return 'बेकरी बहीखाता दर्ज · +15 ऊर्जा'
+  if(notice==='Note logged: market-board')return 'बाज़ार सूचना दर्ज · +15 ऊर्जा'
+  if(notice==='Note logged: courier-board')return 'डाक सूची दर्ज · +15 ऊर्जा'
+  if(notice.startsWith('Note logged: '))return 'टिप्पणी दर्ज · +15 ऊर्जा'
   for(const k of Object.keys(weaponSlotNames.en) as (keyof typeof weaponSlotNames.en)[]){
     if(notice===weaponSlotNames.en[k])return weaponSlotNames.hi[k]
   }
@@ -425,6 +430,13 @@ export function locFocus(lang:Lang,action:string,label:string){
   if(action==='parcel-pick')return 'पार्सल उठाएँ'
   if(action==='parcel-deliver')return 'पार्सल दें: '+locSpeaker('hi',label.slice(18))
   if(action==='observe')return 'आकाश देखें'
+  if(action==='watchtower')return 'बीकन जाँचें'
+  if(action==='inspect'){
+    if(label==='Inspect envoy seal')return 'दूत की मुहर देखें'
+    if(label==='Check hearth ledger')return 'बेकरी बहीखाता देखें'
+    if(label==='Read market notice')return 'बाज़ार सूचना पढ़ें'
+    if(label==='Check dispatch log')return 'डाक सूची देखें'
+  }
   if(action==='exit')return s.goOutside
   if(action==='door')return s.enter+' '+locRoom('hi',label.slice(6))
   if(action==='find')return s.discover+' '+locLandmark('hi',label.slice(9))

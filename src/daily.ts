@@ -13,6 +13,37 @@ export const parcelSpot:Pt={x:446,y:262}
 export const observatoryConsole:Pt={x:288,y:126}
 export const watchtowerConsole:Pt={x:322,y:160}
 
+// Small, once-only grounded personal & neighborhood inspections inside existing Aven interiors.
+// Zero extra maps, zero farming exploits, zero multiverse spoilers.
+export interface LocalInspect extends Pt {
+  id:string; room:string
+  labelEn:string; labelHi:string
+  noteEn:string; noteHi:string
+  energy:number; score:number
+}
+export const localInspects:LocalInspect[]=[
+  {id:'estate-seal',room:'Vale Estate',x:322,y:170,
+    labelEn:'Inspect envoy seal',labelHi:'दूत की मुहर देखें',
+    noteEn:'Father kept the brass compass seal beside the household ledger — names of docks and families who needed help.',
+    noteHi:'पिताजी ने घर के बहीखाते के पास पीतल की कम्पास मुहर रखी थी — उन डॉक और परिवारों के नाम जिन्हें मदद चाहिए थी।',
+    energy:15,score:80},
+  {id:'bakery-ledger',room:'Cliff Bakery',x:322,y:170,
+    labelEn:'Check hearth ledger',labelHi:'बेकरी बहीखाता देखें',
+    noteEn:'Warm loaves cooled by dawn. Neris grain crate is marked late — no alarm issued.',
+    noteHi:'सुबह की गर्म रोटियाँ ठंडी हो रही हैं। नेरिस अनाज की खेप पर “देरी” दर्ज है — कोई अलार्म नहीं।',
+    energy:15,score:80},
+  {id:'market-board',room:'Market Hall',x:322,y:170,
+    labelEn:'Read market notice',labelHi:'बाज़ार सूचना पढ़ें',
+    noteEn:'Festival ribbon crates from Veyra arrived early. Lina reserved a small spool for the terrace.',
+    noteHi:'वेरा से उत्सव रिबन की पेटी समय से पहले पहुँची। लीना ने छत के लिए छोटा रोल अलग रखा है।',
+    energy:15,score:80},
+  {id:'courier-board',room:'Courier House',x:322,y:170,
+    labelEn:'Check dispatch log',labelHi:'डाक सूची देखें',
+    noteEn:'Two harbor dispatches bear matching dates without a port stamp.',
+    noteHi:'बंदरगाह की मुहर के बिना दो संदेशों पर एक ही तारीख़ दर्ज है।',
+    energy:15,score:80}
+]
+
 export interface SkyReading {
   planet:'aven'|'neris'|'thalos'|'veyra'
   en:string
@@ -54,6 +85,7 @@ export interface DailyProgress {
   parcelState:'none'|'carried'|'bram'|'tala'; parcelDone:boolean
   observed:boolean; watchtowerChecked:boolean
   supplies:string[]
+  inspectedCount:number; totalInspects:number; inspected:string[]
   completed:number; total:number
 }
 
@@ -65,6 +97,7 @@ export function dailySummary(run:Run):DailyProgress{
   const observed=Boolean(run.observed)
   const watchtowerChecked=Boolean(run.watchtowerChecked)
   const supplies=Array.isArray(run.supplies)?run.supplies:[]
+  const inspected=Array.isArray(run.inspected)?run.inspected:[]
   return {
     wateredCount:watered.length,
     totalPlots:gardenPlots.length,
@@ -74,6 +107,9 @@ export function dailySummary(run:Run):DailyProgress{
     observed,
     watchtowerChecked,
     supplies,
+    inspectedCount:inspected.length,
+    totalInspects:localInspects.length,
+    inspected,
     completed:Number(gardenDone)+Number(parcelDone)+Number(observed)+Number(watchtowerChecked),
     total:4
   }
@@ -96,22 +132,37 @@ export function contextualNpcReply(label:string,run:Run,lang:'en'|'hi'):string|n
       ?'जान: पार्सल पहुँचाने के लिए शुक्रिया। मोहल्ले का भरोसा छोटी मदद से ही बनता है।'
       :'Jan: Thank you for dropping off the parcel. Good neighbors keep this cliff-top running.'
   }
+  if(label==='Jan'&&d.inspected.includes('estate-seal')){
+    return lang==='hi'
+      ?'जान: वह मुहर अभी भी मेज़ पर है। तुम्हारे पिता ने कहा था कि ज़रूरत पड़े तो दूत नाम नहीं, लोग बचाता है।'
+      :'Jan: The seal still rests on the ledger. Your father said titles matter far less than keeping people safe.'
+  }
   if(label==='Bram'&&d.parcelState==='bram'){
     return lang==='hi'
       ?'ब्राम: गर्म रोटियों के साथ धन्यवाद, दूत! नेरिस से आने वाले आटे की देरी की खबर मिली क्या?'
       :'Bram: Much appreciated, envoy! Still no word why the Neris flour crate missed the lift.'
+  }
+  if(label==='Bram'&&d.inspected.includes('bakery-ledger')){
+    return lang==='hi'
+      ?'ब्राम: तुमने बहीखाता देखा? आटा देर से आया, पर सुबह की रोटियाँ फिर भी तैयार हैं।'
+      :'Bram: Saw the ledger? Grain ran late, yet the morning hearth stayed warm.'
   }
   if(label==='Tala'&&d.parcelState==='tala'){
     return lang==='hi'
       ?'ताला: एकदम सही समय पर! बाक़ी कूरियर भी कह रहे थे कि उत्तरी डॉक पर कुछ अजीब हुआ है।'
       :'Tala: Right on time! Two couriers mentioned strange light drops near the outer docks.'
   }
+  if(label==='Tala'&&d.inspected.includes('market-board')){
+    return lang==='hi'
+      ?'ताला: लीना के रिबन अलग रखे हैं। उत्सव से पहले एक बार ज़रूर ले जाना।'
+      :'Tala: Lina’s ribbon spool is set aside. Stop by before the lanterns go up.'
+  }
   if(label==='Vey'&&d.watchtowerChecked){
     return lang==='hi'
       ?'वे: वह अनजान गूँज अभी भी चार-ग्रह चार्ट से मेल नहीं खाती। कमांडर के सामने इसे ज़रूर रखना।'
       :'Vey: That premature echo still matches none of our four worlds. Keep your guard up.'
   }
-  if(label==='Nera'&&(d.watchtowerChecked||d.observed)){
+  if(label==='Nera'&&(d.watchtowerChecked||d.observed||d.inspected.includes('courier-board'))){
     return lang==='hi'
       ?'नेरा: बिना मुहर वाली नेरिस सूची और बीकन की गूँज—दोनों एक ही तरफ़ इशारा कर रहे हैं।'
       :'Nera: An unstamped Neris manifest and an early beacon echo—both point to trouble past the docks.'

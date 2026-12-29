@@ -216,7 +216,7 @@ function landmark(c:Pen,x:number,y:number,label:string){
       line(c,x+v*5,y-u*4,x+u*rad,y+v*rad,'#807899')
     }
   }
-  glow(c,x,y,38,color+'42')
+  glow(c,x,y,20,color+'1c')
 }
 
 function clifftopEdges(c:Pen,m:World){
@@ -280,7 +280,7 @@ function clifftopEdges(c:Pen,m:World){
     rect(c,b.left,h-26,rw,26,'#1f5978')
     for(let x=b.left+2;x<b.right-2;x+=4)rect(c,x,h-26,2,26,r()<.45?'#85e8ea':'#3b97ad')
     rect(c,b.left-4,h-26,rw+8,4,'#d9fffb')
-    glow(c,(b.left+b.right)/2,h-10,rw*.6,'#92f4f235')
+    glow(c,(b.left+b.right)/2,h-10,rw*.32,'#92f4f21c')
   }
   if(m.region==='aven'){
     for(let y=936;y<=1016;y+=16){rect(c,20,y,4,10,ink);rect(c,21,y+1,2,7,'#b98a73')}
@@ -386,7 +386,7 @@ export function landscape(m:World){
     if(o.kind==='house'){
       disk(c,x,y+2,w*.58,'#15102838',.20)
       rect(c,x-w/2+2,y-4,w-4,7,'#16122940')
-      for(const s of [-1,1])glow(c,x+s*30,y+12,24,'#ffaf4722')
+      for(const s of [-1,1])glow(c,x+s*30,y+12,12,'#ffaf4712')
       for(let a=0;a<4;a++){
         rect(c,x-19-a*3,y+14-a*4,38+a*6,5,'#493956')
         rect(c,x-19-a*3,y+14-a*4,38+a*6,2,'#a099ad')
@@ -402,9 +402,9 @@ export function landscape(m:World){
 }
 
 function lantern(c:Pen,x:number,y:number){
-  rect(c,x-5,y-16,10,15,ink);rect(c,x-4,y-14,8,11,'#eb833d')
-  rect(c,x-2,y-13,4,8,'#ffffc3');rect(c,x-6,y-17,12,3,'#453055')
-  rect(c,x-2,y-20,4,3,gold);glow(c,x,y-9,24,'#ff9d4182')
+  rect(c,x-5,y-16,10,15,ink);rect(c,x-4,y-14,8,11,'#d98445')
+  rect(c,x-2,y-13,4,8,'#f7e2a8');rect(c,x-6,y-17,12,3,'#453055')
+  rect(c,x-2,y-20,4,3,gold);glow(c,x,y-9,9,'#ff9d4126')
 }
 
 // Region-specific cargo props (corrugated shipping containers, cryo pods, amphorae, evac barricades!)
@@ -436,7 +436,7 @@ function drawCargo(c:Pen,o:Prop,region:Region){
       rect(c,-w/2+4,-h-10,w-8,h+8,'#6c94a8')
       rect(c,-w/2+6,-h-8,6,h+4,'#b8e4f0')
       rect(c,-w/2+1,-h-14,w-2,5,'#354c61');rect(c,-w/2+1,-5,w-2,5,'#354c61')
-      rect(c,-6,-h-2,12,10,ink);rect(c,-4,-h,8,6,cyan);glow(c,0,-h+3,14,'#7efaf144')
+      rect(c,-6,-h-2,12,10,ink);rect(c,-4,-h,8,6,cyan);glow(c,0,-h+3,8,'#7efaf11e')
     }else if(v===1){
       // Twin blue-steel cryo canisters with frost cap
       for(const dx of [-8,6]){
@@ -477,44 +477,44 @@ function drawPylon(c:Pen,o:Prop,region:Region){
     // Heavy harbor mooring beacon bollard
     rect(c,-11,-8,22,9,ink);rect(c,-8,-34,16,28,ink)
     rect(c,-6,-32,12,24,'#4d576b');rect(c,-6,-24,12,4,'#d99a4e')
-    rect(c,-3,-38,6,6,gold);glow(c,0,-36,22,'#ffc57266');return
+    rect(c,-3,-38,6,6,gold);glow(c,0,-36,9,'#ffc5722e');return
   }
   if(region==='thalos'){
     // Varied arctic relay dishes (facing left/right) & glowing telemetry pylons!
     const flip=o.seed%2===0?-1:1
     if(o.seed%3===0){
       rect(c,-9,-8,18,9,ink);rect(c,-5,-42,10,36,ink)
-      rect(c,-3,-40,6,32,'#6b96ad');rect(c,-1,-37,2,26,cyan);glow(c,0,-26,18,'#7efaf144');return
+      rect(c,-3,-40,6,32,'#6b96ad');rect(c,-1,-37,2,26,cyan);glow(c,0,-26,8,'#7efaf124');return
     }
     c.save();c.scale(flip,1)
     rect(c,-10,-7,20,8,ink);rect(c,-3,-34,6,30,'#5d7d94')
     polygon(c,ink,[[-15,-42],[6,-54],[14,-34],[-7,-22]])
     polygon(c,'#9ec6d9',[[-13,-41],[5,-51],[11,-35],[-6,-25]])
-    line(c,-1,-37,11,-46,ink,2);disk(c,11,-46,2.5,cyan);glow(c,11,-46,16,'#7efaf155')
+    line(c,-1,-37,11,-46,ink,2);disk(c,11,-46,2.5,cyan);glow(c,11,-46,7,'#7efaf12a')
     c.restore();return
   }
   if(region==='veyra'){
     // Tall carved wooden & brass festival lantern totem!
     rect(c,-8,-6,16,7,ink);rect(c,-3,-44,6,40,'#5e3438');rect(c,-11,-40,22,3,'#9e6850')
     for(const sx of [-9,9]){
-      disk(c,sx,-32,4.5,'#e8685a');disk(c,sx-1,-33,2,'#fff0ba');glow(c,sx,-32,16,'#ff944d66')
+      disk(c,sx,-32,4.5,'#d9695b');disk(c,sx-1,-33,2,'#f7e2b2');glow(c,sx,-32,8,'#ff944d2a')
     }
     rect(c,-4,-48,8,6,gold);return
   }
   if(region==='port'){
-    // Varied height twin evac floodlight masts & warning strobes
+    // Varied height twin evac floodlight masts & warning strobes (tight localized pools)
     const h=o.seed%2===0?52:40,strobe=o.seed%3===0
     rect(c,-9,-6,18,7,ink);rect(c,-3,-h+4,6,h-4,'#4b495c')
     if(strobe){
-      rect(c,-7,-h-2,14,8,ink);rect(c,-5,-h,10,4,'#ff6b5a');glow(c,0,-h,24,'#ff594066')
+      rect(c,-7,-h-2,14,8,ink);rect(c,-5,-h,10,4,'#e06253');glow(c,0,-h,11,'#ff594030')
     }else{
-      rect(c,-13,-h-4,26,8,ink);rect(c,-11,-h-2,9,4,'#fff4cc');rect(c,2,-h-2,9,4,'#ffd880')
-      glow(c,0,-h,28,'#ffe09c5a')
+      rect(c,-13,-h-4,26,8,ink);rect(c,-11,-h-2,9,4,'#efe1bc');rect(c,2,-h-2,9,4,'#e8c67e')
+      glow(c,0,-h,12,'#ffe09c26')
     }
     return
   }
   rect(c,-12,-10,24,11,ink);rect(c,-9,-45,18,40,'#3d3852');rect(c,-5,-40,10,32,'#23263e')
-  rect(c,-2,-37,4,24,cyan);rect(c,-8,-45,16,4,gold);glow(c,0,-28,27,'#6ce5ff62')
+  rect(c,-2,-37,4,24,cyan);rect(c,-8,-45,16,4,gold);glow(c,0,-28,11,'#6ce5ff2e')
 }
 
 export function object(c:Pen,o:Prop,region:Region='aven'){
@@ -588,7 +588,7 @@ export function object(c:Pen,o:Prop,region:Region='aven'){
       rect(c,-w/2,-9,w,4,'#7783a6')
       for(let i=0;i<7;i++)rect(c,i*4-w/2+4,-8,3,1,i%3?cyan:gold)
       ellipse(c,17,-29,11,cyan,.8)
-      rect(c,16,-37,2,17,cyan);glow(c,16,-30,39,'#39e2f055');break
+      rect(c,16,-37,2,17,cyan);glow(c,16,-30,15,'#39e2f024');break
     case 'shuttle':
       for(let j=0;j<63;j++){
         const l=w*.49-j*.83
@@ -596,15 +596,21 @@ export function object(c:Pen,o:Prop,region:Region='aven'){
       }
       rect(c,-29,-54,58,23,'#23203e');rect(c,-25,-52,50,15,'#54b5c6')
       rect(c,-14,-26,28,26,ink);rect(c,-11,-23,22,4,gold)
-      for(const x of [-54,54]){rect(c,x-12,-50,24,45,'#36334d');rect(c,x-10,-14,20,5,cyan);glow(c,x,-12,22,'#7bfffd8a')}
+      for(const x of [-54,54]){rect(c,x-12,-50,24,45,'#36334d');rect(c,x-10,-14,20,5,cyan);glow(c,x,-12,10,'#7bfffd38')}
       break
     case 'table':
       rect(c,-w/2,-h-4,w,h+3,ink)
       rect(c,-w/2+1,-h-10,w-2,h,'#996456')
       for(let i=0;i<5;i++)rect(c,-w/2+1,-h-10+i*6,w-2,1,'#bb8462')
-      rect(c,-24,-35,18,15,'#eee2c9');rect(c,-22,-32,13,2,'#b48383')
-      rect(c,-21,-27,10,1,'#8e7274');rect(c,2,-31,17,10,'#413251')
-      rect(c,5,-29,11,6,cyan);lantern(c,24,-21);break
+      if(w>=64){
+        rect(c,-24,-35,18,15,'#eee2c9');rect(c,-22,-32,13,2,'#b48383')
+        rect(c,-21,-27,10,1,'#8e7274');rect(c,2,-31,17,10,'#413251')
+        rect(c,5,-29,11,6,cyan);lantern(c,22,-21)
+      }else{
+        rect(c,-w/2+6,-h-6,15,11,'#eee2c9');rect(c,-w/2+8,-h-3,10,2,'#b48383')
+        rect(c,4,-h-5,13,8,'#413251');rect(c,6,-h-3,9,4,cyan)
+      }
+      break
     case 'shelf':
       rect(c,-w/2,-h-24,w,h+25,ink)
       for(let z=-45;z<-3;z+=15){

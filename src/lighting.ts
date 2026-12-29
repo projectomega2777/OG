@@ -11,40 +11,40 @@ export interface LightGrade {
   starAlpha:number
 }
 
-// Smooth, readable atmospheric lighting grades for Aven's progression (never forces waits!).
-// Combat legibility stays high across every time of day.
+// Restrained, matte, natural lighting grades — no hazy bloom or wide daylight shafts.
+// Morning & daytime stay clear and unlit; evening & night keep readable paths/NPCs/enemies.
 export const lightGrades:Record<TimePhase,LightGrade>={
   morning:{
-    tint:[255,231,196,0.14],
-    lampAlpha:0.18,
-    rayAlpha:0.14,
+    tint:[255,244,228,0.06],
+    lampAlpha:0,
+    rayAlpha:0,
     rayColor:'#ffe4a3',
-    shadowTint:'#221c3840',
+    shadowTint:'#221c3834',
     starAlpha:0
   },
   day:{
-    tint:[214,230,248,0.1],
-    lampAlpha:0.08,
-    rayAlpha:0.07,
+    tint:[244,247,252,0.03],
+    lampAlpha:0,
+    rayAlpha:0,
     rayColor:'#dff8ff',
-    shadowTint:'#1c223836',
+    shadowTint:'#1c223830',
     starAlpha:0
   },
   evening:{
-    tint:[242,159,143,0.34],
-    lampAlpha:0.34,
-    rayAlpha:0.11,
+    tint:[236,184,168,0.20],
+    lampAlpha:0.20,
+    rayAlpha:0,
     rayColor:'#ffa873',
-    shadowTint:'#24133052',
-    starAlpha:0.25
+    shadowTint:'#24133044',
+    starAlpha:0.20
   },
   night:{
-    tint:[60,77,131,0.64],
-    lampAlpha:0.91,
+    tint:[92,108,154,0.44],
+    lampAlpha:0.38,
     rayAlpha:0,
     rayColor:'#8292ff',
-    shadowTint:'#0d0b2466',
-    starAlpha:0.85
+    shadowTint:'#0d0b2452',
+    starAlpha:0.65
   }
 }
 

@@ -45,7 +45,7 @@ export function fresh(hard=false){
     unlockedBlades:['pulse'] as BladeKey[],visited:['aven'] as Region[],
     activeWeapon:'sidearm' as WeaponSlot,seenScenes:[] as string[],tasks:[] as string[],
     tutSteps:[] as string[],watered:[] as string[],parcel:'none' as 'none'|'carried'|'bram'|'tala',
-    observed:false,watchtowerChecked:false,supplies:[] as string[]}
+    observed:false,watchtowerChecked:false,supplies:[] as string[],inspected:[] as string[]}
 }
 export type Run=ReturnType<typeof fresh>
 
@@ -78,6 +78,7 @@ export function checkpoint():Run|null{
   r.observed=Boolean(r.observed)
   r.watchtowerChecked=Boolean(r.watchtowerChecked)
   r.supplies=Array.isArray(r.supplies)?r.supplies:[]
+  r.inspected=Array.isArray(r.inspected)?r.inspected:[]
   return r
 }
 export function clock(time:number){

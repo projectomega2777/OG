@@ -13,16 +13,17 @@
 | `development/antigravity` (`antigravity-fracture-daily-20261229`) | `f184b33` | Antigravity (Gemini) | Reality Fracture 2D prototype, lighting progression, morning routine |
 | `development/astra-visual-20261229` (`pre-astra-art-20261229`) | `bc86a4f` | Antigravity (Gemini) | Pre-Astra baseline |
 | `checkpoint/astra-visual-20261229` (`astra-visual-20261229`) | `4ac58dd` | **Astra / ChatGPT** | Preserved uncommitted visual pass + zip backup |
-| `development/antigravity-visual-20261229` (`antigravity-visual-v2-20261229`) | current HEAD | **Antigravity** (Gemini) continuing Astra `4ac58dd` | Compact heroic characters, clean portraits/enemies, fluid locomotion, all-planet visual overhaul, UI polish |
+| `development/antigravity-visual-20261229` (`antigravity-visual-v2-20261229`) | `2e664b7` | Antigravity (Gemini) continuing Astra `4ac58dd` | Compact heroic characters, clean portraits/enemies, all-planet visual overhaul |
+| `development/antigravity-visual-20261229` (`antigravity-polish-20261229`) | current HEAD | **Antigravity** (Gemini) continuing `2e664b7` | Matte lighting/glow reduction, braid & eye polish, interior table fix, once-only local notes, stabilized `test:media` |
 
 ## Current Milestone Coverage
 
 | Area | Implemented & Verified | Pending / Blocked |
 |---|---|---|
-| Characters, Portraits & Enemies | Compact heroic NICRIS (`~42%` head, streak, cape, cyan prism), distinct NPCs, clean 64×64 portraits, single cohesive enemy/boss silhouettes (fixed double-draw overlap) | Creator external sprite & portrait sheets |
-| Locomotion & Camera Feel | Snappy accel/decel, brake pose/dust, dodge/attack/parry squash, velocity cape sway (pure stationary `p`), gentle lookahead (`±14/10 px`) | Creator feel tuning after manual play |
-| Aven & All 4 Planet Locales | Feathered shadows, raised planters/parcel/crates/walls/rocks, Neris steel docks/containers/truss bridges, Thalos snow/cryo/dishes/crystals, Veyra adobe/terracotta/lantern bridges, Port tarmac/gantries/barricades/strobes, room-matched interiors, region lighting snap | Interior side-table margin polish; creator external tiles/clips |
-| UI & Future Design Notes | Engraved panels, locked/active `#hotbar` contrast, EN/HI spacing; saved 3D spaceship flight & **The World Without You** notes (`docs/09-Future-Features.md`) | Spaceship flight, **The World Without You**, **Borrowed Future**, **Cost of Victory** (design only) |
-| QA Suite | `build` (`771 ms`), `34/34` unit, `camera`, `features`, `fracture` (`fps~57`), `recovery`, `media` (standalone pass), `gallery` (`10/10`), `showcase` (`16/16` before+after), `story` (`43` stages, `114/114` lines, `59 fps`, `0` deaths) | Human blind playtesting (`~2m32s` Aven / `~8m24s` automated chapter) |
+| Lighting & Atmosphere | Matte daylight (`lampAlpha: 0`, `rayAlpha: 0`), soft evening/night ground lamp pools *under* actors, halved baked glows across all 5 locales, subtle trail | Creator visual review |
+| Characters & Locomotion | NICRIS silhouette & transitions intact, refined Lina braid & balanced 3/4 eyes, gentler squash/sway, crisp wrist prism glint, verified `12a..12e` walk/diag/stop/turn strip | Creator sprite sheets |
+| Interiors & Local Interactions | Fixed side-table/shelf clearance across all 7 Aven rooms (`0` clipping), 4 once-only indoor inspections (`estate-seal`, `bakery-ledger`, `market-board`, `courier-board`) with SFX, markers, contextual replies, anti-farm guard & Mission Log `(X/4)` | Human blind pacing measurement |
+| Audio & Media Readiness | Verified `assets/` has zero supplied media yet; 5 music cues, EN/HI voice ducking, and stabilized `test:media` fallback all intact | Creator voice, music, sprites, `C01`–`C12`/`NB_*` clips |
+| QA Suite | `build` (`2.60 s`), `35/35` unit, `polish_shots` (`12/12` before+after, `58–70 fps`), `camera`, `features`, `fracture` (`fps~48`), `recovery`, `media` (back-to-back pass), indoor inspect reload check, `story` (`43` stages, `114/114` lines, `55 fps`, `0` deaths, `~8m33s` automated game clock) | Creator review & human playtest |
 
-See [HANDOFF.md](HANDOFF.md) for full results, screenshot paths, and authorship details.
+See [HANDOFF.md](HANDOFF.md) for full results, screenshot paths, and future backlog notes.
