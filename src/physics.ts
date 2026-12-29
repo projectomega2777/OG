@@ -1,6 +1,5 @@
 import type {Pt,XY} from './data.ts'
 import type {World} from './world.ts'
-export const W=576,H=324
 export const clamp=(n:number,a:number,b:number)=>Math.max(a,Math.min(b,n))
 export const distance=(p:Pt,q:Pt)=>Math.hypot(q.x-p.x,q.y-p.y)
 export const angle=(p:Pt,q:Pt)=>Math.atan2(q.y-p.y,q.x-p.x)

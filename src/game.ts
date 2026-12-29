@@ -3,13 +3,14 @@ import type {Run} from './save.ts'
 import {move,player,type Input} from './player.ts'
 import {combat,type Bolt} from './combat.ts'
 import {enemies,spawn,type Enemy} from './enemies.ts'
-import {W,H,clamp,distance,route,angle,slide,visible} from './physics.ts'
+import {distance,route,angle,slide,visible} from './physics.ts'
+import {Camera} from './camera.ts'
 import {outside,interior,exterior,inside,xy,pos,surveyStops,type World} from './world.ts'
 
 type Focus=Pt&{label:string,action:'door'|'exit'|'use'|'find'|'npc',id:string}
 export class Game{
   stage:Stage;run:Run;sound:(id:string)=>void
-  p;cam={x:0,y:0};t=0;shake=0;pulse=0;energy=100;m:World
+  p;cam:Camera;t=0;shake=0;pulse=0;energy=100;m:World
   points=0;kills=0;rescued=0;gate=100;wave=0;awakening=0
   begun=false;escort?:Pt;follow=0;steer=0;ambushDistance=0
   path:XY[]=[];repath=0;pending:XY[];side='';message='';until=0
@@ -18,19 +19,17 @@ export class Game{
   foes:Enemy[]=[];boxes:{x:number,y:number,hp:number}[]=[];orbs:Pt[]=[]
   bolts:Bolt[]=[];strikes:{x:number,y:number,t:number}[]=[]
   sparks:{x:number,y:number,vx:number,vy:number,c:string,t:number}[]=[]
-  constructor(stage:Stage,run:Run,sound:(id:string)=>void){
+  constructor(stage:Stage,run:Run,sound:(id:string)=>void,camera=new Camera()){
     this.stage=stage;this.run=run;this.sound=sound
     this.p=player(...run.spawn,(run.upgrade==='shell'?130:100)+run.finds.length*3)
     this.pending=[...stage.pins||[]]
     this.m=run.room?interior(stage.region,run.room):outside(stage.region)
     if(stage.survey)this.survey=surveyStops(outside(stage.region))
     this.boxes=outside(stage.region).boxes.map(([x,y])=>({x,y,hp:3}))
-    this.look(1)
+    this.cam=camera
+    this.cam.snap(this.p,this.m,this.partner)
   }
-  look(f:number){
-    this.cam.x+=(clamp(this.p.x-W/2,0,this.m.w-W)-this.cam.x)*f
-    this.cam.y+=(clamp(this.p.y-H/2-9,0,this.m.h-H)-this.cam.y)*f
-  }
+  get partner(){return this.stage.actor&&!this.stage.fight&&!this.m.room&&this.here?this.center:undefined}
   get center(){return xy(this.stage.at)}
   get timeLeft(){return (this.stage.seconds||0)*(this.run.hard?.85:this.assist?1.5:1)-this.t}
   get here(){return this.m.room===(this.stage.room||'')}
@@ -76,7 +75,7 @@ export class Game{
       this.m=a.action==='door'?interior(s.region,a.id):outside(s.region)
       const point=this.m.room?inside:exterior(this.m.door(a.id))
       Object.assign(this.p,xy(point),{dodge:0,dir:this.m.room?-Math.PI/2:Math.PI/2})
-      this.bolts=[];this.sparks=[];this.orbs=[];this.repath=0;this.look(1)
+      this.bolts=[];this.sparks=[];this.orbs=[];this.repath=0;this.cam.snap(this.p,this.m,this.partner)
       this.info(this.m.room||'Back outside')
     }else if(a.action==='find'){
       this.run.finds.push(a.id);this.p.max+=3;this.p.hp=this.p.max;this.run.score+=200
@@ -118,7 +117,8 @@ export class Game{
       if(this.awakening>=.52)this.status='won'
       return
     }
-    move(this,i,dt);this.look(1-Math.exp(-dt*9))
+    move(this,i,dt)
+    this.cam.follow(p,this.m,dt,this.foes.length>0,Math.sin(this.t*155)*this.shake,this.partner)
     this.repath-=dt
     if(this.repath<=0){
       this.path=route(this.m,p,this.target);this.repath=.22

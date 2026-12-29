@@ -85,7 +85,13 @@ kbd{display:inline-block;background:#302b49;border:.1cqw solid #706689;border-bo
 .goal small{display:block;color:var(--gold);margin-bottom:.21cqw}
 .tip,.meter,.action,.notice{left:50%;transform:translateX(-50%);bottom:3%;font-size:1.31cqw;white-space:pre;text-align:center}
 .large .tip,.large .goal{font-size:1.6cqw}
-.tip{background:#110f23d9;white-space:normal;width:max-content;max-width:96%}
+.tip{background:#110f23d9;white-space:normal;width:max-content;max-width:60%}
+#game>#camera{inset:auto 2% 3% auto;padding:.55cqw .78cqw;gap:.6cqw;background:#110f23ed;border-color:#776796;font-size:1.19cqw;min-height:24px}
+#camera[hidden]{display:none}
+#camera svg{width:1.55cqw;color:var(--ice)}
+#game>#camera:is(:hover,:focus-visible){color:var(--ice);border-color:var(--ice);background:#28213e}
+#game>#camera:focus-visible{outline:2px solid var(--ice);outline-offset:2px}
+#game>#camera kbd{font-size:1.04cqw}
 .action{bottom:14%;color:var(--gold)}
 .meter{top:4%;bottom:auto;color:#ffaf99;width:25%}
 .notice{top:18%;bottom:auto;color:var(--ice);font:1.15cqw var(--pixel)}

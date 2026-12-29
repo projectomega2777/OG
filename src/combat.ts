@@ -40,7 +40,7 @@ export function combat(g:Game,i:Input,dt:number){
     }
   }
   if((i.held.has('fire')||i.press.has('fire')||i.mouse)&&!p.shot&&!p.dodge&&p.swing<.32){
-    if(i.mouse)p.dir=angle(p,{x:i.mouse.x+g.cam.x,y:i.mouse.y+g.cam.y+13})
+    if(i.mouse)p.dir=angle(p,g.cam.aim(i.mouse))
     else{
       const aim=g.foes.filter(e=>distance(p,e)<235&&visible(g.m,p,e)).sort((a,b)=>distance(a,p)-distance(b,p))[0]
       if(aim)p.dir=angle(p,aim)

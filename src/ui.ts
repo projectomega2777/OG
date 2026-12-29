@@ -1,6 +1,7 @@
 import {actions,labels,clock,type Action,type Settings,type Run,persistent} from './save.ts'
 import {chapter,medals,records,names} from './data.ts'
 import type {Game} from './game.ts'
+import {views} from './camera.ts'
 const paths:Record<string,string>={
  play:'M3 1h3v2h3v2h3v2h3v2h-3v2H9v2H6v2H3Z',
  tune:'M1 3h3V1h3v2h8v2H7v2H4V5H1ZM1 10h8V8h3v2h3v2h-3v2H9v-2H1Z',
@@ -43,13 +44,14 @@ export function settings(o:Settings,bind?:Action){
   <label class="row">SFX ${o.volume}% <input type="range" min="0" max="100" value="${o.volume}"></label>
   ${toggle('muted','Mute')}${toggle('type','Typewriter')}${toggle('motion','Motion & shake')}${toggle('large','Large text')}
   ${btn('quality','Effects <b>'+['Low','Medium','High'][o.quality]+'</b>')}${toggle('assist','Rescue assist')}
+  ${btn('camera','Camera <b>'+views[o.camera]+'</b>')}
   </div><div class="stack">${actions.map(a=>btn('key-'+a,labels[a]+cap(bind===a?'…':o.keys[a]))).join('')}</div></div>
   <p>${bind?'Press a letter, digit, Shift or Space. Esc cancels. Matching keys swap.':'Select a key to rebind it. Rescue assist halves hit damage and extends timers outside Challenge.'}</p>
   <div class="row">${btn('back','Back',true)}${btn('defaults','Restore defaults')}</div>`,true)
 }
 export function guide(o:Settings){
   return panel('OG   /   Field guide','Envoy training',`<div class="grid">${actions.map(a=>'<div class="row">'+labels[a]+cap(o.keys[a])+'</div>').join('')}</div>
-  <p>Track the gold marker on your map. Blue doors lead indoors. Violet discoveries raise maximum health. Shoot supply crates for healing.</p>
+  <p>Switch between wide Exploration View and close Cinematic View. Gold marks your objective. Blue doors lead indoors. Violet discoveries raise maximum health. Shoot crates to heal.</p>
   <p>Hold fire to track nearby enemies, or aim and shoot with the mouse. Slash to open shields and reflect fire. Dodge out of orange attack lanes.</p>
   <p>${cap('Esc')} Pause &nbsp; ${cap('Tab')} Mission log &nbsp; ${cap('Q')} Skip scene &nbsp; ${cap('Enter')} Advance</p>
   <div class="row">${btn('back','Back',true)}${btn('credits','Credits')}</div>`,true)

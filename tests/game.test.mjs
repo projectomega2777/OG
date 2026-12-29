@@ -1,7 +1,8 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {Game} from '../src/game.ts'
-import {fresh} from '../src/save.ts'
+import {defaultKeys,fresh,preferences} from '../src/save.ts'
+import {Camera} from '../src/camera.ts'
 import {chapter,allStages} from '../src/data.ts'
 import {outside,interior,xy,exterior,inside} from '../src/world.ts'
 import {distance,route,slide,visible} from '../src/physics.ts'
@@ -65,14 +66,58 @@ test('survey credit requires all ten unique Aven sites and a return to Command',
   assert.equal(resumed.status,'won')
 })
 test('camera stays inside every district and room at both extremes',()=>{
-  const g=play()
   for(const m of [outside('aven'),outside('neris'),outside('thalos'),outside('veyra'),outside('port'),interior('aven','Command')]){
-    g.m=m
-    Object.assign(g.p,{x:33,y:33});g.look(1)
-    assert.deepEqual(g.cam,{x:0,y:0})
-    Object.assign(g.p,{x:m.w-33,y:m.h-33});g.look(1)
-    assert.deepEqual(g.cam,{x:m.w-576,y:m.h-324})
+    for(const view of ['cinematic','exploration']){
+      const cam=new Camera(view)
+      cam.snap({x:33,y:33},m)
+      assert.equal(cam.x,0);assert.equal(cam.top,0)
+      const far={x:m.w-33,y:m.h-33}
+      cam.snap(far,m)
+      cam.mode=view==='cinematic'?'exploration':'cinematic'
+      for(let i=0;i<60;i++){
+        cam.follow(far,m,1/120,true)
+        assert.equal(cam.x+cam.width,m.w)
+        assert.equal(cam.top+cam.height,cam.row(m.h))
+        assert.ok(cam.x>=0&&cam.top>=0)
+      }
+    }
   }
+})
+test('pointer aim inverts the projected bolt center through zoom, shake and reversal',()=>{
+  const cam=new Camera('exploration'),m=outside('aven')
+  const p={x:741,y:598},dest={x:659.25,y:658.5}
+  cam.snap(p,m)
+  cam.mode='cinematic'
+  const widths=new Set()
+  for(let i=0;i<160;i++){
+    if(i===22)cam.mode='exploration'
+    if(i===33)cam.mode='cinematic'
+    cam.follow(p,m,1/120,i>45,Math.sin(i)*4)
+    widths.add(cam.width)
+    const pointer={x:(dest.x-cam.x)/cam.width,y:(cam.row(dest.y)-13-cam.top)/cam.height}
+    assert.ok(distance(dest,cam.aim(pointer))<.6)
+  }
+  assert.ok(widths.size>30);assert.equal(cam.width,512)
+  cam.motion=false;cam.mode='exploration';cam.follow(p,m,1/120,true)
+  assert.equal(cam.width,768)
+})
+test('camera changes leave player, collisions, enemies and attacks identical',()=>{
+  const a=play('trial'),b=play('trial')
+  for(const g of [a,b]){Object.assign(g.p,g.center);g.cam.snap(g.p,g.m)}
+  for(let frame=0;frame<550;frame++){
+    if(frame%56===0)b.cam.mode=b.cam.mode==='cinematic'?'exploration':'cinematic'
+    const input={held:new Set([frame<240?'up':'left','fire']),press:new Set(frame===36?['dash']:[])}
+    for(const g of [a,b])g.step(1/120,input)
+    assert.deepEqual(a.p,b.p);assert.deepEqual(a.foes,b.foes);assert.deepEqual(a.bolts,b.bolts)
+  }
+  assert.deepEqual(a.run,b.run);assert.equal(a.status,b.status)
+})
+test('old key maps retain their custom controls even if C was already bound',()=>{
+  const {camera,...legacy}=defaultKeys
+  assert.equal(preferences({keys:legacy}).keys.camera,camera)
+  const opts=preferences({keys:{...legacy,act:'KeyC'},muted:true})
+  assert.equal(opts.keys.act,'KeyC');assert.notEqual(opts.keys.camera,'KeyC')
+  assert.equal(opts.muted,true)
 })
 test('supply crates break once, drop repairs and cap healing',()=>{
   const g=play()

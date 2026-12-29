@@ -7,31 +7,49 @@ import {chart,Render} from './render.ts'
 import {Audio} from './audio.ts'
 import {portrait} from './actors.ts'
 import {lines,type Line} from './dialogue.ts'
-import {read,write,defaults,checkpoint,fresh,actions,clock,type Action,type Settings,type Run} from './save.ts'
-import {btn,guide,panel,title,settings,hud,journal,cap} from './ui.ts'
+import {read,write,defaults,checkpoint,fresh,actions,clock,preferences,type Action,type Run} from './save.ts'
+import {btn,guide,panel,title,settings,hud,journal,cap,key} from './ui.ts'
+import {Camera,views,otherView} from './camera.ts'
 import type {Input} from './player.ts'
 const overlay=document.querySelector<HTMLElement>('#overlay')!,info=document.querySelector<HTMLElement>('#hud')!
 const render=new Render(),sound=new Audio(),cinema=new Cinema()
+const cameraButton=document.querySelector<HTMLButtonElement>('#camera')!
+const reducedMotion=window.matchMedia('(prefers-reduced-motion: reduce)')
 const input:Input={held:new Set(),press:new Set()}
-let opts:Settings={...structuredClone(defaults),...read('settings',{} )},save=checkpoint(),run:Run=fresh(),g:Game
-if(!opts.keys||actions.some(a=>!/^(Key[A-Z]|Digit\d|ShiftLeft|Space)$/.test(opts.keys[a])))opts.keys={...defaults.keys}
+let opts=preferences(read('settings',{})),save=checkpoint(),run:Run=fresh(),g:Game
 let mode='title',parent='title',bind:Action|undefined,notice='',timer=0,idx=0,dialogue:Line[]=[],after=()=>{},sceneTime=0
 function apply(){
   sound.gain=opts.muted?0:opts.volume/100
   document.querySelector('#game')!.classList.toggle('large',opts.large)
+  const shortcut=key(opts.keys.camera)
+  cameraButton.querySelector('span')!.textContent=views[opts.camera]
+  cameraButton.querySelector('kbd')!.textContent=shortcut
+  cameraButton.title='Switch to '+views[otherView(opts.camera)]+' ('+shortcut+')'
+  cameraButton.setAttribute('aria-label','Camera, '+views[opts.camera]+'. Switch to '+views[otherView(opts.camera)])
+  cameraButton.setAttribute('aria-keyshortcuts',shortcut)
+  if(g)g.cam.mode=opts.camera
   write('settings',opts)
+}
+function switchCamera(){
+  opts.camera=otherView(opts.camera)
+  apply()
+}
+cameraButton.onmousedown=e=>e.preventDefault()
+cameraButton.onclick=()=>{
+  if(mode==='play'){sound.unlock();sound.play('ui');switchCamera();cameraButton.blur()}
 }
 function clear(){input.held.clear();input.press.clear();delete input.mouse}
 function show(state:string,html=''){
   if(state!=='play'||mode!=='play')clear()
   document.querySelector<HTMLElement>('#game')!.dataset.mode=state
+  cameraButton.hidden=state!=='play'
   mode=state;overlay.innerHTML=html;info.innerHTML='';timer=0
 }
 function home(){show('title',title(save,opts))}
 function store(){save=structuredClone(run);write('run',save)}
-function load(retry=false){
+function load(retry=false,camera=new Camera(opts.camera)){
   const stage=allStages.find(s=>s.id===run.stage)!
-  g=new Game(stage,run,sound.play)
+  g=new Game(stage,run,sound.play,camera)
   lastHud=""
   if(run.board){board();return}
   if(retry)notice='Checkpoint restored'
@@ -115,7 +133,7 @@ function progress(){
     run.stage=next.id
     run.spawn=next.spawn||pos(g.p)
     run.room=next.spawn?(next.arrival||''):g.m.room
-    store();load()
+    store();load(false,next.spawn?undefined:g.cam)
   }
   else{
     run.done=true;store()
@@ -173,6 +191,7 @@ function doAction(id:string){
     if(id.startsWith('key-'))bind=id.slice(4) as Action
     else if(id==='defaults'){opts=structuredClone(defaults);bind=undefined}
     else if(id==='quality')opts.quality=(opts.quality+1)%3
+    else if(id==='camera')opts.camera=otherView(opts.camera)
     else if(id==='type'||id==='motion'||id==='assist'||id==='large'||id==='muted')opts[id]=!opts[id]
     apply();show('settings',settings(opts,bind))
   }
@@ -209,9 +228,12 @@ window.onkeydown=e=>{
   }
   if(mode==='play'){
     if(code==='Escape')pause()
+    else if(code==='Enter'&&document.activeElement!==cameraButton)cameraButton.focus()
+    else if((code==='Enter'||code==='Space')&&document.activeElement===cameraButton)cameraButton.click()
     else if(code==='Tab')doAction('log')
     else if(a==='map')atlas()
-    else if(a){input.held.add(a);input.press.add(a)}
+    else if(a==='camera')cameraButton.click()
+    else if(a){cameraButton.blur();input.held.add(a);input.press.add(a)}
     return
   }
   if(code==='Escape'||code==='Tab'&&mode==='log'||mode==='atlas'&&a==='map'){
@@ -229,7 +251,7 @@ window.onkeydown=e=>{
 window.onkeyup=e=>{const a=action(e.code);if(a)input.held.delete(a)}
 function aim(e:PointerEvent){
   const r=render.c.canvas.getBoundingClientRect()
-  input.mouse={x:(e.clientX-r.x)*576/r.width,y:(e.clientY-r.y)*324/r.height}
+  input.mouse={x:(e.clientX-r.x)/r.width,y:(e.clientY-r.y)/r.height}
 }
 render.c.canvas.onpointerdown=e=>{if(mode==='play'){sound.unlock();aim(e)}}
 window.onpointermove=e=>{if(input.mouse)aim(e)}
@@ -241,6 +263,7 @@ function tick(now:number){
   if(mode==='play'||mode==='talk')run.elapsed+=dt
   if(mode==='play'){
     g.assist=opts.assist;acc+=dt
+    g.cam.motion=opts.motion&&!reducedMotion.matches
     const found=run.finds.length
     while(acc>=1/120){g.step(1/120,input);input.press.clear();acc-=1/120}
     if(run.finds.length>found)store()
