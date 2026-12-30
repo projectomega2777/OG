@@ -99,6 +99,7 @@ async function beginClip(){
 }
 async function endClip(name){
   const events=await page.evaluate(()=>window.stopClip())
+  if((await read()).mode==='play')await key.press('Escape')
   const frames=[]
   while(true){
     const chunk=await page.evaluate(()=>window.takeFrames())
@@ -109,16 +110,17 @@ async function endClip(name){
   const poses=[...new Set(events.map(([,e])=>e.split(' ')[1]))]
   console.log(name,poses.join(' '),events.at(-1),frames.length,'frames')
   assert.ok(frames.length>20)
-  const dir=out+'/'+name
-  mkdirSync(dir,{recursive:true})
-  const list=frames.map(({data,t},i)=>{
-    writeFileSync(dir+'/'+i+'.jpg',Buffer.from(data,'base64'))
-    const span=i+1<frames.length?Math.max(.001,frames[i+1].t-t):.04
-    return "file '"+i+".jpg'\nduration "+span.toFixed(5)
-  })
-  writeFileSync(dir+'/take.txt',list.join('\n'))
-  execFileSync('ffmpeg.exe',['-loglevel','error','-y','-f','concat','-safe','0','-i',dir+'/take.txt',
-    '-vf','fps=30,format=yuv420p','-c:v','libx264','-threads','2','-preset','veryfast','-crf','17','-movflags','+faststart',dir+'.mp4'])
+  // Resample at 30 Hz using capture times, without speeding up dropped frames.
+  // Pipe the frames so a take never waits for hundreds of separate file writes.
+  const video=[]
+  let i=0
+  for(let tick=0;tick/30<=frames.at(-1).t;tick++){
+    while(i+1<frames.length&&frames[i+1].t<=tick/30)i++
+    video.push(Buffer.from(frames[i].data,'base64'))
+  }
+  execFileSync('ffmpeg.exe',['-loglevel','error','-y','-f','image2pipe','-framerate','30','-vcodec','mjpeg','-i','pipe:0',
+    '-pix_fmt','yuv420p','-c:v','libx264','-threads','2','-preset','veryfast','-crf','17','-movflags','+faststart',out+'/'+name+'.mp4'],
+    {input:Buffer.concat(video)})
   return poses
 }
 async function motion(){
@@ -140,9 +142,9 @@ async function motion(){
     await key.down('KeyJ');await wait(430);await key.up('KeyJ')
     await page.waitForFunction(()=>window.ogRead.mode==='lost',null,{timeout:52000})
     await wait(260);await key.press('Enter');await wait(750)
+    const s=await read()
     const loss=await endClip(v+'-recovery')
     for(const p of ['hit','fall','rise'])assert.ok(loss.includes(p),p)
-    const s=await read()
     assert.equal(s.mode,'play');assert.equal(s.p.hp,s.p.max);assert.equal(s.id,'trail')
   }
 }
