@@ -687,7 +687,7 @@ function tick(now:number){
     g.downAge+=dt;g.ageRemnants(dt)
     if(g.downAge>=fallDuration)defeat()
   }else if(mode==='talk'){g?.ageRemnants(dt);sceneTime+=dt;type()}
-  if(g&&!['title','confirm','complete','starmap','cinematic'].includes(mode)&&(!['settings','guide','credits','designlab','scenes'].includes(mode)||parent!=='title'))render.play(g,opts.quality,opts.motion&&!reducedMotion.matches,opts.lang)
+  if(g&&!['title','confirm','complete','starmap','cinematic','clip'].includes(mode)&&(!['settings','guide','credits','designlab','scenes'].includes(mode)||parent!=='title'))render.play(g,opts.quality,opts.motion&&!reducedMotion.matches,opts.lang)
   else if(!['starmap','cinematic'].includes(mode))render.title(opts.motion?now/1000:0,opts.quality)
   requestAnimationFrame(tick)
 }

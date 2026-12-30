@@ -7,7 +7,7 @@ import {fresh,defaults} from '../src/save.ts'
 
 const group=process.argv[2]||'after'
 assert.ok(['before','after','motion','probe'].includes(group))
-const out='qa-output/voxel-20261230/'+group
+const out=(process.env.OG_POLISH_OUT||'qa-output/voxel-20261230')+'/'+group
 mkdirSync(out,{recursive:true})
 const browser=await chromium.launch({channel:process.env.BROWSER||'chrome'})
 const page=await browser.newPage({viewport:{width:1280,height:720},reducedMotion:'no-preference'})
@@ -47,7 +47,7 @@ async function gallery(){
   }
   writeFileSync(out+'/shots.json',JSON.stringify(info,null,2))
   if(group==='after'){
-    const prev=JSON.parse(readFileSync(out+'/../before/shots.json','utf8'))
+    const prev=JSON.parse(readFileSync(process.env.OG_POLISH_BEFORE||out+'/../before/shots.json','utf8'))
     const frame=({t,...rest})=>rest
     assert.deepEqual(prev.map(frame),info.map(frame))
     report(info)
@@ -164,7 +164,12 @@ async function probe(){
       }
       requestAnimationFrame(frame)
     })
-    for(let i=0;i<6;i++){await key.press('KeyK');await wait(690)}
+    for(let i=0;i<6;i++){
+      await page.waitForFunction(()=>window.ogRead.p.swing===0,null,{timeout:2000})
+      await key.press('KeyK')
+      await page.waitForFunction(()=>window.ogRead.p.swing>0,null,{timeout:1000})
+      await wait(690)
+    }
     const {ticks,lags}=await page.evaluate(()=>window.sample)
     const ms=ticks.slice(1).map((t,i)=>t-ticks[i]).sort((a,b)=>a-b)
     console.log(v,'fps',(1000*ms.length/(ticks.at(-1)-ticks[0])).toFixed(1),
@@ -197,13 +202,44 @@ async function probe(){
   await key.down('KeyW');await wait(135);await key.up('KeyW')
   await shot('rear')
   await key.press('KeyK')
+  await page.waitForFunction(()=>window.ogRead.p.swing>0,null,{timeout:1000})
   const spin=await read()
-  await key.press('KeyC');await wait(60)
+  await key.press('KeyC')
+  await page.waitForFunction(()=>window.ogRead.cam.mode==='exploration',null,{timeout:1000})
   const next=await read()
   assert.equal(next.cam.mode,'exploration')
   assert.ok(next.p.swing>0&&next.p.swing<spin.p.swing)
   assert.equal(next.p.combo,spin.p.combo)
-  console.log('PASS zoom, wall, rear, live swing switch',tight.eye,spin.p.swing,next.p.swing)
+  // Verify the other two mid-swing switches as well (2D -> 2.5D -> 3D) on fresh swings.
+  for(const [from,to] of [['exploration','cinematic'],['cinematic','retro3d']]){
+    await wait(620)
+    await key.press('KeyK')
+    await page.waitForFunction(()=>window.ogRead.p.swing>0,null,{timeout:1000})
+    const a=await read()
+    assert.equal(a.cam.mode,from)
+    await key.press('KeyC')
+    await page.waitForFunction(target=>window.ogRead.cam.mode===target,to,{timeout:1000})
+    const b=await read()
+    assert.equal(b.cam.mode,to)
+    assert.ok(b.p.swing>0&&b.p.swing<a.p.swing,`swing preserved ${from}->${to}`)
+    assert.equal(b.p.combo,a.p.combo,`combo preserved ${from}->${to}`)
+  }
+  console.log('PASS zoom, wall, rear, all 3 mid-swing switches',tight.eye,spin.p.swing,next.p.swing)
+  // Deterministic live parry verification across all three modes on Counterfire (turrets).
+  for(const v of views){
+    await stageSave('mirror',714,528,v)
+    let parried=false
+    const limit=Date.now()+9000
+    while(Date.now()<limit&&!parried){
+      const s=await read()
+      if(s.parries>0){parried=true;break}
+      const incoming=s.bolts?.find(b=>!b.good&&Math.hypot(b.x-s.p.x,b.y-s.p.y)<48)
+      if(incoming&&!s.p.swing)await key.press('KeyK')
+      await wait(16)
+    }
+    assert.ok(parried,`parry observed in ${v}`)
+  }
+  console.log('PASS live parry in all three views')
 }
 try{
   await page.goto((process.env.URL||'http://127.0.0.1:46129/')+'?qa=1')

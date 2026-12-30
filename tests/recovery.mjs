@@ -47,7 +47,7 @@ try{
   await page.mouse.move(800,245);await page.mouse.down();await wait(120)
   assert.ok((await read()).p.shot>0);await page.mouse.up()
   await tap('KeyM');assert.equal((await read()).mode,'atlas');await shot('map');await tap('KeyM')
-  await walk(139,351);await tap('KeyE');assert.equal((await read()).run.finds.length,1)
+  await walk(139,351);await page.waitForFunction(()=>window.ogRead.focus?.action==='find',null,{timeout:2000});await tap('KeyE');await page.waitForFunction(()=>window.ogRead.run.finds.length===1,null,{timeout:2000})
   await walk(192,571);await tap('KeyE');assert.equal((await read()).room,'Iris Row');await tap('KeyE')
   // Explore across all three bridges before accepting the first objective.
   for(const [x,y] of [[1086,305],[858,735],[1088,1050]]){

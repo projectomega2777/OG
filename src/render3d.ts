@@ -135,7 +135,7 @@ void main(){
     vec3 line=uPlayerPos-uCamEye;
     float f=dot(vWorld-uCamEye,line)/dot(line,line);
     float front=dot(vWorld.xz-uPlayerPos.xz,uCamEye.xz-uPlayerPos.xz);
-    if(f>0.0&&f<1.06&&(front>0.0||vWorld.y>46.0)){
+    if(f>0.0&&f<1.0&&front>0.0){
       vec3 off=vWorld-uCamEye-line*f;
       float width=uOccludeFade>1.5?29.0+25.0*f:10.0+10.0*f;
       float edge=length(off*vec3(1.0,.62,1.0))/width;
@@ -656,6 +656,7 @@ export class Render3D {
     const cut=strike?stroke[phase]*(p.combo===2?-1:1):0
     const drive=strike?[-.4,.6,1,1,.86,.52,.26,-.2][phase]:0
     const yaw=p.dodge?p.roll:p.dir
+    const fallYaw=down>0&&Math.abs(Math.sin(yaw-g.cam.yaw))<.7?g.cam.yaw+(Math.cos(yaw-g.cam.yaw)<0?Math.PI/2:-Math.PI/2):yaw
     const cs=Math.cos(yaw),sn=Math.sin(yaw)
     const body=d.len,gear=u.len,hem=this.cape.len
     const bob=(moving?Math.abs(walk)*1.25:motion?Math.sin(t*2.4)*.34:0)-dodge*6-hurt*2-parry*2-down*2
@@ -663,7 +664,7 @@ export class Render3D {
       d.obox(p.x,0,p.y,yaw,x,y,z,w,h,depth,col,.88,angle)
     const link=(x:number,y:number,z:number,y2:number,z2:number,w:number,col:ReturnType<typeof hexRGB>)=>
       box(x,(y+y2)/2,(z+z2)/2,w,Math.hypot(y-y2,z-z2)+.9,w,col,Math.atan2(z-z2,y-y2))
-    this.shadow(p.x,p.y,10,yaw,down)
+    this.shadow(p.x,p.y,10,fallYaw,down)
     // Boots stay planted while knees absorb the torso's weight.
     for(const side of [-1,1]){
       const x=side*2.85
@@ -759,7 +760,7 @@ export class Render3D {
     const lean=(moving?.095:0)+drive*.24+dodge*.77-kick*.16-hurt*.36+parry*.12
     for(const [buf,start] of [[d,torso],[u,gear],[this.cape,hem]] as const){
       buf.bend(start,p.x,15+bob,p.y,yaw,lean)
-      buf.bend(buf===d?body:start,p.x,0,p.y,yaw,-down*1.53,down*6.3)
+      buf.bend(buf===d?body:start,p.x,0,p.y,fallYaw,-down*1.53,down*6.3)
     }
   }
 
@@ -870,7 +871,8 @@ export class Render3D {
       const plate=hexRGB(e.flash?'#fffaf2':e.role==='warden'?'#6c7aa0':e.role==='sentinel'?'#8a4e73':'#786c8c')
       const bob=e.role==='target'||!e.hp?0:Math.sin(t*(e.role==='scout'?6:4)+e.x*.05)*1.4-3*wind-3*recoil
       const yaw=e.role==='target'?Math.atan2(g.p.y-e.y,g.p.x-e.x):e.dir
-      this.shadow(e.x,e.y,boss?18:10,yaw,down)
+      const eFallYaw=down>0&&Math.abs(Math.sin(yaw-g.cam.yaw))<.7?g.cam.yaw+(Math.cos(yaw-g.cam.yaw)<0?Math.PI/2:-Math.PI/2):yaw
+      this.shadow(e.x,e.y,boss?18:10,eFallYaw,down)
       if(e.warning>0){
         if(boss&&e.step%3===2){
           for(let k=1-e.phase;k<e.phase;k++){
@@ -937,8 +939,10 @@ export class Render3D {
           }
         }
       }
-      for(const [buf,start] of [[d,hull],[u,lights]] as const)
-        buf.bend(start,e.x,0,e.y,yaw,lean-down*1.53,down*(e.role==='target'?2.5:7)*sc)
+      for(const [buf,start] of [[d,hull],[u,lights]] as const){
+        buf.bend(start,e.x,0,e.y,yaw,lean)
+        buf.bend(start,e.x,0,e.y,eFallYaw,-down*1.53,down*(e.role==='target'?2.5:7)*sc)
+      }
       if(!e.hp)return
       if(armored(e)){
         u.ring(e.x,boss?28:18,e.y,boss?31:19,boss?34:21,16,hexRGB('#ffcc72'))

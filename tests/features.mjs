@@ -117,10 +117,10 @@ try{
 
   // Zoom out smoothly to progressively reveal Neris, Thalos and Veyra
   for(let i=0;i<3;i++){await page.locator('[data-do=sm-out]').click();await wait(300)}
-  await page.waitForFunction(()=>window.ogRead.starmap.revealed.length>=2,{timeout:3000})
+  await page.waitForFunction(()=>window.ogRead.starmap.revealed.length>=2,null,{timeout:3000})
   await shot('starmap-neris-hi')
   for(let i=0;i<5;i++){await page.locator('[data-do=sm-out]').click();await wait(250)}
-  await page.waitForFunction(()=>window.ogRead.starmap.zoom<0.30&&window.ogRead.starmap.revealed.length===4,{timeout:4500})
+  await page.waitForFunction(()=>window.ogRead.starmap.zoom<0.30&&window.ogRead.starmap.revealed.length===4,null,{timeout:4500})
   sm=(await read()).starmap
   assert.deepEqual(sm.revealed,['aven','neris','thalos','veyra'])
   await wait(450);await shot('starmap-all-4-hi')
@@ -140,9 +140,11 @@ try{
   await page.waitForFunction(()=>window.ogRead.mode==='play')
 
   // Walk east to expanded Market Quarter & trigger Tala's in-engine cinematic fallback!
-  await walk(1960,595)
+  // Stop just south of Tala (595) so Market Hall's door (563, radius 29) never steals E.
+  await walk(1960,608)
+  await page.waitForFunction(()=>window.ogRead.focus?.action==='npc',null,{timeout:2000})
   await key.press('KeyE')
-  await page.waitForFunction(()=>window.ogRead.mode==='cinematic',{timeout:3000})
+  await page.waitForFunction(()=>window.ogRead.mode==='cinematic',null,{timeout:3000})
   await wait(450);await shot('market-cinematic-hi')
   await key.press('KeyQ')
   await page.waitForFunction(()=>window.ogRead.mode==='play')
@@ -179,7 +181,7 @@ try{
   await page.locator('[data-do=starmap]').click()
   await page.waitForFunction(()=>window.ogRead.mode==='starmap')
   await page.locator('[data-do=sm-planet-veyra]').click()
-  await page.waitForFunction(()=>window.ogRead.starmap.zoom<0.30&&window.ogRead.starmap.revealed.length===4,{timeout:4500})
+  await page.waitForFunction(()=>window.ogRead.starmap.zoom<0.30&&window.ogRead.starmap.revealed.length===4,null,{timeout:4500})
   await wait(450);await shot('starmap-all-4-en')
 
   // Verify responsive layouts in Hindi & English

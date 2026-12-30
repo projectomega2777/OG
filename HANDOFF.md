@@ -1,8 +1,93 @@
 # OG · Development Handoff
 
-29 December 2026 (IST) · **Active branch** `development/gemini-3d-20261229` · Gemini (Antigravity), local, mixed-tool ancestry. Competition eligibility of non-ChatGPT modifications remains **unconfirmed**. No push, deployment, purchase, or submission.
+30 December 2026 (IST) · **Active branch** `development/antigravity-voxel-20261230` (tag `antigravity-voxel-verified-20261230`) · Antigravity (Gemini), local, mixed-tool ancestry. Competition eligibility of non-ChatGPT modifications remains **unconfirmed**. No push, deployment, purchase, or submission.
 
-## Latest retro 3D checkpoint (`development/gemini-3d-20261229`)
+## Latest verified voxel continuation (`development/antigravity-voxel-20261230`)
+
+**Checkpoint provenance & preserved work**
+- Untouched Codex voxel baseline: `development/codex-voxel-polish-20261230` at `1338086` (all voxel materials, 256×256 cobble/grass textures, lighting, rear camera refinements, biome meshes, and shared `combatMotion` across 2D/2.5D/3D preserved intact — not redone).
+- Preserved uncommitted Codex `tests/polish.mjs` checkpoint: `checkpoint/codex-voxel-uncommitted-20261230` at `b6565b5` (tag `codex-voxel-uncommitted-20261230`, patch backup `qa-output/OG-Codex-Voxel-Uncommitted-20261230.patch`).
+- All Astra QA recordings, screenshots, and logs under `qa-output/voxel-20261230/` were kept completely untouched. New continuation outputs live under `qa-output/antigravity-voxel-20261230/`.
+- Earlier baselines remain untouched: `development/gemini-3d-20261229` (`0f02eaf`), `checkpoint/codex-aven-district-20261229` (`b6e012b`), `development/codex-aven-district` (`35eb035`), `checkpoint/pre-aven-district-20261229` (`4c94ab8`), `checkpoint/astra-visual-20261229` (`4ac58dd`), `checkpoint/codex-camera-20261229` (`7f85938`), and `development/codex` (`f5dfbae`).
+
+**Code audit of Astra `1338086` & targeted fixes applied (`6 files, +68 / -22`)**
+- Audited `src/combatMotion.ts`, `src/render.ts`, `src/render3d.ts`, `src/textures3d.ts`, `src/mesh3d.ts`, `src/camera.ts`, `src/game.ts`, `src/actors.ts`, `src/costume.ts`, `src/combat.ts`, `src/enemies.ts`, `src/player.ts`, `src/audio.ts`, `src/main.ts`, `src/cinema.ts`, and `tests/polish.mjs`.
+- **`src/render3d.ts`**:
+  - Tightened `uOccludeFade` from `f>0.0&&f<1.06&&(front>0.0||vWorld.y>46.0)` to `f>0.0&&f<1.0&&front>0.0`, removing the phantom Bayer cutout smudge punched into Vale Estate's second-story window behind NICRIS in `probe/rear.png` while retaining full foreground roof/parapet/bench/planter/tree clearance (confirmed in `probe/wall.png` and `after/*.png`).
+  - Added camera-perpendicular `fallYaw` when `down>0` in `emitHero` and `emitEnemy` (keeping `lean` on `yaw` and updating shadow direction), so 3D knockdown and rise read as crisp sideways silhouettes instead of foreshortening straight down the camera Z axis (confirmed in `retro3d-recovery-sheet.png`).
+- **`src/cinema.ts`**: Cleared any prior pending timer before starting a new clip and hid `#cinema` synchronously before `v.load()` resets the media element. Missing-media fallback, EN/HI, skip/next, saved state, and cinematic IDs (`C01`–`C12`, `NB_*`) remain unchanged.
+- **`src/main.ts`**: Excluded `'clip'` from background `render.play(...)` so WebGL/Canvas does not render invisibly behind the opaque black `#cinema` layer while cutscenes load or play.
+- **`tests/polish.mjs`**: Fixed the `KeyK`→`read()` race in `probe()` (wait for `p.swing === 0` before pressing `KeyK` and `p.swing > 0` before snapshotting/waiting), added mid-swing checks for all three transitions (`3D→2D`, `2D→2.5D`, `2.5D→3D`), added deterministic live parry checks across all three views on `mirror` (Counterfire turrets), and added optional `OG_POLISH_OUT` / `OG_POLISH_BEFORE` env overrides so `qa-output/voxel-20261230/` is preserved untouched.
+- **`tests/features.mjs`**: Fixed 4 calls passing `{timeout}` as Playwright's 2nd argument (`arg`) instead of 3rd (`options`), and stopped `walk(1960, 608)` just south of Tala (`1960, 595`) waiting for `focus?.action === 'npc'` so Market Hall's door (`1960, 563`, radius `29`) cannot steal `E`.
+- **`tests/recovery.mjs`**: Waited cleanly for `focus?.action === 'find'` and `run.finds.length === 1` around the discovery pickup at `(139, 351)` to avoid frame-timing flakes when a frame exceeds `100 ms` under host load.
+
+**Root causes of prior interrupted failures**
+- `qa-output/voxel-20261230/probe-final.log` (`tests/polish.mjs:204`): test race reading `ogRead.p.swing` immediately after `key.press('KeyK')` before `requestAnimationFrame` ticked `g.step()`. Fixed.
+- `qa-output/voxel-20261230/media.log` & `media-solo.log`: concurrent `ffmpeg`/Chrome CPU contention during `motion-final.log` delayed `walkToLina` and `#cinema` polling (`media-isolated.log` passed afterward, and standalone `test:media` passed twice here: `267/244/3003 ms` pre-fix and `533/595/3359 ms` on `index-CpW4Dnki.js`). No logic regression in `C01` fallback; `src/cinema.ts` and `src/main.ts` were additionally hardened.
+- Initial `test:camera` (`3500 ms` reload into `rook/play`), `test:recovery` (`100 ms` post-`KeyE`), and `probe` latency loop (`5 !== 6`): heavy external host CPU load (`ChatGPT`, `opencode-cli`, user `chrome` tabs) slowed frames; `tests/features.mjs:145` had a real door-overlap (`Market Hall` vs `Tala`) plus 2nd-arg `{timeout}` bug.
+
+**Unified verification on `dist/assets/index-CpW4Dnki.js` (Chrome `159.0.8154.113`, preview `http://127.0.0.1:46151/`, zero browser errors)**
+
+| Check | Result | Key evidence (`qa-output/antigravity-voxel-20261230/`) |
+|---|---|---|
+| `npm.cmd run build` | **PASS** | `2.47 s`, `index-CpW4Dnki.js` `367.39 kB` (`139.78 kB` gzip), `index-097T8Yw0.css` `15.93 kB` (`4.83 kB` gzip) |
+| `npm.cmd test` | **51/51 PASS** | `40.04 s` (`unit.log`) |
+| `node tests/area.mjs` | **PASS** | `6,358,080` reachable outdoor sq units (`aven 2,533,568`, `port 926,016`, `neris 904,000`, `thalos 1,025,792`, `veyra 968,704`; `area.log`) |
+| `polish.mjs probe` | **PASS** | `exploration 55.7` FPS (`p50 16.9 / p95 23.0 ms`, lag `12.8–19.0 ms`); `cinematic 59.9` FPS (`p50 16.6 / p95 20.6 ms`, lag `7.6–18.7 ms`); `retro3d 60.0` FPS (`p50 16.7 / p95 19.6 ms`, lag `6.2–15.4 ms`); pointer-only 3D kill; zoom/wall/rear; all 3 mid-swing switches (`3D→2D`, `2D→2.5D`, `2.5D→3D`); live parry in all 3 views (`probe.log`) |
+| `polish.mjs after` | **10/10 PASS** | Matched `qa-output/voxel-20261230/before/shots.json` (`opening`, `market`, `river`, `night`, `neris`, `thalos`, `veyra`, `garden`, `stall`, `evening`; `gallery.log`), all visually inspected |
+| `ONLY=retro3d polish.mjs motion` | **PASS** | `retro3d-drill`: `idle strike hit recoil parry dodge stop` (`137` frames, 0 deaths, HP `70`); `retro3d-recovery`: `idle strike recoil hit fall rise` (`292` frames, HP `100`; `motion-retro3d.log`). Contact sheets `retro3d-drill-sheet.png` and `retro3d-recovery-sheet.png` visually inspected |
+| `node tests/retro3d.mjs` | **PASS** | `59` FPS Aven 3D opening, context-loss Canvas 2D fallback & restore, orbit/steering, bridge crossing, EN/HI, interior bounds, dusk, combat, resize, Neris/Thalos/Veyra (`retro3d.log`) |
+| `npm.cmd run test:media` | **PASS** | C01 skip `533 ms`, error `595 ms`, timeout `3359 ms`, resumed at line `01.3` (`media.log`) |
+| `node tests/aven.mjs` | **12/12 PASS** | Bridge FPS `60`, zero errors (`aven.log`) |
+| `npm.cmd run test:features` | **PASS** | Bilingual EN/HI, Star Map, hotbar, Market Quarter Tala cinematic, armory, audio sliders, responsive layouts (`features.log`) |
+| `npm.cmd run test:recovery` | **PASS** | Collision, doors, 3 bridges, discovery, reload, defeat/retry, resize, reset (`recovery.log`) |
+| `npm.cmd run test:camera` | **PASS** | All 4 groups, 3-view cycling, remapping, reduced motion, 3 window sizes (`camera.log`) |
+| `npm.cmd run test:story` | **PASS** | `43/43` stages, `114/114` canonical lines, `warden1..3` + `sentinel1..3`, `174` kills, `10` rescues, `3/3` packets, `4/4` medals, all 4 blades, **`0` deaths**, score `35,785`, mean **`52` FPS** (under external host load). Automated time: Mandatory Aven `212.3 s` wall / `205.74 s` game clock; full chapter `638.332 s` wall / `624.596 s` game clock (`story.log`) |
+
+**Prior Astra recordings visually inspected (unchanged 2D/2.5D renderers from `1338086` / `index-D75XC0HX.js`, NOT re-recorded)**
+- `qa-output/voxel-20261230/motion/{exploration,cinematic}-{drill,recovery}-check.png` — strike, white enemy hit flash, recoil, parry (`exploration`), hit screen tint, dodge, flat fall, rise, and meteor drop/impact all read clearly in both 2D and 2.5D. Note: Astra's `cinematic-drill.json` did not happen to catch a parry frame due to fixed wait timing against drones; live parry in all three views is now deterministically verified in `probe.log` on `index-CpW4Dnki.js`.
+
+**Reproducible verification commands (PowerShell 5.1)**
+```powershell
+npm.cmd run build
+npm.cmd run preview -- --port 46129   # or reuse active preview (e.g. 46151)
+$env:URL='http://127.0.0.1:46129/'
+$env:OG_POLISH_OUT='qa-output/verify-local'
+$env:OG_POLISH_BEFORE='qa-output/voxel-20261230/before/shots.json'
+$env:OG_RETRO_OUT='qa-output/verify-local/retro3d'
+npm.cmd test; node tests/area.mjs
+node tests/polish.mjs probe; node tests/polish.mjs after
+$env:ONLY='retro3d'; node tests/polish.mjs motion; Remove-Item Env:ONLY
+node tests/retro3d.mjs; node tests/aven.mjs
+npm.cmd run test:media; npm.cmd run test:features; npm.cmd run test:recovery; npm.cmd run test:camera; npm.cmd run test:story
+```
+
+**Remaining honest gaps**
+- Automated playthrough is `~10m25s` game clock (NOT a 60-minute demo); human blind playtest and low-end/mobile GPU FPS remain unverified.
+- `assets/` still contains zero supplied PNG/WebP sprites, MP4/WebM cutscenes, music tracks, or EN/HI voice lines (fallbacks active).
+- Minor `08.10` English pronoun review (`"his face"` vs Ivara) remains open before voice recording.
+- `exploration`/`cinematic` motion videos were retained from `1338086` (`index-D75XC0HX.js`) rather than re-encoded since 2D/2.5D renderers were untouched; `probe`, `after`, `retro3d` motion/tests, `media`, `aven`, `features`, `recovery`, `camera`, and `story` all ran on `index-CpW4Dnki.js`.
+- External host CPU load was present during tests (notably affecting `story` mean FPS `52` vs `57–58` when idle).
+- Non-ChatGPT competition eligibility remains unconfirmed; do not submit or publish without organizer clarification and creator approval.
+
+## Next DeepSeek Handoff — World Expansion & Enemy Variety (NOT started)
+
+Follow `docs/14-World-And-Rendering.md` strictly so **2D Top-down, 2.5D Angled, and 3D Third-Person** automatically consume all new maps with zero duplicated simulation, saves, or clocks.
+
+1. **Reachable outdoor area expansion (`6,358,080` → `35,000,000` sq units, `~5.50×`; acceptable band `31,790,400–38,148,480`)** — measure strictly with `node tests/area.mjs` (rooms excluded, single 4-connected component per world, bounded caches/chunking rather than one giant canvas/grid):
+   - **Aven + Outer Port**: `3,459,584` (`2,533,568 + 926,016`) → **`12,000,000`** — connected terraces, gardens, delivery loop, overlooks, evacuation approaches.
+   - **Neris**: `904,000` → **`7,500,000`** — pier loops, freight yards, service quays, rescue shortcuts.
+   - **Thalos**: `1,025,792` → **`7,500,000`** — linked research courtyards, receiver ridges, sheltered return routes.
+   - **Veyra (Boundary 01)**: `968,704` → **`8,000,000`** — festival lanes, shelters, civilian escape routes, vault approaches.
+2. **Distinctive four worlds & richer biome props**: Give Neris, Thalos, Veyra, and Port distinct silhouettes, landmarks, sightlines, and optional environmental storytelling matching Aven's depth (keeping shared `World`, `outside()`, `interior()`, `liveNpcPos()`, and `World.waters`/`World.road`).
+3. **20 varied enemy types**: Expand cleanly atop the existing 7 roles (`rusher`, `scout`, `guard`, `turret`, `target`, `warden`, `sentinel`) with unique readable silhouettes, telegraphs, attack patterns, shared `enemyPose`, knockback/shield/parry counters, and hit/fall/rise readability across all three views. Zero spoilers or multiverse reveals in demo.
+4. **Meaningful optional exploration**: Rewarding shortcuts, overlooks, optional caches/discoveries, side loops with purpose in both directions, and fair timed-objective pacing at current movement speed. Keep mandatory chapter traversable.
+5. **Must preserve intact**: All 3 switchable renderers (`exploration`, `cinematic`, `retro3d`) + Canvas 2D fallback + WebGL context-loss restore; `og.district.2` save compatibility & relocation; EN/HI bilingual text & Devanagari; `C01`–`C12`/`NB_*` IDs and missing-media fallback; audio/music/voice slots & sliders; character customization slots; **do NOT start modes 4–6** yet.
+6. **Preserved backlog (design notes only)**: Controllable 3D pixel-art spaceship flight (`docs/09-Future-Features.md`), **The World Without You**, **Borrowed Future**, **Cost of Victory**, **Echo Combat**, **World Remembers**, **Living Battlefield** (`docs/10-Creative-Options.md`).
+
+---
+
+## Previous retro 3D checkpoint (`development/gemini-3d-20261229`)
 
 **Baseline and preserved Codex checkpoints**
 - `development/codex-aven-district` remains untouched at `35eb035`.

@@ -1,6 +1,17 @@
 # OG · Development Progress
 
-29 December 2026 (IST) · **Active branch** `development/gemini-3d-20261229` · [Handoff](HANDOFF.md) · [Expansion and renderer contract](docs/14-World-And-Rendering.md)
+30 December 2026 (IST) · **Active branch** `development/antigravity-voxel-20261230` (tag `antigravity-voxel-verified-20261230`) · [Handoff](HANDOFF.md) · [Expansion and renderer contract](docs/14-World-And-Rendering.md)
+
+## Voxel polish continuation & unified verification · Antigravity (Gemini)
+
+Started from preserved Codex voxel baseline `development/codex-voxel-polish-20261230` (`1338086`); committed uncommitted Codex `tests/polish.mjs` onto `checkpoint/codex-voxel-uncommitted-20261230` (`b6565b5`, tag `codex-voxel-uncommitted-20261230`, patch `qa-output/OG-Codex-Voxel-Uncommitted-20261230.patch`). Preserved all Astra captures/logs under `qa-output/voxel-20261230/`. Mixed-tool ancestry; non-ChatGPT competition eligibility remains unconfirmed. No push, deploy, purchase, or submission.
+
+- Audited Astra's voxel/material/camera/combatMotion pass without redoing it.
+- Fixed two visual polish defects in `src/render3d.ts`: tightened `uOccludeFade` to `f>0.0&&f<1.0&&front>0.0` (removing the phantom window cutout behind NICRIS in `probe/rear.png` while preserving foreground clearance in `probe/wall.png`) and added camera-perpendicular `fallYaw` for `down>0` knockdown/rise silhouettes in `emitHero` and `emitEnemy` (confirmed visually in `retro3d-recovery-sheet.png`).
+- Hardened `src/cinema.ts` (clear stale timer on re-entry, hide `#cinema` before `v.load()`) and excluded `'clip'` from background `render.play(...)` in `src/main.ts`.
+- Repaired test races without weakening assertions: `tests/polish.mjs` (`probe` swing wait, all 3 mid-swing view switches, live parry checks across all 3 views, `OG_POLISH_OUT`/`OG_POLISH_BEFORE`), `tests/features.mjs` (Market Hall door vs Tala overlap + 4 misplaced `{timeout}` args), and `tests/recovery.mjs` (discovery pickup frame wait).
+- Unified verification on `dist/assets/index-CpW4Dnki.js` (Chrome `159.0.8154.113`, preview `http://127.0.0.1:46151/`, `qa-output/antigravity-voxel-20261230/`, zero browser errors): `build` (`2.47 s`, `367.39 kB`), `test` (`51/51`, `40.04 s`), `area.mjs` (`6,358,080`), `polish.mjs probe` (`55.7 / 59.9 / 60.0` FPS, pointer kill, zoom/wall/rear, all 3 mid-swing switches, live parry in 3 views), `polish.mjs after` (`10/10`), `ONLY=retro3d polish.mjs motion` (`drill` w/ parry & 0 deaths + `recovery`), `retro3d.mjs` (`59` FPS opening), `test:media` (`533 / 595 / 3359 ms`), `aven.mjs` (`12/12`, bridge FPS `60`), `test:features`, `test:recovery`, `test:camera`, `test:story` (`43/43` stages, `114/114` lines, `0` deaths, `52` mean FPS under external host load, score `35,785`).
+- Ready for DeepSeek handoff (see [HANDOFF.md](HANDOFF.md)): expand reachable outdoor area `6,358,080 → 35,000,000` (`~5.50×`), distinctive 4 worlds, 20 enemy types, meaningful optional exploration; preserve customization, audio, voice/video, spaceship backlog, and all 3 switchable renderers.
 
 ## Retro pixel-textured 3D mode · Gemini (Antigravity)
 
@@ -38,7 +49,10 @@ Started at clean `4c94ab8`, preserved locally on `checkpoint/pre-aven-district-2
 | `development/antigravity-visual-20261229` (`antigravity-polish-20261229`) | `4c94ab8` | **Antigravity** (Gemini) continuing `2e664b7` | Matte lighting/glow reduction, braid & eye polish, interior table fix, once-only local notes, stabilized `test:media` |
 | `development/codex-aven-district` | `35eb035` | Local Codex (GPT-6) | Preserved untouched district commit |
 | `checkpoint/codex-aven-district-20261229` (`codex-aven-district-20261229`) | `b6e012b` | Local Codex (uncommitted docs/test preserved) | Preserved 3 uncommitted Codex files + zip backup |
-| `development/gemini-3d-20261229` (`gemini-retro3d-v1-20261229`) | current HEAD | **Gemini (Antigravity)** continuing `b6e012b` | Retro pixel-textured 3D rear third-person mode on shared contract |
+| `development/gemini-3d-20261229` (`gemini-retro3d-v1-20261229`) | `0f02eaf` | **Gemini (Antigravity)** continuing `b6e012b` | Retro pixel-textured 3D rear third-person mode on shared contract |
+| `development/codex-voxel-polish-20261230` | `1338086` | **Codex / Astra** continuing `0f02eaf` | Voxel materials, 256×256 textures, rear camera, biome meshes, shared `combatMotion` |
+| `checkpoint/codex-voxel-uncommitted-20261230` (`codex-voxel-uncommitted-20261230`) | `b6565b5` | Codex (uncommitted `tests/polish.mjs` preserved) | Preserved uncommitted `tests/polish.mjs` + patch backup before Antigravity continuation |
+| `development/antigravity-voxel-20261230` (`antigravity-voxel-verified-20261230`) | current HEAD | **Antigravity (Gemini)** continuing `b6565b5` | Window cutout & 3D knockdown fixes, cinema/clip hardening, test race fixes, unified verification, DeepSeek handoff |
 
 ## Previous milestone coverage at 4c94ab8
 
