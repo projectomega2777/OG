@@ -5,7 +5,7 @@ const roles:Record<string,Role>={r:'rusher',s:'scout',g:'guard',u:'turret',t:'ta
 const health:Record<Role,number>={rusher:6,scout:5,guard:10,turret:8,target:2,warden:66,sentinel:93}
 export function enemy(code:string,x:number,y:number,index:number){
   const role=roles[code],max=health[role]
-  return {role,x,y,hp:max,max,dir:0,flash:0,wait:.62+index*.29,warning:0,charge:0,open:0,step:0,
+  return {role,x,y,hp:max,max,dir:0,flash:0,reaction:0,release:0,stride:0,wait:.62+index*.29,warning:0,charge:0,open:0,step:0,
     phase:1,shift:0,boss:role==='warden'||role==='sentinel',aim:{x,y},reroute:0,steer:0}
 }
 export type Enemy=ReturnType<typeof enemy>
@@ -30,11 +30,12 @@ export function spawn(g:Game,pattern:string,center:Pt){
 export function enemies(g:Game,dt:number){
   for(const e of g.foes){
     const p=g.p,d=distance(e,p),boss=e.boss
+    e.release=Math.max(0,e.release-dt);e.reaction=Math.max(0,e.reaction-dt)
     e.flash=Math.max(0,e.flash-dt);e.open=Math.max(0,e.open-dt)
     if(e.role==='target')continue
     if(e.shift>0){e.shift-=dt;continue}
     if(e.charge>0){
-      e.charge-=dt
+      e.charge-=dt;e.stride+=dt*24
       slide(g.m,e,Math.cos(e.dir)*dt*300,Math.sin(e.dir)*dt*300)
       if(d<(boss?26:17))g.hurt(boss?22:15)
       if(e.charge<=0)e.open=1.12
@@ -51,6 +52,7 @@ export function enemies(g:Game,dt:number){
           for(let a=-fan;a<=fan;a++)g.fire(e,e.dir+a*.245,boss?164:130,false,boss?15:11)
           if(e.role==='guard')e.open=1.4
         }
+        e.release=.26
         e.step++;e.wait=boss?1.38-e.phase*.13:e.role==='guard'?2.25:1.7
       }
       continue
@@ -70,7 +72,10 @@ export function enemies(g:Game,dt:number){
     if(g.stage.guard&&e.role!=='turret'&&distance(e,g.center)>20&&visible(g.m,e,g.center,7)){
       a=angle(e,g.center);v=33
     }
-    if(e.role!=='turret')slide(g.m,e,Math.cos(a)*dt*v,Math.sin(a)*dt*v)
+    if(e.role!=='turret'){
+      e.stride+=dt*v*.18
+      slide(g.m,e,Math.cos(a)*dt*v,Math.sin(a)*dt*v)
+    }
     if(e.wait<=0&&canSee&&d<(rush?114:boss?233:202)){
       e.warning=boss?.95-e.phase*.09:rush?.46:.71
       e.aim={x:p.x,y:p.y}

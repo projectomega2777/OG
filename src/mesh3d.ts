@@ -111,12 +111,7 @@ class Buf {
       cx+dx+tx,y0+ty,cz+dz+tz, cx-dx+tx,y0+ty,cz-dz+tz,
       0,1,1,0,c,cb
     )
-    // Back (opposite winding so normals face correctly both sides!)
-    this.quad(
-      cx+dx,y0,cz+dz, cx-dx,y0,cz-dz,
-      cx-dx+tx,y0+ty,cz-dz+tz, cx+dx+tx,y0+ty,cz+dz+tz,
-      1,1,0,0,c,cb
-    )
+    // Culling is off and the foliage shader uses two-sided light.
   }
   // Pitched gable roof with overhanging eaves + front/back triangular masonry gables.
   pitchedRoof(
@@ -225,19 +220,26 @@ function buildRoadMask(m:World):HTMLCanvasElement{
   for(const f of m.finds){
     c.beginPath();c.ellipse(f.x,f.y,36,36,0,0,Math.PI*2);c.fill()
   }
-  // Blue channel = soft AO darkening directly under solid buildings/walls/trees
+  // Blue stores static contact occlusion plus penumbrae cast northeast
+  // of each footprint's center line, away from the common western key.
   c.globalCompositeOperation='lighter'
   for(const o of m.props){
-    if(o.kind==='house'){
-      c.fillStyle='#000077'
-      c.fillRect(o.x-o.w*.54,o.y-o.h-4,o.w*1.08,o.h+10)
-    }else if(o.kind==='tree'||o.kind==='pine'){
-      c.fillStyle='#000044'
-      c.beginPath();c.ellipse(o.x,o.y-o.h*.5,o.w*1.2,o.h*1.1,0,0,Math.PI*2);c.fill()
-    }else if(o.kind==='wall'||o.kind==='stall'){
-      c.fillStyle='#000048'
-      c.fillRect(o.x-o.w*.54,o.y-o.h-2,o.w*1.08,o.h+5)
+    const tree=o.kind==='tree'||o.kind==='pine',house=o.kind==='house'
+    const x=o.x,z=o.y-o.h*.5
+    const span=tree?Math.max(26,o.w*1.5):house?46:o.kind==='lamp'?24:12
+    for(let i=0;i<5;i++){
+      const pad=i*2
+      c.fillStyle='#00001c'
+      if(tree){
+        c.beginPath()
+        c.ellipse(x+span*.45,z-span*.36,span*.72+pad,span*.6+pad,0,0,2*Math.PI)
+        c.fill()
+      }else{
+        c.fillRect(x-o.w/2-pad,z-o.h/2-span*.66-pad,o.w+span+2*pad,o.h+span*.66+2*pad)
+      }
     }
+    c.fillStyle='#000041'
+    c.fillRect(x-o.w*.52-2,o.y-o.h-3,o.w*1.04+4,o.h+6)
   }
   c.restore()
   return c.canvas
@@ -253,7 +255,10 @@ function addLamp(x:number,y:number,z:number,timber:Buf,cap:Buf,emissive:Buf,h=46
   cap.box(x,y+h-7,z+8,9,2.8,9,18,[.22,.20,.26])
   cap.box(x,y+h-4.5,z+8,4.5,2.5,4.5,18,[.24,.22,.28])
   cap.box(x,y+h-16.5,z+8,7.5,2,7.5,18,[.22,.20,.26])
-  timber.box(x,y+h-15,z+8,1,8,1,12,[.3,.25,.28])
+  for(const dx of [-3,3])for(const dz of [-3,3])
+    timber.box(x+dx,y+h-15,z+8+dz,.85,8,.85,12,[.46,.42,.42])
+  cap.box(x,y+h-19,z+8,3,3,3,12,[.48,.36,.26])
+  cap.box(x,y+h-2,z,4,3,4,14,[.6,.46,.28])
 }
 
 function addBanner(x:number,yTop:number,z:number,angleY:number,w:number,h:number,timber:Buf,bannerBuf:Buf){
@@ -273,15 +278,16 @@ function addTree(
     const h=84+Math.floor(r(38))
     timber.cylinder(cx,0,cz,4.2,2.1,h*.42,6,28,[.55,.39,.32])
     const fBuf=foliage.get('foliageCypress')!
-    const tiers=7
+    timber.cylinder(cx,12,cz,3.1,.7,h-26,5,32,[.62,.58,.57])
+    const tiers=8
     for(let i=0;i<tiers;i++){
       const frac=i/(tiers-1)
-      const yy=14+frac*(h-22)
-      const rad=(1-frac*.72)*(aven?24:22)+r(4)
+      const yy=12+frac*(h-26)
+      const rad=(1-frac*.78)*(aven?20:23)+r(3)
       for(let k=0;k<3;k++){
         const a=r(Math.PI*2)+(k*Math.PI)/3
         const shade=0.78+frac*0.26
-        fBuf.card(cx,yy,cz,rad*2.1,rad*1.7,a,[shade,shade*1.02,shade],0.16,[shade*.78,shade*.80,shade*.82])
+        fBuf.card(cx,yy,cz,rad*2.1,rad*2.45+10,a,[shade,shade*1.02,shade],0.16,[shade*.78,shade*.80,shade*.82])
       }
     }
     return
@@ -290,22 +296,31 @@ function addTree(
   const isBlossom=aven&&(o.w===21||o.x===818||o.x===179||o.x===2150||o.seed%7===0)
   const key:TexKey=isBlossom?(o.x%3?'foliageWisteria':'foliageBlossom'):'foliageGreen'
   const fBuf=foliage.get(key)!
-  const trunkH=Math.round(size*.76)
+  const trunkH=Math.round(size*(.72+r(.32)))
   // Tapered organic bark trunk rising neatly inside the blossom canopy (no floating box stubs!)
-  timber.cylinder(cx,0,cz,Math.max(4.8,size*.14),Math.max(2.6,size*.075),trunkH+8,7,28,[.58,.41,.34])
+  timber.cylinder(cx,0,cz,Math.max(4.8,size*.14),Math.max(2.6,size*.075),trunkH+8,7,28,[.93,.83,.8])
+  for(let j=0;j<4;j++){
+    const a=1.57*j+r(.7),dx=Math.cos(a)*size*.35,dz=Math.sin(a)*size*.35
+    const h=trunkH*(.36+r(.26))
+    for(let k=0;k<5;k++){
+      const f=k/5
+      timber.box(cx+dx*f,h+f*(trunkH-h),cz+dz*f,7-3*f,(trunkH-h)/5+5,7-3*f,28,[.87,.79,.74])
+    }
+    timber.box(cx+dx*.35,0,cz+dz*.35,7,4+r(4),7,23,[.86,.74,.74])
+  }
   // Lush layered intersecting alpha-tested blossom/leaf cards (volumetric from ALL 360°!)
-  const clusters=12
+  const clusters=10
   for(let i=0;i<clusters;i++){
     const a=(i/clusters)*Math.PI*2+r(.5)
-    const dist=(i<2?0:size*(.20+r(.26)))
+    const dist=(i<2?0:size*(.24+r(.36)))
     const ox=cx+Math.cos(a)*dist,oz=cz+Math.sin(a)*dist
-    const oy=trunkH-14+(i<3?size*.28:r(size*.26))
+    const oy=trunkH-14+(i<3?size*.47:r(size*.38))
     const cardW=size*(i<2?1.45:0.98+r(.38))
     const cardH=cardW*0.86
-    const lit=0.80+((oy-trunkH)/(size*.8))*0.22
+    const lit=1.0+((oy-trunkH)/(size*.8))*0.22
     const col:RGB=[lit,lit,lit]
-    fBuf.card(ox,oy,oz,cardW,cardH,a,col,0.08,[lit*.66,lit*.62,lit*.72])
-    fBuf.card(ox,oy,oz,cardW,cardH,a+Math.PI*.5,col,-0.08,[lit*.66,lit*.62,lit*.72])
+    fBuf.card(ox,oy,oz,cardW,cardH,a,col,0.08,[lit*.81,lit*.76,lit*.82])
+    fBuf.card(ox,oy,oz,cardW,cardH,a+Math.PI*.5,col,-0.08,[lit*.81,lit*.76,lit*.82])
   }
 }
 
@@ -313,8 +328,7 @@ function addHouse(
   o:Prop,get:(k:TexKey)=>Buf,region:World['region']
 ){
   const ashlar=get('ashlar'),timber=get('timber'),win=get('windowLit'),door=get('doorWood')
-  const cap=get('stoneCap'),emissive=get('ashlar') // emissive handled via separate param below
-  void emissive
+  const cap=get('stoneCap')
   const {label,w,h:d}=o
   const cx=o.x,cz=o.y-d*.5,frontZ=o.y,backZ=o.y-d
   const estate=label==='Vale Estate',market=label==='Market Hall',command=label==='Command'
@@ -338,10 +352,12 @@ function addHouse(
 
   // Front stone step flight leading right to door contact (o.y + 23 is free walk approach!)
   const steps=estate?4:2
-  const doorFaceZ=estate?frontZ+12.0:frontZ
+  // Keep the entrance behind the shared walk boundary, including under
+  // a north-facing camera. A deep decorative porch hid the door on approach.
+  const doorFaceZ=estate?frontZ+1.5:frontZ
   for(let i=0;i<steps;i++){
     const sw=(big?44:30)+i*8
-    cap.box(cx,0,doorFaceZ+4+i*4.5,sw,Math.max(1.2,(steps-i)*2.0),6,28,[.94,.90,.88])
+    cap.box(cx,0,doorFaceZ+4+i*4.5,sw,(steps-i)*.42,6,28,[.94,.90,.88])
   }
   // Carved arched wooden front door (placed cleanly ON Vale Estate's protruding wing!)
   const dw=big?28:22,dh=big?34:28
@@ -351,8 +367,24 @@ function addHouse(
   cap.box(cx+dw/2+2.5,2,doorFaceZ+1.2,4,dh+2,3,18)
   cap.box(cx,2+dh+2,doorFaceZ+1.5,dw+10,4.5,4,20)
 
+  // Stepped limestone relieving arch, brass keystone and recessed oak jambs.
+  for(const side of [-1,1]){
+    timber.box(cx+side*(dw*.38),4,doorFaceZ+1.3,1.8,dh-2,2,26)
+    for(let i=0;i<5;i++){
+      const a=i*.31
+      cap.box(cx+side*Math.cos(a)*(dw*.56),dh-5+Math.sin(a)*11,doorFaceZ+3,5.2,5,4,32)
+    }
+    timber.box(cx+side*w*.43,6,frontZ+2,3,wallH-10,4,36,[.77,.72,.7])
+  }
+  cap.box(cx,dh+5,doorFaceZ+4,5,8,6,32,[1,.84,.58])
+  timber.box(cx,wallH-1,frontZ+4,w+9,3,9,40,[.65,.64,.7])
   // Arched leaded windows on ALL FOUR walls (so 360° camera orbit looks handcrafted everywhere!)
   const addWin=(wx:number,wy:number,wz:number,ww:number,wh:number,normalAxis:'S'|'N'|'E'|'W')=>{
+    if(normalAxis==='S'){
+      cap.box(wx,wy-1,wz+1,ww+2,2.3,4,28)
+      for(const side of [-1,1])cap.box(wx+side*(ww*.5),wy,wz+1,1.4,wh,2.8,30)
+      cap.box(wx,wy+wh,wz+1,ww+3,1.9,3,31)
+    }
     if(normalAxis==='S')win.quad(wx-ww/2,wy,wz+.55, wx+ww/2,wy,wz+.55, wx+ww/2,wy+wh,wz+.55, wx-ww/2,wy+wh,wz+.55,0,1,1,0)
     else if(normalAxis==='N')win.quad(wx+ww/2,wy,wz-.55, wx-ww/2,wy,wz-.55, wx-ww/2,wy+wh,wz-.55, wx+ww/2,wy+wh,wz-.55,0,1,1,0)
     else if(normalAxis==='E')win.quad(wx+.55,wy,wz+ww/2, wx+.55,wy,wz-ww/2, wx+.55,wy+wh,wz-ww/2, wx+.55,wy+wh,wz+ww/2,0,1,1,0)
@@ -381,12 +413,32 @@ function addHouse(
     get('flowerBed').card(px,10,frontZ+5.5,22,12,0,WHITE,0.12)
     // Hanging guild banner centered cleanly on solid piers BETWEEN windows (zero overlap!)
     if(estate){
+      const ivy=get('foliageGreen')
+      for(let j=0;j<7;j++){
+        const x=cx+side*(w*.44+Math.sin(j)*3)
+        ivy.card(x,wallH-17-6*j,frontZ+7,17-j,19,0,WHITE,.07)
+      }
+      for(let j=0;j<3;j++){
+        const width=18-j*5
+        get('foliageCypress').card(cx+side*w*.51,6+j*17,frontZ+6,width+4,38,0)
+      }
       addBanner(cx+side*34,wallH-4,frontZ+12.8,0,14,34,timber,get('bannerPurple'))
     }else if(market||command){
       addBanner(cx+side*(w*.43),wallH-6,frontZ+2.2,0,14,34,timber,get(market?'bannerRose':'bannerPurple'))
     }
   }
 
+  if(region==='veyra'){
+    // Festival silk and paired bronze bell frames.
+    for(const side of [-1,1]){
+      const x=cx+side*(w*.42)
+      timber.box(x,0,frontZ+6,4,67,4,36)
+      timber.box(x,60,frontZ+6,22,3,4,34)
+      cap.cylinder(x+side*7,49,frontZ+6,4,2,11,6,22,[1,.69,.34])
+      addBanner(x-side*9,54,frontZ+7,0,12,32,timber,get('bannerRose'))
+    }
+    for(let j=-4;j<=4;j++)get(j%2?'awningAmber':'awningRose').card(cx+j*9,43+j*j*.4,frontZ+7,8,8,0)
+  }
   // Distinct Roof silhouettes
   if(obs||tower){
     const drumH=tower?114:98
@@ -408,9 +460,9 @@ function addHouse(
   if(estate){
     // Grand monumental Manor estate with hipped slate roof, central pedimented gable, buttresses & chimneys!
     roofBuf.hippedRoof(cx,wallH,cz,w,d,54,10,34,40,[1.02,1.0,1.05])
-    // Central protruding noble wing + steep pedimented gable (door sits cleanly at frontZ+12!)
-    ashlar.box(cx,6,frontZ+4,66,wallH+4,16,44,stoneTint)
-    addWin(cx,48,frontZ+12,18,24,'S')
+    // Shallow central bay below the pediment.
+    ashlar.box(cx,6,doorFaceZ-8,66,wallH+4,16,44,stoneTint)
+    addWin(cx,48,doorFaceZ,18,24,'S')
     roofBuf.pitchedRoof(cx,wallH+8,frontZ+2,64,34,26,6,34,WHITE,ashlar)
     // Flanking buttresses on south face
     for(const bx of [-34,34]){
@@ -449,7 +501,7 @@ function addHouse(
     const awKey:TexKey=bakery?'awningAmber':market?'awningRose':'awningPlum'
     const aw=get(awKey)
     const awW=w*.72
-    aw.quad(cx-awW/2,36,frontZ+19, cx+awW/2,36,frontZ+19, cx+awW/2,46,frontZ+.6, cx-awW/2,46,frontZ+.6, 0,1,2,0)
+    aw.quad(cx-awW/2,36,frontZ+19, cx+awW/2,36,frontZ+19, cx+awW/2,46,frontZ+.6, cx-awW/2,46,frontZ+.6, 0,.86,1,0)
     aw.card(cx,27,frontZ+19,awW,9,0,WHITE,0)
     timber.box(cx-awW/2+2,0,frontZ+18,3,36,3,18)
     timber.box(cx+awW/2-2,0,frontZ+18,3,36,3,18)
@@ -468,7 +520,7 @@ function addStall(o:Prop,get:(k:TexKey)=>Buf){
   // Timber back wall half-panel
   timber.box(cx,0,backZ+2,w-4,24,3.5,32,[.84,.74,.70])
   // Sloped striped cloth awning roof + scalloped front valance
-  aw.quad(cx-w/2-4,44,frontZ+9, cx+w/2+4,44,frontZ+9, cx+w/2+4,60,backZ-5, cx-w/2-4,60,backZ-5, 0,0.9,2.2,0)
+  aw.quad(cx-w/2-4,44,frontZ+9, cx+w/2+4,44,frontZ+9, cx+w/2+4,60,backZ-5, cx-w/2-4,60,backZ-5, 0,.86,1,0)
   aw.card(cx,36,frontZ+9,w+8,9,0,WHITE,0)
   // Solid wooden market counter
   timber.box(cx,0,frontZ-8,w-6,19,17,28,[1.02,.96,.92])
@@ -477,6 +529,18 @@ function addStall(o:Prop,get:(k:TexKey)=>Buf){
   for(let i=-1;i<=1;i++){
     const gx=cx+i*(w*.26)
     get(goods).boxExactUV(gx,19,frontZ-8,18,8,13,WHITE,0.88)
+  }
+  for(const s of [-1,1]){
+    timber.box(cx,8+s*6,frontZ+1,w-3,2,2,26,[.8,.7,.64])
+    timber.box(cx+s*(w/2-4),0,frontZ+1,3,20,2,24,[1.22,1.18,1.04])
+    for(let j=0;j<3;j++){
+      const x=cx+s*(w/2-7)
+      get('stoneCap').cylinder(x,31-j*2,frontZ-4-j*4,1.8,1,5,5,14,[1,.68,.36])
+    }
+  }
+  for(let j=-1;j<=1;j++)for(let k=0;k<3;k++){
+    const tint:RGB=goods==='crateBread'?[1,.8,.44]:goods==='crateCloth'?[.63,.46,.89]:k===1?[.73,.87,.34]:[1,.35,.23]
+    get('stoneCap').box(cx+j*w*.26+k*4-4,26,frontZ-7,3.6,k%2?4:3,6,22,tint)
   }
   // Side pennant / crossbar hanging banner
   if(o.label==='plum'||o.label==='violet'||o.label==='teal'){
@@ -635,6 +699,17 @@ export function buildWorldMesh(m:World):WorldMesh{
           }
         }
       }
+      // Eroded shelves sit below the exact bank edges. Narrow foam ribbons
+      // share the falls' current, breaking around the wet lower rocks.
+      for(const side of [-1,1])for(let z=0;z<m.h;z+=24){
+        const x=side<0?b.right:b.left
+        const dx=5+r(9),dz=23+r(12),rise=22+r(29)
+        cliff.box(x,-53,z,dx*2,rise,dz,51,[.9,.94,.99])
+        cliff.box(x+side*dx,-54,z-5,9,5+r(12),15,42,[.82,.83,.92])
+        if(rise>41)get('mossPatch').card(x+side*dx,-54+rise,z,22,9,Math.PI*.5)
+        const fx=x+side*(dx+3)
+        waterfallBuf.quad(fx,-51,z+4,fx+side*4,-51,z+6,fx+side*3,-51,z+16,fx,-51,z+21,0,0,1,1)
+      }
       // Four real stone arched viaduct bridges matching EXACT World.waters crossings!
       b.crossings.forEach((cy,i)=>addBridge(b,cy,i,get,emissive))
       // Actual World.waters falls + monumental Image-3 distant canyon waterfall!
@@ -651,6 +726,12 @@ export function buildWorldMesh(m:World):WorldMesh{
         ]
         for(const [rx,ry,rz,rw,rh,rd,tone] of crags){
           cliff.box(rx,ry,rz,rw,rh,rd,96,[tone*.96,tone*.98,tone*1.12],0.64)
+        }
+        for(const sign of [-1,1])for(let i=0;i<13;i++){
+          const x=mid+sign*(61+26*i),h=89+r(64)+Math.cos(i*.7)*34,z=-274-r(91)
+          cliff.box(x,-54,z,26+r(28),h+54,74,98,[.89,.92,.99])
+          get('grass').box(x,h,z,46,5,76,138,[.89,.95,.85])
+          if(i%2)get('foliageCypress').card(x,h,z+19,32,58,0)
         }
         waterfallBuf.quad(mid-42,-52,-332, mid+42,-52,-332, mid+42,104,-336, mid-42,104,-336, 0,2.2,1.6,0,[.92,.96,.98])
         // Distant aqueduct silhouette crossing the high canyon behind Vale Estate!
@@ -676,11 +757,38 @@ export function buildWorldMesh(m:World):WorldMesh{
       for(const [rx,rz,rw,rh,rd,tone] of ridges){
         cliff.box(rx,-110,rz,rw,rh,rd,110,[tone*.92,tone*.95,tone*1.08],0.68)
       }
+      for(let x=0;x<m.w;x+=69){
+        if(sortedWaters.some(b=>x>b.left-100&&x<b.right+100))continue
+        const z=-362-r(90),h=53+r(94)+Math.sin(x*.021)*27
+        cliff.box(x,-87,z,94,h+87,105,112,[.83,.82,.91])
+        get('grass').box(x,h,z,94,5,108,152)
+      }
       // Low scenic cliff-rim stone safety walls along outer north overlook
       get('ashlar').box(600,0,16,120,11,6,32)
       get('stoneCap').box(600,11,16,124,3,8,24)
     }
 
+    if(m.region==='neris'){
+      // Quayside gantries beyond the playable perimeter.
+      for(const x of [118,395,918,1220]){
+        const z=-68-r(46)
+        const steel=get('steelPlate')
+        for(const s of [-1,1])steel.box(x+s*22,0,z,12,127,22,52)
+        steel.box(x,112,z,69,17,35,44)
+        get('caution').box(x+39,129,z,161,9,17,47)
+        steel.box(x+26,139,z,28,14,21,36)
+        for(const dx of [-8,8])steel.box(x+92+dx,66,z,1.7,64,2,24)
+        get('caution').box(x+92,60,z,21,7,10,28)
+        emissive.box(x+26,153,z,5,5,5,12,[1,.41,.25])
+      }
+    }
+    if(m.region==='thalos'||m.region==='veyra'){
+      for(let x=0;x<m.w;x+=68){
+        const h=60+r(109),tint:RGB=m.region==='thalos'?[.84,1.09,1.3]:[1.33,.77,.6]
+        cliff.box(x,-40,-190,92,h,112,121,tint)
+        if(m.region==='thalos')get('stoneCap').box(x,h-39,-190,94,7,115,68,[1,1.1,1.19])
+      }
+    }
     // --- ALL SOLID WORLD PROPS (1:1 from World.props!) ---
     const timber=get('timber'),cap=get('stoneCap'),ashlar=get('ashlar')
     for(const o of m.props){
@@ -696,7 +804,9 @@ export function buildWorldMesh(m:World):WorldMesh{
           const n=Math.max(2,Math.ceil(o.w/26))
           for(let i=0;i<=n;i++){
             const px=cx-o.w/2+(o.w*i/n)
-            timber.box(px,0,cz,4.5,20,4.5,18)
+            timber.box(px,0,cz,4.5,20,4.5,24)
+            cap.box(px,18,cz,5.2,2.4,5.2,22,[.52,.42,.37])
+            for(const y of [7,15])cap.box(px,y,cz+2.4,1.2,1.2,1.2,12,[.74,.65,.52])
           }
         }else{
           ashlar.box(cx,0,cz,o.w,16,o.h+4,32,[1,.96,.94],0.84)
@@ -729,13 +839,53 @@ export function buildWorldMesh(m:World):WorldMesh{
         cliff.box(cx,0,cz,o.w+6,13+(o.seed%9),o.h+5,28,[.90,.88,.94],0.75)
         cliff.box(cx+3,8,cz-2,o.w*.65,8+(o.seed%6),o.h*.65,24,[1,.96,.98],0.85)
       }else if(o.kind==='pylon'||o.kind==='crystal'){
+        if(m.region==='neris'||m.region==='thalos'){
+          const thalos=m.region==='thalos',height=thalos?56:36
+          const steel=get('steelPlate')
+          steel.cylinder(cx,0,cz,12,9,12,8,38)
+          steel.cylinder(cx,11,cz,7,5,height-10,8,35)
+          for(const y of [14,height-6,height])cap.cylinder(cx,y,cz,9,9,4,8,28,[.75,.83,.92])
+          emissive.cylinder(cx,height-2,cz,7,7,2,8,19,thalos?[.43,.84,1]:[1,.57,.26])
+          if(thalos){
+            for(const dx of [-6,6])steel.box(cx+dx,height,cz,2,18,2,23)
+            cap.cylinder(cx,height+9,cz,4,1,14,5,18,[.56,1,1.14])
+          }else{
+            get('caution').box(cx,height+4,cz,22,6,8,21)
+            steel.box(cx,height+10,cz,4,9,4,19)
+          }
+          continue
+        }
         cap.box(cx,0,cz,o.w,46,o.h,28,m.region==='port'?[.34,.32,.40]:[.44,.48,.62])
         emissive.box(cx,14,cz,o.w*.45,26,o.h*.45,16,m.region==='veyra'?[1,.62,.36]:m.region==='port'?[1,.84,.48]:[.42,.96,.98])
         cap.box(cx,46,cz,o.w+4,5,o.h+4,20,[.86,.74,.48])
       }else if(o.kind==='cargo'){
         const k:TexKey=m.region==='neris'?'steelPlate':m.region==='port'?'caution':m.region==='thalos'?'stoneCap':'timber'
         get(k).box(cx,0,cz,o.w,28,o.h,32,m.region==='neris'?[.76,.88,.92]:WHITE,0.80)
+        for(const s of [-1,1]){
+          get('steelPlate').box(cx+s*o.w*.4,0,cz,3,30,o.h+3,30)
+          cap.box(cx+s*o.w*.4,26,cz,4,4,o.h+4,28,[1,.79,.48])
+        }
+        get('caution').box(cx,14,o.y,12,5,1,19)
       }else if(o.kind==='screen'){
+        if(m.region==='thalos'){
+          // Twin aerials, frosted radiator fins and a live-looking spectrograph.
+          const steel=get('steelPlate')
+          steel.box(cx,0,cz,o.w,38,o.h,39,[.8,.92,1])
+          cap.box(cx,38,cz,o.w+4,4,o.h+3,48,[.9,1,1.15])
+          steel.box(cx,12,o.y,o.w*.72,22,3,26,[.27,.4,.58])
+          for(let j=-9;j<=9;j++){
+            const amp=4+Math.round(10*Math.abs(Math.sin(j*.7+o.seed)))
+            emissive.box(cx+j*o.w/30,22-amp/2,o.y+2,1.8,amp,1,16,j%4?[.43,.8,.94]:[.91,.88,.64])
+          }
+          for(const side of [-1,1]){
+            const x=cx+side*o.w*.43
+            cap.box(x,0,cz,9,47,o.h+6,36,[.88,1,1.08])
+            steel.box(x,45,cz,3,21,3,22)
+            for(let i=0;i<4;i++)cap.box(x,51+i*4,cz,12-i*2,2,3,24)
+            emissive.box(x,66,cz,3,4,3,10,[.67,.89,1])
+          }
+          continue
+        }
         cap.box(cx,0,cz,o.w,42,o.h,32,[.36,.44,.58])
         emissive.box(cx,18,cz+o.h*.3,o.w*.76,18,4,20,[.38,.95,.98])
       }else if(o.kind==='shuttle'){

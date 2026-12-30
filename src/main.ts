@@ -1,3 +1,4 @@
+import {fallDuration,riseDuration,heroPose} from './combatMotion.ts'
 import './style.css'
 import {pos} from './world.ts'
 import {chapter,allStages,commissions,type Beat} from './data.ts'
@@ -105,6 +106,7 @@ function apply(){
   cameraButton.querySelector('small')!.textContent=badge[nextV]
   cameraButton.querySelector('kbd')!.textContent=shortcut
   cameraButton.title=s.switchTo+' '+locView(opts.lang,nextV,views[nextV])+' ('+shortcut+')'
+  if(opts.camera==='retro3d')cameraButton.title+=opts.lang==='hi'?' · [ ] घुमाएँ · + − ज़ूम · R रीसेट':' · [ ] Orbit · + − Zoom · R Reset'
   cameraButton.setAttribute('aria-label',s.cameraAria+', '+locView(opts.lang,opts.camera,views[opts.camera])+'. '+s.switchTo+' '+locView(opts.lang,nextV,views[nextV]))
   cameraButton.setAttribute('aria-keyshortcuts',shortcut)
   if(g){g.cam.mode=opts.camera;g.trailOn=opts.guideTrail;g.fractureFx=opts.fractureFx;g.fracture3d=opts.fracture3d}
@@ -156,7 +158,11 @@ function home(){show('title',title(save,opts))}
 function store(){save=structuredClone(run);write('run',save)}
 function load(retry=false,camera=new Camera(opts.camera)){
   const stage=allStages.find(s=>s.id===run.stage)!
+  const revive=retry&&g?.p.hp===0
+  const settling=g?.cam===camera?g.fallen:[]
   g=new Game(stage,run,sound.play,camera)
+  g.fallen=settling
+  if(revive&&opts.motion&&!reducedMotion.matches)g.rising=riseDuration
   g.trailOn=opts.guideTrail
   g.fractureFx=opts.fractureFx
   g.fracture3d=opts.fracture3d
@@ -565,6 +571,8 @@ window.onkeydown=e=>{
     else if(code==='BracketLeft'&&g.cam.mode==='retro3d')g.cam.orbit(-0.35)
     else if(code==='BracketRight'&&g.cam.mode==='retro3d')g.cam.orbit(0.35)
     else if(code==='KeyR'&&g.cam.mode==='retro3d')g.cam.resetYaw()
+    else if(!a&&g.cam.mode==='retro3d'&&(code==='Equal'||code==='NumpadAdd'))g.cam.zoomRear(-.12)
+    else if(!a&&g.cam.mode==='retro3d'&&(code==='Minus'||code==='NumpadSubtract'))g.cam.zoomRear(.12)
     else if(/^Digit[1-5]$/.test(code)){
       const slot=weaponSlots[Number(code.slice(5))-1]
       if(slot)selectWeapon(slot)
@@ -630,7 +638,8 @@ function tick(now:number){
     g.assist=opts.assist;g.trailOn=opts.guideTrail;g.fractureFx=opts.fractureFx;g.fracture3d=opts.fracture3d;acc+=dt
     g.cam.motion=opts.motion&&!reducedMotion.matches
     // Camera-relative steering when exploring in 3D (keeps WASD identical to 2D/2.5D at default north yaw!)
-    if(g.cam.mode==='retro3d'){
+    g.cam.canvasFallback=g.cam.mode==='retro3d'&&!render.is3DAvailable
+    if(g.cam.mode==='retro3d'&&!g.cam.canvasFallback){
       const f=Number(input.held.has('up'))-Number(input.held.has('down'))
       const s=Number(input.held.has('right'))-Number(input.held.has('left'))
       if(f||s){
@@ -645,7 +654,10 @@ function tick(now:number){
     if(hadBoss!==g.foes.some(e=>e.boss)||hadFoes!==(g.foes.length>0))sound.setMusic(pickCue())
     if(g.observePending){
       g.observePending=false;obsStep=0;show('observe',observePanel(0,opts.lang))
-    }else if(g.status==='lost')defeat()
+    }else if(g.status==='lost'){
+      if(!g.p.hp&&g.cam.motion)show('fall')
+      else{g.downAge=fallDuration;defeat()}
+    }
     else if(g.status==='won')won()
     else if(g.side){
       const key=g.side;g.side=''
@@ -670,15 +682,19 @@ function tick(now:number){
       if(h!==lastHud||!info.firstChild)info.innerHTML=lastHud=h
       timer=.05
     }
-  }else if(mode==='talk'){sceneTime+=dt;type()}
-  if(g&&!['title','confirm','complete','starmap','cinematic'].includes(mode)&&(!['settings','guide','credits','designlab','scenes'].includes(mode)||parent!=='title'))render.play(g,opts.quality,opts.motion,opts.lang)
+  }else if(mode==='fall'){
+    // No simulation ticks, targeting, inputs or repeated damage after defeat.
+    g.downAge+=dt;g.ageRemnants(dt)
+    if(g.downAge>=fallDuration)defeat()
+  }else if(mode==='talk'){g?.ageRemnants(dt);sceneTime+=dt;type()}
+  if(g&&!['title','confirm','complete','starmap','cinematic'].includes(mode)&&(!['settings','guide','credits','designlab','scenes'].includes(mode)||parent!=='title'))render.play(g,opts.quality,opts.motion&&!reducedMotion.matches,opts.lang)
   else if(!['starmap','cinematic'].includes(mode))render.title(opts.motion?now/1000:0,opts.quality)
   requestAnimationFrame(tick)
 }
 // Read-only probe for browser regression drivers. No input or save shortcuts.
 if(location.search.includes('qa=1')){
   Object.defineProperty(window,'ogRead',{get:()=>({
-    mode,frames,id:g?.stage.id,p:g?.p&&{...g.p},
+    mode,frames,pose:g&&heroPose(g),fallen:g?.fallen.length,strikes:g?.strikes,parries:g?.parryFx.length,id:g?.stage.id,p:g?.p&&{...g.p},
     cam:g&&{...g.cam,view3d:g.cam.view3d?{eye:[...g.cam.view3d.eye],target:[...g.cam.view3d.target],yaw:g.cam.view3d.yaw,pitch:g.cam.view3d.pitch,dist:g.cam.view3d.dist}:undefined},
     render3d:{available:render.is3DAvailable,active:!render.world3d.hidden,w:render.world3d.width,h:render.world3d.height,frames:render.r3d.frameCount},
     target:g&&{...g.target},

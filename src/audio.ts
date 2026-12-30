@@ -4,6 +4,8 @@ import {musicUrl,voiceUrl,type MusicCue} from './assets.ts'
 import type {Lang} from './save.ts'
 
 const effects:Record<string,[number,number,number,number,OscillatorType?]>={
+  incoming:[270,75,.35,.08,'triangle'],
+  impact:[120,26,.26,.26,'triangle'],
   fire:[680,111,.085,.12,'square'],
   dash:[450,50,.18,.2,'triangle'],
   blade:[920,80,.16,.18,'triangle'],

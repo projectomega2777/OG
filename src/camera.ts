@@ -52,6 +52,9 @@ export class Camera{
   yaw=-Math.PI/2
   targetYaw=-Math.PI/2
   pitch3d=0.24
+  canvasFallback=false
+  private range=1
+  zoomRear(step:number){this.range=clamp(this.range+step,.72,1.42)}
   view3d?:Camera3DState
   private cx=0
   private cy=0
@@ -70,7 +73,8 @@ export class Camera{
     if(!this.motion)this.yaw=this.targetYaw
   }
   resetYaw(){
-    this.targetYaw=-Math.PI/2
+    this.range=1
+    this.targetYaw=-Math.PI/2+Math.round((this.yaw+Math.PI/2)/(2*Math.PI))*2*Math.PI
     if(!this.motion)this.yaw=this.targetYaw
   }
   // Frame a conversation partner on approach. No tracking of moving enemies.
@@ -81,23 +85,25 @@ export class Camera{
   }
   // Pull camera forward cleanly along sightline so it never clips into houses or interior walls.
   private safeDist(px:number,py:number,backX:number,backZ:number,wantDist:number,m:Bounds):number{
-    const steps=20
+    // Exact ray/slab intersection prevents stair-steps in the camera distance
+    // as the boom sweeps along a facade or through a narrow interior.
+    let limit=wantDist
     if(m.room){
-      for(let i=1;i<=steps;i++){
-        const d=wantDist*(i/steps)
-        const cx=px+backX*d,cz=py+backZ*d
-        if(cx<36||cx>m.w-36||cz<36||cz>m.h-18)return Math.max(16,d-8)
-      }
-      return wantDist
+      if(backX!==0)limit=Math.min(limit,((backX<0?34:m.w-34)-px)/backX)
+      if(backZ!==0)limit=Math.min(limit,((backZ<0?34:m.h-13)-py)/backZ)
+    }else for(const o of m.props||[]){
+      if(o.kind!=='house')continue
+      const left=o.x-o.w/2-5,right=o.x+o.w/2+5
+      const north=o.y-o.h-5,south=o.y+4
+      if(Math.abs(backX)<1e-6&&(px<left||px>right))continue
+      if(Math.abs(backZ)<1e-6&&(py<north||py>south))continue
+      const ax=(left-px)/(backX||1e-8),bx=(right-px)/(backX||1e-8)
+      const az=(north-py)/(backZ||1e-8),bz=(south-py)/(backZ||1e-8)
+      const enter=Math.max(Math.min(ax,bx),Math.min(az,bz))
+      const exit=Math.min(Math.max(ax,bx),Math.max(az,bz))
+      if(enter<=exit&&exit>0)limit=Math.min(limit,enter)
     }
-    if(!m.props)return wantDist
-    for(let i=1;i<=steps;i++){
-      const d=wantDist*(i/steps)
-      const cx=px+backX*d,cz=py+backZ*d
-      const hitHouse=m.props.some(o=>o.kind==='house'&&Math.abs(cx-o.x)<o.w/2+4&&cz>o.y-o.h-4&&cz<o.y+2)
-      if(hitHouse)return Math.max(12,d-6)
-    }
-    return wantDist
+    return Math.max(2,limit)
   }
   follow(p:Pt&{vx?:number;vy?:number},m:Bounds,dt:number,fighting:boolean,shake=0,actor?:Pt){
     // Distance along the same easing curve reverses cleanly on repeated taps.
@@ -128,23 +134,28 @@ export class Camera{
     const yawRate=dt>0&&this.motion?(1-Math.exp(-dt*12)):1
     this.yaw+=(this.targetYaw-this.yaw)*yawRate
     const isRoom=Boolean(m.room)
-    const wantPitch=isRoom?0.48:(0.23+0.13*battle)
+    const wantPitch=isRoom?0.48:(0.23+0.24*battle)
     this.pitch3d+=(wantPitch-this.pitch3d)*yawRate
-    const wantDist=isRoom?126:(142+30*battle)
+    const wantDist=(isRoom?126:142+46*battle)*this.range
     const fwdX=Math.cos(this.yaw),fwdZ=Math.sin(this.yaw)
     const backX=-fwdX,backZ=-fwdZ
-    const cp=Math.cos(this.pitch3d),sp=Math.sin(this.pitch3d)
+    const cp=Math.cos(this.pitch3d)
     const horizWant=wantDist*cp
     const allowedHoriz=this.safeDist(this.cx,this.cy,backX,backZ,horizWant,m)
-    const safeTotal=cp>0.1?allowedHoriz/cp:wantDist
-    this.dist3d+=(safeTotal-this.dist3d)*follow
+    // Raise the boom in tight spaces instead of zooming into the actor.
+    // Clamp inward immediately, ease back out as the obstruction clears.
+    const clearance=Math.acos(clamp(allowedHoriz/wantDist,0,1))
+    this.pitch3d=Math.max(this.pitch3d,clearance)
+    this.dist3d=Math.min(allowedHoriz/Math.cos(this.pitch3d),
+      this.dist3d+(wantDist-this.dist3d)*yawRate)
+    const horizontal=this.dist3d*Math.cos(this.pitch3d)
     const sh=this.motion?shake*.6:0
-    const targetY=isRoom?22:(38-4*battle)
+    const targetY=(isRoom?22:(38-6*battle))*Math.min(1,this.range)
     const target:[number,number,number]=[this.cx,targetY+sh*.5,this.cy]
     const eye:[number,number,number]=[
-      target[0]+backX*this.dist3d*cp,
-      target[1]+this.dist3d*sp+sh*.4,
-      target[2]+backZ*this.dist3d*cp
+      target[0]+backX*horizontal,
+      target[1]+this.dist3d*Math.sin(this.pitch3d)+sh*.4,
+      target[2]+backZ*horizontal
     ]
     this.view3d=buildCamera3D(eye,target,this.yaw,this.pitch3d,this.dist3d,0.96,16/9,6,2600)
   }
@@ -159,6 +170,6 @@ export class Camera{
   // Pointer coordinates are fractions of the game rect, including during zoom & 3D perspective.
   // The visual center of a bolt is 13 pixels/units above its ground position.
   aim(pointer:Pt):Pt{
-    return projections[this.mode].unproject(this,pointer,13)
+    return projections[this.canvasFallback?'exploration':this.mode].unproject(this,pointer,13)
   }
 }

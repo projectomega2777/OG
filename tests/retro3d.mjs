@@ -6,7 +6,7 @@ import {views,otherView} from '../src/camera.ts'
 import {distance} from '../src/physics.ts'
 import {project3d} from '../src/math3d.ts'
 
-const out='qa-output/retro3d'
+const out=process.env.OG_RETRO_OUT||'qa-output/retro3d'
 mkdirSync(out,{recursive:true})
 const url=(process.env.URL||'http://127.0.0.1:46129/')+'?qa=1'
 const browser=await chromium.launch({channel:process.env.BROWSER||'chrome'})

@@ -1,3 +1,4 @@
+import {heroPose,impacts,topple} from './combatMotion.ts'
 import {type Pen,pen,rect,line,disk,glow,gold,night,cyan,ice,grade} from './paint.ts'
 import {landscape,object,ellipse} from './scenery.ts'
 import {type World,type Prop,outside} from './world.ts'
@@ -419,10 +420,37 @@ export class Render implements WorldRenderer{
             }
           })
         }
-        for(const s of g.strikes){
-          ring(s.x,s.y,27,s.t>0?'#ff6253':ice)
-          if(s.t>0)ellipse(c,s.x,row(s.y),s.t*32,gold,aspect)
-          else glow(c,s.x,row(s.y),47,'#ff845acc')
+        for(const f of g.fallen)if(nearby(f.actor))add(f.actor.y,()=>{
+          c.save()
+          c.globalAlpha=clamp((.68-f.age)*6,0,1)
+          disk(c,f.actor.x,f.actor.y,18,'#140e2466',.33)
+          robot(c,f.actor,t,topple(f.age))
+          c.restore()
+        })
+        for(const s of impacts(g)){
+          const {x,y,r,remaining:dt,height,drift}=s
+          if(r===27)ring(x,y,r,dt>0?'#ff6253':ice)
+          if(dt>0){
+            const mx=x-drift
+            ellipse(c,x,row(y),Math.max(3,r*dt/.85),gold,aspect,2)
+            disk(c,x,row(y),12-dt*9,'#28142999',aspect)
+            add(y,()=>{
+              const k=y-height
+              line(c,mx-9,k-31,mx,k,'#f8984f88',5)
+              line(c,mx-4,k-21,mx,k,'#ffe99a',3)
+              disk(c,mx,k,8,'#4c3143');disk(c,mx+1,k+1,6,'#cf6041')
+              polygon(c,'#ffdd82',[[mx-3,k+1],[mx+3,k-4],[mx+6,k+2],[mx+2,k+6]])
+              rect(c,mx-4,k-4,4,4,'#825269')
+            })
+          }else{
+            const f=Math.min(1,-dt/(r===27?.18:.8))
+            disk(c,x,row(y),r,'#ef713440',aspect)
+            ellipse(c,x,row(y),r*(.2+.8*f),gold,aspect,2)
+            for(let j=0;j<12;j++){
+              const a=j*2.4,d=r*f*(j%2?.8:1.1)
+              disk(c,x+Math.cos(a)*d,row(y+Math.sin(a)*d)-Math.sin(f*3.14)*(j%2?15:6),1+4*(1-f),j%2?'#fff0ab':'#e9a27199')
+            }
+          }
         }
       }
       if(target&&!g.foes.length){
@@ -439,25 +467,21 @@ export class Render implements WorldRenderer{
     }
     add(p.y,()=>{
       if(!g){walker(c,'NICRIS',p.x,p.y,1.46,a);return}
-      const v=g.p
-      if(v.inv>0&&Math.floor(t*14)%2)c.globalAlpha=.56
-      const facing=Math.atan2(Math.sin(v.dir)*pitch,Math.cos(v.dir))
-      const blade=g.run.loadout.blade
-      const moving=Math.hypot(v.vx||0,v.vy||0)>8
-      const baseExtras={sway:v.sway||(moving?0:Math.sin(t*2.1)*.18),squash:v.squash||0,lean:v.lean||0,blink:Math.sin(t*.9)>.96}
-      let action:Motion|undefined
-      const anim=(pose:Motion['pose'],progress:number):Motion=>({pose,phase:clamp(Math.floor(progress*8),0,7),blade,...baseExtras})
-      if(v.hit)action=anim('hit',1-v.hit/.2)
-      else if(v.dodge)action=anim(v.dodge>.09?'sprint':'dodge',1-v.dodge/.17)
-      else if(g.parryFx.length)action=anim('parry',1-g.parryFx[0].t/.26)
-      else if(v.swing)action=anim('strike',1-v.swing/blades[blade].cooldown)
-      else if(v.shot)action=anim('recoil',1-v.shot/.19)
-      else if(g.gestureEnd>t)action=anim(g.gesture,1-(g.gestureEnd-t)/.72)
-      else if(v.stopT>0)action=anim('stop',1-v.stopT/.14)
-      else if(moving)action={pose:'walk',phase:Math.floor((v.run/6.28)*8)%8,blade,...baseExtras}
-      else action={pose:'idle',phase:Math.floor((t*.48)*8)%8,blade,...baseExtras}
-      walker(c,'NICRIS',p.x,p.y,facing,a,v.run,v.shot>0,g.run.loadout,action)
-      c.globalAlpha=1
+      const v=g.p,pose=heroPose(g),down=pose.down
+      const dir=v.dodge?v.roll:v.dir
+      const facing=Math.atan2(Math.sin(dir)*pitch,Math.cos(dir))
+      const action:Motion={pose:pose.pose,phase:Math.min(7,Math.floor(pose.progress*8)),blade:g.run.loadout.blade,
+        reverse:v.combo===2,sway:v.sway,lean:v.lean,squash:down?0:v.squash,blink:down>0||Math.sin(a*.9)>.96}
+      c.save()
+      if(v.inv>0&&v.hp&&motion&&!v.hit&&Math.floor(t*11)%2)c.globalAlpha=.74
+      if(down>0){
+        disk(c,v.x-10*down,v.y,12+13*down,'#18112977',.26)
+        c.translate(v.x,v.y-10*down)
+        c.rotate((Math.cos(dir)<0?1:-1)*down*1.52)
+        c.translate(-v.x,-v.y)
+      }
+      walker(c,'NICRIS',p.x,p.y,facing,a,v.run,pose.pose==='recoil',g.run.loadout,action)
+      c.restore()
       if(g.pulse>0){
         const pic=asset('fx/relic'),r=(.52-g.pulse)*310
         if(pic)c.drawImage(pic,Math.floor(r/21)*128,0,128,128,p.x-r,p.y-r,r*2,r*2)
@@ -485,7 +509,7 @@ export class Render implements WorldRenderer{
       if(insp)marker(c,insp.x,row(insp.y)-44,a,'#d4bfff')
     }
     if(g){
-      for(const s of g.slashFx)drawSlash(c,s,pitch)
+      if(g.p.hp)for(const s of g.slashFx)drawSlash(c,s,pitch)
       for(const pf of g.parryFx){
         const pr=(1-pf.t/.26)*38+10
         c.save();c.globalAlpha=pf.t/.26
@@ -540,7 +564,7 @@ export class Render implements WorldRenderer{
         rect(c,o.x-px-1,row(o.y)-top-(m.region==='aven'?44:29),3,4,'#f5d79b')
       }
     }
-    if(g?.p.hit)rect(c,0,0,w,h,'#ff51462c')
+    if(g?.p.hit&&g.p.hp&&motion)rect(c,0,0,w,h,'#ff51462c')
     if(g?.awakening){
       c.save();c.scale(w/576,h/324)
       rect(c,0,0,576,324,grade(c,0,324,'#140d2b','#72234b','#ffc076'))

@@ -24,7 +24,7 @@ function hit(g:Game,e:Enemy,dmg:number,source:'gun'|'blade'|'burst'|'return',kno
   if(armored(e)&&source!=='burst'&&source!=='return'||shielding(e)&&source==='gun'){
     g.fx(e.x,e.y-15,'#ffc568',3);g.sound('clang');return
   }
-  e.hp-=dmg;e.flash=.09
+  e.hp-=dmg;e.flash=.09;e.reaction=.24
   if(!e.boss&&e.role!=='target'&&e.role!=='turret'&&knock>0){
     slide(g.m,e,Math.cos(fromAngle)*knock,Math.sin(fromAngle)*knock,9)
   }
@@ -34,6 +34,8 @@ function hit(g:Game,e:Enemy,dmg:number,source:'gun'|'blade'|'burst'|'return',kno
   }
   g.fx(e.x,e.y-13,e.hp<=0?'#ff9569':'#fff2cf',e.hp<=0?22:5)
   if(e.hp<=0){
+    // A detached drawing snapshot cannot be targeted, block, shoot or score again.
+    g.fallen.push({actor:{...e,warning:0,flash:0,release:0,charge:0,reaction:0,open:0,shift:0},age:0})
     g.sound('break');g.shake=2.5;g.points+=100;g.kills++
     if(e.role!=='target'&&g.kills%3===0)g.orbs.push({x:e.x,y:e.y})
   }
@@ -53,6 +55,7 @@ export function combat(g:Game,i:Input,dt:number){
     const step=p.comboTimer>0?(p.combo%3)+1:1
     p.combo=step;p.comboTimer=.95
     p.swing=step===3?blade.cooldown*.92:blade.cooldown
+    p.swingSpan=p.swing
     p.squash=step===3?.52:.28
     const mult=step===3?1.4:step===2?1.15:1
     const reach=blade.reach+(step===3?8:0)

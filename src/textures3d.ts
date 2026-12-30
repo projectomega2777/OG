@@ -22,103 +22,84 @@ function make(size:number,draw:(c:Pen)=>void):HTMLCanvasElement{
 const pick=<T>(r:ReturnType<typeof rand>,a:T[]):T=>a[Math.floor(r(a.length))]
 
 // Tileable cobblestone paving with subtle mortar cracks, warm highlights and tiny moss tufts.
-function drawCobble(c:Pen,tones:string[],mortar:string,mossCol:string,seed=17){
-  const r=rand(seed),S=64
+// Broken courses with wrapped joints. One atlas carries dozens of differently
+// cut stones. Secondary mineral patches cross the courses to break up the grid.
+function masonry(c:Pen,tones:string[],mortar:string,seed:number,roof=false,path=false){
+  const r=rand(seed),S=c.canvas.width
   rect(c,0,0,S,S,mortar)
-  const rows=8,rh=S/rows
-  for(let row=0;row<rows;row++){
-    const ox=(row%2)*6
-    let x=-8
-    while(x<S){
-      const w=8+Math.floor(r(6))
-      const col=pick(r,tones)
-      const px=x+ox,py=row*rh
-      for(const wx of [px,px-S,px+S]){
-        if(wx+w<=0||wx>=S)continue
-        rect(c,wx+1,py+1,w-2,rh-2,col)
-        rect(c,wx+2,py+1,Math.max(1,w-4),1,'#fff2dc52')
-        rect(c,wx+1,py+rh-2,w-2,1,'#3a2f4048')
-        if(w>9&&r()<.45)rect(c,wx+2+Math.floor(r(w-5)),py+2+Math.floor(r(rh-4)),2,1,'#ffffff24')
-        if(r()<.22)rect(c,wx,py+rh-1,2,1,mossCol)
+  for(let y=0;y<S;){
+    const h=Math.min(S-y,roof?8:path?9+Math.floor(r(6)):13+Math.floor(r(7)))
+    const offset=Math.floor(r(15))
+    for(let i=0;i<S;){
+      const w=Math.min(S-i,Math.floor(roof?10+r(8):path?13+r(17):21+r(28)))
+      for(const x of [i-offset,i-offset+S]){
+        if(x>S||x+w<0)continue
+        const tone=pick(r,tones)
+        rect(c,x,y,w-1,h-1,tone)
+        rect(c,x+1,y,w-3,1,'#fff2cf38')
+        rect(c,x+1,y+h-2,w-1,1,'#36283e30')
+        if(!roof){
+          rect(c,x,y,1,2,mortar)
+          rect(c,x+w-2,y+h-2,1,1,mortar)
+          if(r()<.24)rect(c,x+1,y+h-2,3,1,mortar)
+        }
+        for(let k=0;k<w*h/14;k++){
+          rect(c,x+r(w-2),y+r(h-2),1+r(4),1+r(2),r()<.5?'#ffe9c720':'#33244019')
+        }
       }
-      x+=w
+      i+=w
     }
+    y+=h
+  }
+  for(let i=0;i<S*S/54;i++){
+    const x=r(S),y=r(S),t=r()<.48?'#fff1cb15':'#3c314715'
+    rect(c,x,y,6+r(9),2+r(4),t)
+    rect(c,x-3,y+3,6,4,t)
   }
 }
-
-// Tileable rich mossy grass with pixel blades, subtle tone dither & clover specks.
+function drawCobble(c:Pen,tones:string[],mortar:string){
+  masonry(c,tones,mortar,17,false,true)
+}
 function drawGrass(c:Pen,tones:string[],flowerA:string,flowerB:string,seed=23){
-  const r=rand(seed),S=64
-  rect(c,0,0,S,S,tones[1])
-  for(let y=0;y<S;y+=2)for(let x=0;x<S;x+=2){
-    const n=Math.sin(x*.19+y*.11)*Math.cos(y*.23-x*.13)
-    const idx=Math.max(0,Math.min(tones.length-1,Math.floor((n*.5+.5)*tones.length*.85+r(1.1))))
-    rect(c,x,y,2,2,tones[idx])
-  }
-  for(let i=0;i<68;i++){
-    const x=Math.floor(r(S)),y=Math.floor(r(S))
-    rect(c,x,y,1,2,tones[0]);rect(c,x,y-1,1,1,tones[tones.length-1])
-    if(i%16===0)rect(c,x+1,y,2,2,i%32===0?flowerA:flowerB)
-  }
-}
-
-// Tileable dressed limestone ashlar blocks with beveled highlights, shadow seams & climbing moss specks.
-function drawAshlar(c:Pen,tones:string[],mortar:string,seed=41){
-  const r=rand(seed),S=64
-  rect(c,0,0,S,S,mortar)
-  const rh=8
-  for(let row=0;row<S/rh;row++){
-    const ox=(row%2)*10
-    let x=-14
-    while(x<S){
-      const w=14+Math.floor(r(9))
-      const col=pick(r,tones)
-      const py=row*rh
-      for(const wx of [x+ox,x+ox-S,x+ox+S]){
-        if(wx+w<=0||wx>=S)continue
-        rect(c,wx+1,py+1,w-2,rh-2,col)
-        rect(c,wx+1,py+1,w-3,1,'#fff2dc5c')
-        rect(c,wx+1,py+1,1,rh-2,'#fff0d436')
-        rect(c,wx+w-2,py+2,1,rh-3,'#3e31404a')
-        rect(c,wx+1,py+rh-2,w-2,1,'#42354450')
-        if(r()<.26)rect(c,wx+2+Math.floor(r(Math.max(1,w-5))),py+3,2,2,'#50404c28')
-        if(r()<.16)rect(c,wx+1,py+rh-2,3,2,'#5e733899')
+  const r=rand(seed),S=c.canvas.width
+  rect(c,0,0,S,S,tones[2])
+  for(const scale of [18,8,3]){
+    for(let i=0;i<S*S/(scale*scale)*.8;i++){
+      const x=r(S),y=r(S),col=pick(r,tones)
+      c.globalAlpha=scale===3?.35:.23
+      for(const dx of [0,-S])for(const dy of [0,-S]){
+        rect(c,x+dx,y+dy,scale*1.8,scale,col)
+        rect(c,x+dx+scale*.5,y+dy+scale,scale*.9,scale*.5,col)
       }
-      x+=w
     }
   }
+  c.globalAlpha=1
+  for(let i=0;i<S*S/54;i++){
+    const x=r(S),y=r(S)
+    rect(c,x,y,4,1,tones[1])
+    rect(c,x+2,y-1,2,1,tones[3])
+    if(r()<.035)rect(c,x,y-1,1,1,i%2?flowerA:flowerB)
+  }
 }
-
-// Tileable overlapping roof shingles (slate blue-grey, observatory teal, bakery terracotta).
+function drawAshlar(c:Pen,tones:string[],mortar:string,seed=41){
+  masonry(c,tones,mortar,seed)
+}
 function drawShingles(c:Pen,tones:string[],dark:string,hi:string,seed=59){
-  const r=rand(seed),S=64
-  rect(c,0,0,S,S,dark)
-  const rh=8,cw=8
-  for(let row=0;row<S/rh;row++){
-    const ox=(row%2)*(cw/2)
-    for(let x=-cw;x<S+cw;x+=cw){
-      const px=x+ox,py=row*rh,col=pick(r,tones)
-      rect(c,px+1,py,cw-1,rh-1,col)
-      rect(c,px+2,py+rh-2,cw-3,1,dark)
-      rect(c,px+1,py+1,cw-2,1,hi)
-      if(r()<.18)rect(c,px+2+Math.floor(r(4)),py+3,2,2,'#23253a38')
-      if(r()<.10)rect(c,px+2,py+rh-3,2,2,'#7c8f4c55')
-    }
-  }
+  masonry(c,tones,dark,seed,true)
+  for(let i=1;i<64;i+=8)rect(c,0,i,64,1,hi)
 }
-
 function drawTimber(c:Pen,base:string,dark:string,hi:string,seed=71){
-  const r=rand(seed),S=64
-  rect(c,0,0,S,S,dark)
-  for(let y=0;y<S;y+=8){
-    rect(c,0,y,S,7,base)
-    rect(c,0,y,S,1,hi)
-    for(let i=0;i<16;i++)rect(c,r(S),y+1+r(5),4+r(10),1,r()<.5?dark+'55':hi+'44')
-    rect(c,Math.floor(r(S)),y,1,7,dark)
+  const r=rand(seed)
+  rect(c,0,0,64,64,base)
+  for(let x=0;x<64;x+=8){
+    rect(c,x,0,1,64,dark)
+    rect(c,x+1,0,1,64,hi+'88')
+    const y=r(55)
+    if(r()<.45){rect(c,x+3,y,3,6,dark+'88');rect(c,x+4,y+1,1,3,hi)}
+    for(let j=0;j<19;j++)rect(c,x+1+r(6),r(64),1,2+r(14),j%2?dark+'46':hi+'47')
   }
 }
 
-// Arched leaded gothic window with stone frame, dark slate glass & soft mullions.
 function drawWindow(c:Pen){
   const S=64
   rect(c,0,0,S,S,'#87757f')
@@ -148,13 +129,20 @@ function drawDoor(c:Pen){
   rect(c,0,0,S,S,'#8b7a82')
   rect(c,8,6,48,58,'#4a322d')
   for(let x=10;x<54;x+=8){
-    rect(c,x,8,7,56,x%16===0?'#6e4736':'#623f30')
+    rect(c,x,8,7,56,x%16===2?'#6e4736':'#623f30')
     rect(c,x+1,8,1,56,'#9e6e50')
   }
   rect(c,8,20,48,5,'#352a38');rect(c,8,44,48,5,'#352a38')
   for(let x=12;x<52;x+=10){rect(c,x,21,2,2,'#b8b0c0');rect(c,x,45,2,2,'#b8b0c0')}
   disk(c,44,35,4,'#d6a354');disk(c,44,34,2,'#ffdf8e')
-  rect(c,26,12,12,8,'#2c384e');rect(c,28,14,8,4,'#7de8e8')
+  rect(c,31,9,2,55,'#382934')
+  for(let i=0;i<7;i++){
+    const w=8+i*3
+    rect(c,32-w,2+i*2,w*2,2,'#67504a')
+    rect(c,33-w,2+i*2,w*2-3,1,'#a57650')
+  }
+  disk(c,32,13,5,'#432e33');disk(c,32,13,3,'#d5a062')
+  rect(c,31,11,2,4,'#fff0b3')
 }
 
 // Vertically fractured cliff rock with cool slate shadows, warm ochre ledges & mossy top band.
@@ -164,14 +152,16 @@ function drawCliff(c:Pen,seed=89){
   rect(c,0,0,S,S,rock[1])
   for(let x=0;x<S;){
     const w=4+Math.floor(r(7))
-    const colBase=Math.floor(r(4))
+    const colBase=1+Math.floor(r(3))
     for(let y=0;y<S;y+=6){
       const depthFade=Math.floor((y/S)*2.2)
       const t=Math.max(0,Math.min(rock.length-1,colBase+3-depthFade+(r()<.3?1:0)))
       rect(c,x,y,w,6,rock[t])
       rect(c,x,y,1,6,rock[Math.min(rock.length-1,t+1)])
       if(w>4)rect(c,x+w-1,y,1,6,rock[Math.max(0,t-1)])
-      if(r()<.25)rect(c,x+1,y+4,w-2,1,'#29243866')
+      rect(c,x+r(w),y,2,2+r(6),'#e8bf981c')
+      rect(c,x-1,y+1,2+r(4),3,'#372f4c38')
+      if(r()<.22)rect(c,x+1,y+4,w-2,1,'#29243855')
     }
     x+=w
   }
@@ -188,9 +178,9 @@ function drawCliff(c:Pen,seed=89){
 function drawWater(c:Pen,seed=101){
   const r=rand(seed),S=64
   rect(c,0,0,S,S,'#285b7c')
-  for(let i=0;i<52;i++){
+  for(let i=0;i<98;i++){
     const x=Math.floor(r(S)),y=Math.floor(r(S)),w=6+Math.floor(r(12))
-    const col=r()<.5?'#36779b':r()<.75?'#4d91b2':'#224a68'
+    const col=r()<.5?'#3c779a':r()<.75?'#538aa5':'#295676'
     for(const wx of [x,x-S]){rect(c,wx,y,w,2,col)}
   }
   for(let i=0;i<20;i++){
@@ -252,7 +242,13 @@ function drawBanner(c:Pen,primary:string,shadow:string,highlight:string,trim:str
 function drawCapeBack(c:Pen){
   const S=64
   rect(c,0,0,S,S,'#5f3782')
-  for(let x=0;x<S;x+=4)rect(c,x,0,2,S,x%8===0?'#714299':'#4d2b6c')
+  for(let y=0;y<S;y+=3){
+    const fold=Math.round(Math.sin(y*.091)*3)
+    rect(c,9+fold,y,9,3,'#77488d')
+    rect(c,18+fold,y,5,3,'#673d80')
+    rect(c,44-fold,y,8,3,'#48295e')
+    rect(c,54-fold,y,3,3,'#744693')
+  }
   rect(c,0,0,S,4,'#8c5bb8')
   rect(c,2,0,3,S,'#c8a9e8')
   rect(c,59,0,3,S,'#c8a9e8')
@@ -280,6 +276,8 @@ function drawAwning(c:Pen,stripeA:string,stripeB:string){
     rect(c,x,0,8,56,col)
     rect(c,x,0,2,56,'#fff8e624')
     rect(c,x,42,8,4,'#1c132833')
+    rect(c,x+5,0,2,56,'#2917331a')
+    for(let y=3;y<56;y+=6)rect(c,x+2,y,3,1,'#fff4db24')
     // Scalloped hem cutout
     rect(c,x+1,56,6,6,col)
     rect(c,x+2,62,4,2,col)
@@ -290,11 +288,12 @@ function drawAwning(c:Pen,stripeA:string,stripeB:string){
 function drawFoliage(c:Pen,palette:string[],seed=131){
   const r=rand(seed),S=64
   c.clearRect(0,0,S,S)
+  disk(c,32,32,20,palette[2],.76)
   // Soft rounded cluster silhouette with crispy scalloped leaf edges
-  for(let i=0;i<62;i++){
+  for(let i=0;i<145;i++){
     const a=r(Math.PI*2),rad=Math.sqrt(r())*23
     const x=Math.round(32+Math.cos(a)*rad),y=Math.round(32+Math.sin(a)*rad*.92)
-    const size=3+Math.floor(r(5))
+    const size=2+Math.floor(r(5))
     const tone=Math.max(0,Math.min(palette.length-1,Math.floor(((32-y)/46+.55)*(palette.length-1)+r(1.1)-.4)))
     rect(c,x-size/2,y-size/2,size,size,palette[tone])
     if(r()<.45)rect(c,x-size/2,y-size/2,Math.max(1,size-2),2,palette[Math.min(palette.length-1,tone+1)])
@@ -399,19 +398,19 @@ export function buildTextureBank(region:Region):Record<TexKey,HTMLCanvasElement>
     :region==='thalos'?['#7b98ad','#8faec0','#6f8ca3','#a2c0cf']
     :region==='neris'?['#697282','#757f91','#5c6575','#818b9c']
     :region==='port'?['#544f5e','#4a4554','#615a6a','#45404f']
-    :['#b4a59e','#c4b2a7','#a89994','#cab8aa','#9c8e8d','#d1bfa9']
+    :['#b5a8a1','#c0b3a3','#b5aaa1','#c8b9ae','#aa9ca0','#c9bbaa']
   const grassTones=region==='veyra'?['#5c353a','#7d4949','#9c5e50','#b87559']
     :region==='thalos'?['#456982','#5c849c','#7ea4b8','#b8d8e6']
     :region==='neris'?['#2c3342','#394254','#465063','#566075']
     :region==='port'?['#282433','#342f40','#403b4f','#4c465c']
-    :['#3d5232','#516838','#6c833f','#8b9e4b','#a8b559']
+    :['#455532','#637437','#778846','#9daa57','#b5b65f']
 
-  const cobbleMortar=region==='aven'?'#645960':region==='thalos'?'#4e6d82':region==='veyra'?'#6b3e3b':region==='neris'?'#363d4d':'#2c2b3a'
+  const cobbleMortar=region==='aven'?'#938886':region==='thalos'?'#4e6d82':region==='veyra'?'#6b3e3b':region==='neris'?'#363d4d':'#2c2b3a'
   return {
-    cobble:make(64,c=>drawCobble(c,cobbleTones,cobbleMortar,region==='aven'?'#667a38':cobbleMortar)),
-    grass:make(64,c=>drawGrass(c,grassTones,region==='aven'?'#f7e088':'#d4e4f2',region==='aven'?'#c98ce0':'#ffa07a')),
-    ashlar:make(64,c=>drawAshlar(c,['#b3a098','#bfa99d','#a8948c','#c7b2a4','#9c8a84'],'#62545e')),
-    slate:make(64,c=>drawShingles(c,['#494f6e','#565d7d','#626885','#3f4562'],'#292c40','#8a91ad3a')),
+    cobble:make(256,c=>drawCobble(c,cobbleTones,cobbleMortar)),
+    grass:make(256,c=>drawGrass(c,grassTones,region==='aven'?'#f7e088':'#d4e4f2',region==='aven'?'#c98ce0':'#ffa07a')),
+    ashlar:make(64,c=>drawAshlar(c,['#b3a098','#bfa99d','#a8948c','#c7b2a4','#9c8a84'],'#8f7e7b')),
+    slate:make(64,c=>drawShingles(c,['#515771','#575e77','#60667e','#4b506b'],'#44435a','#8a91ad3a')),
     tealRoof:make(64,c=>drawShingles(c,['#345966','#426c7a','#4d7b87','#2c4d59'],'#1e333c','#9fd0d942',61)),
     clayRoof:make(64,c=>drawShingles(c,['#8e4842','#a3584b','#b56752','#7f3e3b'],'#4c2424','#f2b68840',67)),
     timber:make(64,c=>drawTimber(c,'#754b37','#422720','#a87450')),

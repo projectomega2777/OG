@@ -1,12 +1,13 @@
+import {stroke} from './combatMotion.ts'
 import {type Pen,pen,rect,line,disk,glow,gold,cyan,ice} from './paint.ts'
 import {polygon,type Point} from './illustration.ts'
 import {blades,type BladeKey} from './equipment.ts'
 import type {Expression} from './actors.ts'
 
-export type Pose='idle'|'walk'|'sprint'|'dodge'|'water'|'pickup'|'interact'|'strike'|'recoil'|'parry'|'hit'|'stop'
+export type Pose='idle'|'walk'|'sprint'|'dodge'|'water'|'pickup'|'interact'|'strike'|'recoil'|'parry'|'hit'|'stop'|'fall'|'rise'
 export interface Motion {
   pose:Pose; phase:number; blade:BladeKey
-  blink?:boolean; sway?:number; squash?:number; lean?:number
+  reverse?:boolean; blink?:boolean; sway?:number; squash?:number; lean?:number
 }
 
 // Cohesive deep plum-charcoal ink outline inspired by handcrafted indie action-RPG sprites
@@ -198,7 +199,7 @@ export function figure(c:Pen,name:string,colors:string[],x:number,y:number,a:num
   const swayStep=Math.round((m.sway||0)*5)
   const sqStep=Math.round((m.squash||0)*10)
   const leanStep=Math.round((m.lean||0)*3)
-  const key=[name,colors[0],direction,m.pose,m.phase,m.blade,m.blink?1:0,swayStep,sqStep,leanStep].join('/')
+  const key=[name,colors[0],direction,m.pose,m.phase,m.blade,m.reverse?1:0,m.blink?1:0,swayStep,sqStep,leanStep].join('/')
   let img=frames.get(key)
   if(!img){
     const v=pen(80,76);v.translate(40,62)
@@ -222,21 +223,24 @@ function paintCompactCharacter(
   const north=dy<-.35,walk=pose==='walk'||pose==='sprint',low=pose==='dodge'||pose==='pickup'||pose==='water',stopping=pose==='stop'
   const cycle=[0,.7,1,.65,0,-.7,-1,-.65][phase]
   const bounce=walk?Math.round(Math.abs(cycle)*1.8):phase>=4&&phase<=6?1:0
-  const bend=low?3.5:stopping?1.5:pose==='hit'?2:0
-  const tilt=(low?2.5:stopping?-1.2:pose==='recoil'&&phase<3?-1.8:lean*1.5)
+  const prone=pose==='fall'||pose==='rise'
+  const thrust=pose==='strike'?[-2,2,4,4,3,2,1,-1][phase]:0
+  const kick=pose==='recoil'?[3,4,3,2,1,0,0,0][phase]:0
+  const flinch=pose==='hit'?[2,4,5,4,3,2,1,0][phase]:0
+  const bend=prone?4:pose==='dodge'?6:low?3.5:stopping?1.5:pose==='parry'?3:Math.max(0,thrust*.6,flinch*.45)
+  const tilt=low?4:stopping?-1.2:lean*1.5+thrust-kick-flinch
   const wide=1-side*.42
-  const capeDrag=Math.abs(sway)*4+(walk?cycle*2.1:Math.sin(phase*.78)*1.2)
+  const capeDrag=(pose==='dodge'?7:Math.abs(thrust)+flinch)+Math.abs(sway)*4+(walk?cycle*2.1:Math.sin(phase*.78)*1.2)
   const P=(col:string,pts:Point[])=>polygon(c,col,pts)
   const shadowCol='#17122668'
 
   // Ground contact shadow anchors character firmly to terrain
-  disk(c,1,-1,12,'#14102466',.34)
-  disk(c,0,-1,6,'#100b2055',.28)
+  if(!prone){disk(c,1,-1,12,'#14102466',.34);disk(c,0,-1,6,'#100b2055',.28)}
 
   // Compact grounded boots & legs with believable alternating planting
   for(const d of [-1,1]){
-    const stride=walk?cycle*d*(pose==='sprint'?4.8:3.4):stopping?d*1.6:0
-    const lift=walk?Math.max(0,d*cycle)*2.1:0
+    const stride=walk?cycle*d*(pose==='sprint'?4.8:3.4):prone?d*2:pose==='dodge'?d*7:stopping?d*1.6:d*(Math.abs(thrust)+flinch*.6+kick*.5)
+    const lift=walk?Math.max(0,d*cycle)*2.1:pose==='dodge'&&d<0?4:0
     const hipX=d*2.7*wide,footX=hipX+side*stride
     const footY=-1.5-lift+dy*stride*.45
     const kneeY=-6.5+bend*.4-lift*.35
@@ -336,13 +340,14 @@ function paintCompactCharacter(
     let hx=d*(tw+1.1)*wide,hy=-12
     if(walk){hx-=side*d*cycle*2.8;hy+=dy*d*cycle*1.5}
     if(stopping){hx-=side*d*1.4;hy-=1}
-    const swing=m.blade==='pike'?0:(phase/7-.4)*(m.blade==='tonfa'?2.8:2.1)
+    const swing=m.blade==='pike'?0:stroke[phase]*(m.reverse?-1:1)
+    if(prone||flinch){hx-=prone?4:flinch;hy-=d<0?5:1}
     if((pose==='strike'||pose==='parry'||pose==='recoil')&&(d===1||m.blade==='tonfa'||pose==='parry')){
-      const ang=Math.atan2(dy,side)+(pose==='strike'?swing:pose==='parry'?-.6:0)
-      const reach=pose==='recoil'?9-(phase<2?2.5:0):pose==='parry'?6.5:6.5+Math.sin(phase/7*Math.PI)*4
+      const ang=Math.atan2(dy,side)+(pose==='strike'?swing:pose==='parry'?-.88*d:-kick*.07)
+      const reach=pose==='recoil'?11-kick:pose==='parry'?6.5:7+thrust
       hx=Math.cos(ang)*reach+d*2;hy=-16+Math.sin(ang)*reach
       const len=pose==='recoil'?7:m.blade==='pike'?23:m.blade==='tonfa'?9:16
-      const tx=hx+Math.cos(ang)*len,ty=hy+Math.sin(ang)*len
+      const tx=hx+Math.cos(ang)*len,ty=hy+Math.sin(ang)*len*.72
       line(c,hx,hy,tx,ty,ink,4)
       line(c,hx,hy,tx,ty,pose==='recoil'?silver:blades[m.blade].color,2)
       if(pose==='strike'||pose==='parry')line(c,hx,hy,tx,ty,ice,1)
@@ -372,7 +377,7 @@ function paintCompactCharacter(
   }
 
   // Expressive oversized compact head (~42% of total height for instant charm & readability!)
-  c.translate(Math.round(side),0)
+  c.translate(Math.round(side+(thrust-flinch-kick)*.35),prone?2:0)
   const hx=0,hy=-29
   // Back hair halo outline
   P(ink,[[hx-9,hy+1],[hx-9,hy-7],[hx-4,hy-12],[hx+4,hy-12],[hx+9,hy-7],[hx+9,hy+2],[hx+5,hy+7],[hx-5,hy+7]])
@@ -417,6 +422,7 @@ function paintCompactCharacter(
   line(c,hx-5,hy-9,hx+1,hy-10,'#ffffff38',2)
   // Signature hair/hat details readable even at wide Exploration View!
   if(hero){
+    c.translate(Math.round((flinch-thrust)*.45),walk&&Math.abs(cycle)>.8?-1:0)
     // Swept fringe, separated tufts at the nape and one folded silver lock.
     P('#161321',[[-8,-26],[-13,-30],[-10,-31],[-14,-36],[-10,-36],[-12,-42],[-5,-40],[0,-44],[3,-42],[7,-43],[11,-37],[10,-30],[6,-34],[0,-30],[0,-33],[-6,-28],[-7,-32]])
     P('#302638',[[-8,-30],[-12,-35],[-8,-34],[-10,-40],[-5,-39],[0,-42],[6,-41],[9,-36],[2,-35],[-4,-32],[-3,-35]])

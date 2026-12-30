@@ -41,6 +41,7 @@ try{
     }
     if(s.mode!=='play'){
       await keys()
+      if(s.mode==='fall'){await wait(50);continue}
       if(s.mode==='talk'){
         if(story){
           await page.waitForFunction(w=>document.querySelector('.talk p')?.textContent===w,words[count],{timeout:4500})

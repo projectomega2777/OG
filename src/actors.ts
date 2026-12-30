@@ -1,3 +1,4 @@
+import {enemyPose} from './combatMotion.ts'
 import {type Pen,rect,line,disk,glow,gold,cyan,ice,night} from './paint.ts'
 import {type Enemy,shielding,mid} from './enemies.ts'
 import {coats,type Loadout} from './equipment.ts'
@@ -26,19 +27,23 @@ export const slug=(s:string)=>s.toLowerCase().replaceAll(' ','-')
 
 // Single cohesive handcrafted pixel silhouettes for every enemy & boss role
 // (fixes the prior double-drawn flat-rect + polygon overlap bug!).
-export function robot(c:Pen,e:Enemy,t:number){
+export function robot(c:Pen,e:Enemy,t:number,down=0){
+  const {wind,kick,lean,charge,recoil}=enemyPose(e)
   const {role:r,warning,flash,dir:facing}=e
   const dir=Math.cos(facing)<0?-1:1
   const boss=r==='sentinel'||r==='warden'
-  const hot=warning>0?gold:r==='warden'?cyan:'#ff626d'
+  const hot=e.hp<=0?'#645369':warning>0?gold:r==='warden'?cyan:'#ff626d'
   const armor=flash?'#fff4ea':r==='warden'?'#424a6e':r==='sentinel'?'#593151':'#473c5c'
   const plate=flash?'#fffaf2':r==='warden'?'#6c7aa0':r==='sentinel'?'#8a4e73':'#786c8c'
   const trim=flash?ice:r==='warden'?'#8ef2f2':r==='sentinel'?'#f7ba74':'#b8adc9'
   const bob=r==='target'?0:Math.round(Math.sin(t*(r==='scout'?7:4.5)+e.x*.05)*1.4)
 
   c.save()
-  c.translate(Math.round(e.x),Math.round(mid(e)+bob))
+  c.translate(Math.round(e.x),Math.round(e.y))
   c.scale(dir,1)
+  c.translate(-3*recoil,-down*(boss?18:9))
+  c.rotate(lean*.65-down*1.49)
+  c.translate(0,Math.round(mid(e)-e.y+(e.hp>0?bob:0)+wind*3+recoil*2))
   if(boss)c.scale(1.85,1.85)
 
   const pic=asset('sprites/enemies/'+r)
@@ -53,9 +58,10 @@ export function robot(c:Pen,e:Enemy,t:number){
   }else if(r==='scout'){
     // Hovering winged reconnaissance drone — compact, expressive, distinct silhouette
     for(const d of [-1,1]){
+      c.save();c.translate(d*wind*3,-wind*5+kick*4)
       polygon(c,ink,[[d*7,-5],[d*16,-8],[d*15,2],[d*8,4]])
       polygon(c,plate,[[d*8,-4],[d*14,-6],[d*13,1],[d*8,2]])
-      rect(c,d*10-1,2,3,2+Math.round(Math.abs(Math.sin(t*19))*3),cyan)
+      rect(c,d*10-1,2,3,2+Math.round(Math.abs(Math.sin(t*19))*3),e.hp>0?cyan:ink);c.restore()
     }
     polygon(c,ink,[[-9,-7],[0,-11],[9,-7],[10,2],[4,9],[-4,9],[-10,2]])
     polygon(c,armor,[[-8,-6],[0,-9],[8,-6],[8,1],[3,7],[-3,7],[-8,1]])
@@ -67,13 +73,13 @@ export function robot(c:Pen,e:Enemy,t:number){
     disk(c,0,2,10,ink,.75);disk(c,0,1,8,armor,.7)
     polygon(c,ink,[[-9,-8],[9,-8],[11,-1],[6,5],[-6,5],[-11,-1]])
     polygon(c,plate,[[-7,-6],[7,-6],[9,-1],[5,3],[-5,3],[-9,-1]])
-    rect(c,4,-3,10,4,ink);rect(c,5,-2,8,2,hot)
+    rect(c,4,-3,11+wind*4-kick*5,4,ink);rect(c,5,-2,9+wind*4-kick*5,2,hot)
     disk(c,0,-2,3.5,ink);disk(c,0,-2,2,hot)
   }else{
     // Armored walker / rusher / guard / Warden / Sentinel — clean cohesive crest & shoulder plates
     const wide=boss?12:r==='guard'?10:8
     // Grounded piston legs
-    const stride=warning>0?1:0
+    const stride=warning>0?1:Math.round(Math.sin(e.stride||0)*(charge?3:1))
     for(const d of [-1,1]){
       rect(c,d*(wide*.5)-3,5+stride*d,6,8,ink)
       rect(c,d*(wide*.5)-2,6+stride*d,4,6,plate)
@@ -81,10 +87,13 @@ export function robot(c:Pen,e:Enemy,t:number){
     }
     // Swept shoulder pauldrons
     for(const d of [-1,1]){
+      c.save();c.translate(d*wind*2,-4*wind+3*kick)
+      line(c,d*wide,-4,d*wide+charge*7-kick*4,7-8*wind,ink,5)
+      line(c,d*wide,-4,d*wide+charge*7-kick*4,6-8*wind,plate,3)
       polygon(c,ink,[[d*4,-10],[d*(wide+6),-12],[d*(wide+7),-2],[d*(wide+1),4],[d*5,1]])
       polygon(c,plate,[[d*5,-9],[d*(wide+4),-10],[d*(wide+5),-2],[d*(wide),2],[d*6,0]])
       line(c,d*6,-9,d*(wide+4),-10,trim)
-      rect(c,d*(wide+2)-1,-5,2,5,hot)
+      rect(c,d*(wide+2)-1,-5,2,5,hot);c.restore()
     }
     // Armored torso chassis
     polygon(c,ink,[[-wide,-10],[wide,-10],[wide-1,5],[4,9],[-4,9],[-wide+1,5]])
@@ -112,7 +121,7 @@ export function robot(c:Pen,e:Enemy,t:number){
     rect(c,-5,-14,11,4,ink)
     rect(c,-2,-13,7,2,hot);rect(c,3,-13,2,1,ice)
     // Heavy directional riot shield for guard units
-    if(shielding(e)){
+    if(e.hp>0&&shielding(e)){
       polygon(c,ink,[[10,-15],[17,-12],[17,11],[10,14]])
       polygon(c,'#c95e36',[[11,-13],[15,-11],[15,10],[11,12]])
       line(c,14,-11,14,10,gold,2)
@@ -128,7 +137,7 @@ export function robot(c:Pen,e:Enemy,t:number){
     glow(c,0,-8,11,'#ff7c4d3e')
   }
   c.restore()
-  if(!boss&&e.hp<e.max){
+  if(e.hp>0&&!boss&&e.hp<e.max){
     rect(c,e.x-11,mid(e)-23,22,3,ink)
     rect(c,e.x-10,mid(e)-22,Math.round(20*e.hp/e.max),1,'#ff8c71')
   }

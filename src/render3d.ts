@@ -1,3 +1,4 @@
+import {enemyPose,heroPose,impacts,stroke,topple} from './combatMotion.ts'
 // Retro pixel-textured WebGL 3D rear third-person world renderer.
 // Read-only consumer of Game & World; shares Camera.view3d matrices 1:1 with ray-to-ground aim.
 // Uses its own <canvas id="world3d"> surface so existing 2D/2.5D <canvas id="world"> stays intact.
@@ -35,26 +36,20 @@ uniform float uStars;
 float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 void main(){
   // Shift horizon line according to camera pitch
-  float hLine=clamp(0.46+uPitch*0.65,0.22,0.72);
+  float hLine=clamp(0.5+tan(uPitch)*.96,.5,1.0);
   float t=clamp((vUv.y-hLine)/(1.0-hLine+0.001),0.0,1.0);
   vec3 col=mix(uHorizon,uMid,smoothstep(0.0,0.45,t));
   col=mix(col,uZenith,smoothstep(0.35,1.0,t));
   if(vUv.y<hLine){
     col=mix(uHorizon,uMid*0.62,clamp((hLine-vUv.y)*2.8,0.0,1.0));
   }
-  // Flatter, wider layered cumulus clouds drifting horizontally with yaw (matches Image 3 horizon!)
-  vec2 px=floor(vec2(vUv.x*160.0+(uYaw*32.0)+uTime*0.45,vUv.y*96.0));
-  float band=smoothstep(hLine+0.02,hLine+0.14,vUv.y)*(1.0-smoothstep(hLine+0.28,hLine+0.50,vUv.y));
-  if(band>0.01){
-    float c1=sin(px.x*0.075+0.6)*0.5+0.5;
-    float c2=sin(px.x*0.16+2.1)*cos(px.y*0.42)*0.5+0.5;
-    float puffs=(c1*0.62+c2*0.38)*band;
-    float mask=step(0.36,puffs);
-    float lit=step(0.46,puffs+(vUv.y-hLine)*0.32);
-    if(mask>0.5){
-      col=mix(col,mix(uCloudLo,uCloudHi,lit),0.78);
-    }
-  }
+  // Coarse cloud banks broken into lit shelves and cool undersides.
+  vec2 px=floor(vec2(vUv.x*310.0+uYaw*170.0+uTime*1.3,vUv.y*176.0));
+  float band=smoothstep(hLine,hLine+0.10,vUv.y);
+  float v=sin(px.x*.046+sin(px.y*.29))*.28+cos(px.x*.013+px.y*.26)*.29
+    +sin(px.y*.64+px.x*.057)*.18+hash(floor(px/3.0))*.19+hash(px)*.09;
+  float cloud=smoothstep(.31,.76,v)*band;
+  col=mix(col,mix(uCloudLo,uCloudHi,smoothstep(.29,.82,v)),cloud*.71);
   // Subtle pixel stars at night
   if(uStars>0.05&&vUv.y>hLine+0.08){
     vec2 sp=floor(vec2(vUv.x*140.0+uYaw*42.0,vUv.y*80.0));
@@ -124,25 +119,30 @@ float bayer4(vec2 p){
 
 void main(){
   vec4 tex=texture2D(uTex,vUv+uUvScroll);
+  if(abs(uUvScroll.y)>.001){
+    bool falls=uEmissive>.1;
+    vec2 uv=vUv+uUvScroll;
+    uv.x+=.022*sin(vUv.y*7.0+uTime*2.0+vWorld.x*.08);
+    tex.rgb=mix(texture2D(uTex,uv).rgb,texture2D(uTex,uv*1.64+vec2(.31,uTime*.19)).rgb,.36);
+    if(!falls&&vWorld.y<0.0)tex.rgb*=.93+.07*sin(vWorld.x*.12+sin(vWorld.z*.06));
+    if(falls)tex.rgb=mix(tex.rgb,vec3(.8,.93,1.),.62*(1.-smoothstep(-52.,-37.,vWorld.y)));
+  }
   if(uAlphaCut>0.1&&tex.a<0.45)discard;
   float dist=length(vWorld-uCamEye);
-  // Prevent any tree crown or banner from ever filling the camera lens!
-  if(uAlphaCut>0.5&&dist<54.0){
-    float keep=clamp((dist-18.0)/36.0,0.0,1.0);
-    if(bayer4(gl_FragCoord.xy)>=keep)discard;
-  }
-  if(uOccludeFade>0.5&&vWorld.y>26.0){
-    vec3 seg=uPlayerPos-uCamEye;
-    float sl2=dot(seg,seg);
-    float proj=clamp(dot(vWorld-uCamEye,seg)/(sl2+0.001),0.0,1.0);
-    if(proj>0.14&&proj<0.86){
-      vec3 closest=uCamEye+seg*proj;
-      float d=length(vWorld.xz-closest.xz);
-      float dy=abs(vWorld.y-closest.y);
-      if(d<18.0&&dy<42.0){
-        if(bayer4(gl_FragCoord.xy)<0.52)discard;
-      }
+  // Clear the entire near sightline, including feet behind a parapet. Keep
+  // the aperture narrow near the lens and leave the ground below it intact.
+  if(uOccludeFade>0.5&&vWorld.y>1.5){
+    vec3 line=uPlayerPos-uCamEye;
+    float f=dot(vWorld-uCamEye,line)/dot(line,line);
+    float front=dot(vWorld.xz-uPlayerPos.xz,uCamEye.xz-uPlayerPos.xz);
+    if(f>0.0&&f<1.06&&(front>0.0||vWorld.y>46.0)){
+      vec3 off=vWorld-uCamEye-line*f;
+      float width=uOccludeFade>1.5?29.0+25.0*f:10.0+10.0*f;
+      float edge=length(off*vec3(1.0,.62,1.0))/width;
+      if(edge<.88||dist<19.0)discard;
+      if(edge<1.32&&bayer4(gl_FragCoord.xy)>smoothstep(.88,1.32,edge))discard;
     }
+    if(uAlphaCut>0.5&&dist<(uOccludeFade>1.5?100.0:58.0))discard;
   }
   vec3 N=normalize(vNorm);
   float ndl=dot(N,uSunDir);
@@ -150,8 +150,10 @@ void main(){
   float diff=smoothstep(-0.15,0.85,ndl);
   // Calibrated matte sunlight + cool indigo bounce shadow (zero clipped white awnings, zero specular bloom!)
   vec3 amb=mix(uGroundAmb,uSkyAmb,N.y*0.5+0.5);
-  vec3 lit=tex.rgb*vCol*(amb*0.78+uSunCol*diff*0.54);
-  if(uEmissive>0.5)lit=tex.rgb*vCol*1.04;
+  vec3 lit=tex.rgb*vCol*(amb*.94+uSunCol*diff*.55);
+  if(abs(uUvScroll.y)>.001)lit=mix(lit,tex.rgb*vCol,.29);
+  if(uAlphaCut<.5&&vWorld.y>0.)lit*=.86+.14*smoothstep(.0,12.,vWorld.y);
+  if(uEmissive>0.5)lit=tex.rgb*vCol*(.96-.15*smoothstep(.43,.63,uSkyAmb.g));
   float fog=clamp((dist-uFogNear)/(uFogFar-uFogNear),0.0,0.92);
   vec3 finalCol=mix(lit,uFogCol,fog*(1.0-uEmissive*0.6));
   gl_FragColor=vec4(finalCol,1.0);
@@ -177,16 +179,20 @@ varying vec3 vCol;
 void main(){
   vec2 wuv=vWorld.xz/uWorldSize;
   vec3 m=texture2D(uMask,wuv).rgb;
-  vec2 tileUv=vWorld.xz/36.0;
+  vec2 tileUv=vWorld.xz/172.0;
   vec3 cob=texture2D(uCobble,tileUv).rgb;
-  vec3 grs=texture2D(uGrass,tileUv*0.85).rgb;
-  float road=smoothstep(0.28,0.68,m.r);
+  vec3 grs=texture2D(uGrass,tileUv*1.14).rgb;
+  vec3 patch=texture2D(uGrass,tileUv.yx*.36).rgb;
+  grs=mix(grs,patch,.25);
+  cob=mix(cob,texture2D(uCobble,tileUv*0.61+.13).rgb,.16);
+  float road=smoothstep(.14,.79,m.r+(grs.g-patch.g)*1.18);
   vec3 base=mix(grs,cob,road);
   // Soft pale trim at landmark pads (m.g)
   if(m.g>0.25)base=mix(base,vec3(0.86,0.79,0.68),0.26*m.g);
   // Grounded ambient occlusion shadow underneath buildings, walls and tree canopies (m.b)
-  base*=mix(1.0,0.60,clamp(m.b,0.0,1.0));
-  vec3 lit=base*(uSkyAmb*0.88+uSunCol*0.58);
+  float daylight=.28+.38*max(uSunDir.y,0.);
+  vec3 lit=base*(uSkyAmb*.83+uSunCol*daylight*(1.-m.b*.84));
+  lit*=1.-m.b*.16;
   float dist=length(vWorld-uCamEye);
   float fog=clamp((dist-uFogNear)/(uFogFar-uFogNear),0.0,0.92);
   gl_FragColor=vec4(mix(lit,uFogCol,fog),1.0);
@@ -221,7 +227,7 @@ void main(){
   vec3 N=normalize(vNorm);
   float diff=max(0.0,dot(N,uSunDir))*0.65+max(0.0,-dot(N,uSunDir))*0.12;
   vec3 amb=mix(uGroundAmb,uSkyAmb,N.y*0.5+0.5);
-  vec3 lit=uUnlit>0.5?base:base*(amb*1.04+uSunCol*diff*0.72);
+  vec3 lit=uUnlit>0.5?base:base*(amb*1.08+uSunCol*diff*.75+vec3(.105,.085,.085));
   float dist=length(vWorld-uCamEye);
   float fog=clamp((dist-uFogNear)/(uFogFar-uFogNear),0.0,0.90);
   gl_FragColor=vec4(mix(lit,uFogCol,fog*(1.0-uUnlit*0.65)),uAlpha);
@@ -247,29 +253,29 @@ function getPalette(region:Region,phase:TimePhase,isRoom:boolean):Palette{
   if(isRoom)return {
     zenith:[.07,.06,.14],mid:[.12,.10,.20],horizon:[.18,.15,.26],
     cloudHi:[.30,.26,.40],cloudLo:[.16,.14,.26],
-    sunDir:[.32,.85,.42],sunCol:[1.02,.88,.72],
+    sunDir:[.32,.85,.42],sunCol:[1.02,.94,.82],
     skyAmb:[.48,.44,.58],groundAmb:[.28,.24,.36],
     fogCol:[.14,.12,.22],fogNear:320,fogFar:1050,stars:0
   }
   if(region==='neris')return {
     zenith:[.12,.18,.30],mid:[.24,.33,.46],horizon:[.42,.52,.64],
     cloudHi:[.70,.78,.86],cloudLo:[.42,.50,.62],
-    sunDir:[-.48,.68,.55],sunCol:[.92,.96,1.04],
+    sunDir:[-.48,.68,.55],sunCol:[.67,.76,.92],
     skyAmb:[.48,.56,.70],groundAmb:[.24,.28,.38],
     fogCol:[.40,.50,.62],fogNear:280,fogFar:1220,stars:0.25
   }
   if(region==='thalos')return {
     zenith:[.18,.30,.46],mid:[.38,.56,.70],horizon:[.68,.82,.90],
     cloudHi:[.92,.97,1.0],cloudLo:[.62,.76,.88],
-    sunDir:[-.52,.64,.56],sunCol:[.96,1.0,1.08],
+    sunDir:[-.52,.64,.56],sunCol:[.66,.8,.94],
     skyAmb:[.58,.68,.82],groundAmb:[.30,.38,.50],
     fogCol:[.62,.76,.86],fogNear:280,fogFar:1260,stars:0.15
   }
   if(region==='veyra')return {
     zenith:[.20,.11,.24],mid:[.48,.24,.34],horizon:[.82,.52,.44],
     cloudHi:[.98,.78,.64],cloudLo:[.64,.38,.46],
-    sunDir:[-.58,.52,.62],sunCol:[1.08,.76,.56],
-    skyAmb:[.56,.40,.54],groundAmb:[.30,.20,.30],
+    sunDir:[-.58,.52,.62],sunCol:[.94,.78,.69],
+    skyAmb:[.46,.48,.62],groundAmb:[.30,.20,.30],
     fogCol:[.72,.46,.44],fogNear:260,fogFar:1180,stars:0.2
   }
   if(region==='port')return {
@@ -283,7 +289,7 @@ function getPalette(region:Region,phase:TimePhase,isRoom:boolean):Palette{
   if(phase==='night')return {
     zenith:[.07,.08,.20],mid:[.16,.18,.34],horizon:[.30,.30,.50],
     cloudHi:[.46,.46,.66],cloudLo:[.22,.22,.40],
-    sunDir:[-.40,.72,.56],sunCol:[.68,.76,1.0],
+    sunDir:[-.40,.72,.56],sunCol:[.49,.58,.82],
     skyAmb:[.34,.36,.54],groundAmb:[.18,.18,.30],
     fogCol:[.26,.28,.46],fogNear:240,fogFar:1150,stars:0.85
   }
@@ -303,11 +309,11 @@ function getPalette(region:Region,phase:TimePhase,isRoom:boolean):Palette{
   }
   // Morning (signature Image 3 warm apricot-lavender sky!)
   return {
-    zenith:[.30,.36,.60],mid:[.58,.54,.72],horizon:[.90,.76,.68],
+    zenith:[.30,.36,.60],mid:[.62,.65,.83],horizon:[.9,.82,.78],
     cloudHi:[.98,.90,.80],cloudLo:[.70,.60,.72],
     sunDir:[-.58,.58,.56],sunCol:[1.02,.88,.72],
-    skyAmb:[.58,.56,.72],groundAmb:[.34,.32,.40],
-    fogCol:[.74,.68,.74],fogNear:240,fogFar:1220,stars:0
+    skyAmb:[.59,.61,.71],groundAmb:[.39,.37,.46],
+    fogCol:[.60,.64,.77],fogNear:245,fogFar:1420,stars:0
   }
 }
 
@@ -341,17 +347,18 @@ class DynBuf {
   obox(
     px:number,py:number,pz:number,yaw:number,
     ox:number,oy:number,oz:number,w:number,h:number,d:number,
-    col:[number,number,number],shade=0.80
+    col:[number,number,number],shade=0.84,pitch=0
   ){
     const cs=Math.cos(yaw),sn=Math.sin(yaw)
+    const cp=Math.cos(pitch),sp=Math.sin(pitch)
     // Local +Z = forward (cs, 0, sn); Local +X = right (-sn, 0, cs); Local +Y = up
     const toW=(lx:number,ly:number,lz:number):[number,number,number]=>[
-      px+(-sn)*(ox+lx)+cs*(oz+lz),
-      py+oy+ly,
-      pz+cs*(ox+lx)+sn*(oz+lz)
+      px+(-sn)*(ox+lx)+cs*(oz+lz*cp+ly*sp),
+      py+oy+ly*cp-lz*sp,
+      pz+cs*(ox+lx)+sn*(oz+lz*cp+ly*sp)
     ]
     const nW=(nx:number,ny:number,nz:number):[number,number,number]=>[
-      (-sn)*nx+cs*nz,ny,cs*nx+sn*nz
+      (-sn)*nx+cs*(nz*cp+ny*sp),ny*cp-nz*sp,cs*nx+sn*(nz*cp+ny*sp)
     ]
     const hw=w*.5,hd=d*.5,hh=h*.5
     const dark:[number,number,number]=[col[0]*shade,col[1]*shade,col[2]*shade]
@@ -420,6 +427,21 @@ class DynBuf {
     this.push(c[0],c[1],c[2],nx,.2,nz,1,v0,col)
     this.push(d[0],d[1],d[2],nx,.2,nz,0,v0,col)
   }
+  // Rotate only vertices written since the joint marker. Use the same basis
+  // for the normals, the lit body, the weapon and the cloth ribbon.
+  bend(start:number,x:number,y:number,z:number,yaw:number,angle:number,lift=0){
+    if(!angle&&!lift)return
+    const c=Math.cos(yaw),s=Math.sin(yaw),a=Math.cos(angle),b=Math.sin(angle)
+    const v=this.data
+    for(let i=start;i<this.len;i+=VSTRIDE){
+      for(let j=i;j<=i+3;j+=3){
+        const pos=i===j,up=v[j+1]-(pos?y:0)
+        const f=(v[j]-(pos?x:0))*c+(v[j+2]-(pos?z:0))*s
+        const df=f*(a-1)+up*b
+        v[j]+=c*df;v[j+1]+=up*(a-1)-f*b+(pos?lift:0);v[j+2]+=s*df
+      }
+    }
+  }
   view(){return this.data.subarray(0,this.len)}
 }
 
@@ -479,11 +501,12 @@ function uploadTex(gl:WebGLRenderingContext,src:HTMLCanvasElement,repeat=true,ne
   const tex=gl.createTexture()!
   gl.bindTexture(gl.TEXTURE_2D,tex)
   gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,0)
-  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,nearest?gl.NEAREST:gl.LINEAR)
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,repeat&&src.width>1?gl.NEAREST_MIPMAP_LINEAR:nearest?gl.NEAREST:gl.LINEAR)
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,nearest?gl.NEAREST:gl.LINEAR)
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,repeat?gl.REPEAT:gl.CLAMP_TO_EDGE)
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,repeat?gl.REPEAT:gl.CLAMP_TO_EDGE)
   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,src)
+  if(repeat&&src.width>1)gl.generateMipmap(gl.TEXTURE_2D)
   return tex
 }
 function uploadMesh(gl:WebGLRenderingContext,arr:Float32Array):GpuMesh{
@@ -614,7 +637,7 @@ export class Render3D {
   private emitHero(g:Game,t:number,motion:boolean){
     const p=g.p,d=this.dyn,u=this.dynUnlit
     const style=coats[g.run.loadout?.look||'envoy']
-    const cloth=hexRGB(p.hit?'#f5948c':style.cloth)
+    const cloth=hexRGB(p.hit&&p.hp?'#f5948c':style.cloth)
     const hair=hexRGB(style.hair)
     const skin=hexRGB('#b87556')
     const silver=hexRGB('#cfd2de')
@@ -623,95 +646,130 @@ export class Render3D {
     const boot=hexRGB('#302634')
     const trousers=hexRGB('#2c2838')
     const prism=hexRGB('#5cf6f4')
-    const flash=Boolean(p.hit)
-
-    const moving=Math.hypot(p.vx||0,p.vy||0)>8
-    const walk=moving?Math.sin(p.run):0
-    const bob=moving?Math.abs(Math.sin(p.run))*2.0:(motion?Math.sin(t*2.4)*0.45:0)
-    const lean=p.dodge?0.25:moving?0.08:0
-    const yaw=p.dir
-    const stride=p.dodge?5.5:moving?4.2:0
-    const liftL=moving?Math.max(0,walk)*2.8:0
-    const liftR=moving?Math.max(0,-walk)*2.8:0
-
-    // Soft translucent ground contact shadow (rendered in alpha-blended shadow pass!)
-    this.dynShadow.ring(p.x,0.35,p.y,0,9.5,14,[.10,.08,.18])
-
-    // Boots & banded silver straps + slim heroic trousers (alternating stride!)
-    d.obox(p.x,3.8+liftL,p.y,yaw,-2.6,0,walk*stride,3.6,7.6,4.4,boot)
-    d.obox(p.x,6.2+liftL,p.y,yaw,-2.6,0,walk*stride,4.0,1.2,4.8,silver)
-    d.obox(p.x,11+liftL*.5,p.y,yaw,-2.6,0,walk*stride*.5,3.8,9,4.2,trousers)
-    d.obox(p.x,3.8+liftR,p.y,yaw,2.6,0,-walk*stride,3.6,7.6,4.4,boot)
-    d.obox(p.x,6.2+liftR,p.y,yaw,2.6,0,-walk*stride,4.0,1.2,4.8,silver)
-    d.obox(p.x,11+liftR*.5,p.y,yaw,2.6,0,-walk*stride*.5,3.8,9,4.2,trousers)
-
-    // Tapered charcoal envoy tunic + brown belt + hip pouch + diagonal envoy strap
-    d.obox(p.x,20.5+bob,p.y,yaw,0,0,lean*3,10.2,11.5,6.6,cloth,0.78)
-    d.obox(p.x,16.0+bob,p.y,yaw,0,0,lean*1.5,10.8,2.2,7.2,leather)
-    d.obox(p.x,15.6+bob,p.y,yaw,5.8,0,-1.0,3.2,4.8,3.6,leather)
-    d.obox(p.x,16.2+bob,p.y,yaw,0,0,3.7,2.8,2.4,1.0,silver)
-    // High violet scarf wrap
-    d.obox(p.x,26.8+bob,p.y,yaw,0,0,lean*3,9.6,3.0,7.2,hexRGB('#5c397f'))
-
-    // Silver angled shoulder pauldrons with crisp trim
-    d.obox(p.x,26.0+bob,p.y,yaw,-6.5,0,lean*3,4.4,3.4,5.8,silver)
-    d.obox(p.x,26.9+bob,p.y,yaw,-6.9,0,lean*3,3.0,1.2,3.0,silverHi)
-    d.obox(p.x,26.0+bob,p.y,yaw,6.5,0,lean*3,4.4,3.4,5.8,silver)
-    d.obox(p.x,26.9+bob,p.y,yaw,6.9,0,lean*3,3.0,1.2,3.0,silverHi)
-
-    // Slimmer arms with cuffed sleeves + swinging blade/recoil pose!
-    const armSwing=moving?walk*3.8:0
-    const rightFwd=p.swing>0?6.5:p.shot>0?5.5:-armSwing
-    const rightUp=p.swing>0?2.5:p.shot>0?1.8:0
-    d.obox(p.x,19.8+bob,p.y,yaw,-6.8,0,armSwing,3.2,8.8,3.4,cloth)
-    d.obox(p.x,14.5+bob,p.y,yaw,-6.8,0,armSwing,2.8,3.2,2.8,skin)
-    d.obox(p.x,19.8+bob+rightUp,p.y,yaw,6.8,0,rightFwd,3.2,8.8,3.4,cloth)
-    d.obox(p.x,14.5+bob+rightUp,p.y,yaw,6.8,0,rightFwd,2.8,3.2,2.8,skin)
-
-    // Glowing cyan crystalline Iris prism mounted on NICRIS's right wrist (Image 3 landmark!)
+    const {pose,progress,down}=heroPose(g)
+    const moving=pose==='walk',walk=moving?Math.sin(p.run):0
+    const dodge=pose==='dodge'?Math.sin(progress*Math.PI):0
+    const kick=pose==='recoil'?(1-progress)**2:0
+    const parry=pose==='parry'?1-progress*.5:0
+    const hurt=pose==='hit'?Math.sin(Math.PI*Math.sqrt(progress)):0
+    const strike=pose==='strike',phase=Math.min(7,Math.floor(8*progress))
+    const cut=strike?stroke[phase]*(p.combo===2?-1:1):0
+    const drive=strike?[-.4,.6,1,1,.86,.52,.26,-.2][phase]:0
+    const yaw=p.dodge?p.roll:p.dir
     const cs=Math.cos(yaw),sn=Math.sin(yaw)
-    const wx=p.x+(-sn)*8.6+cs*(rightFwd+0.4)
-    const wz=p.y+cs*8.6+sn*(rightFwd+0.4)
-    u.diamond(wx,16.2+bob+rightUp,wz,2.2,prism)
-
-    // Active blade weapon silhouette during melee swing or when selected
-    const activeW=g.run.activeWeapon
-    if(p.swing>0||activeW&&activeW!=='sidearm'){
-      const bCol=hexRGB(blades[g.run.loadout?.blade||'pulse'].color)
-      const len=p.swing>0?22:13
-      const sx=p.x+(-sn)*8.4+cs*(rightFwd+len*.45)
-      const sz=p.y+cs*8.4+sn*(rightFwd+len*.45)
-      u.obox(sx,17.2+bob+rightUp,sz,yaw+(p.swing>0?0.6:0.1),0,0,0,2.0,2.0,len,bCol)
+    const body=d.len,gear=u.len,hem=this.cape.len
+    const bob=(moving?Math.abs(walk)*1.25:motion?Math.sin(t*2.4)*.34:0)-dodge*6-hurt*2-parry*2-down*2
+    const box=(x:number,y:number,z:number,w:number,h:number,depth:number,col:ReturnType<typeof hexRGB>,angle=0)=>
+      d.obox(p.x,0,p.y,yaw,x,y,z,w,h,depth,col,.88,angle)
+    const link=(x:number,y:number,z:number,y2:number,z2:number,w:number,col:ReturnType<typeof hexRGB>)=>
+      box(x,(y+y2)/2,(z+z2)/2,w,Math.hypot(y-y2,z-z2)+.9,w,col,Math.atan2(z-z2,y-y2))
+    this.shadow(p.x,p.y,10,yaw,down)
+    // Boots stay planted while knees absorb the torso's weight.
+    for(const side of [-1,1]){
+      const x=side*2.85
+      const z=side*(walk*4.7+dodge*7+drive*3+parry*3+down*2)
+      const foot=1.7+Math.max(0,walk*side)*2.5+(side<0?3*dodge:0)
+      const knee=8.3+bob*.45,front=z*.54+1.3+dodge*3+hurt*1.5
+      box(x,foot,z+.7,4.4,3.4,6.4,boot)
+      link(x,knee,front,foot,z,3.85,boot)
+      box(x,knee-1,front,4.3,1.35,4.4,side<0?silver:leather)
+      link(x,15+bob,0,knee,front,4.55,trousers)
+      box(x,knee+.8,front+1,4.8,3.4,3.2,cloth)
     }
-
-    // Neck, slightly slimmer heroic head, expressive eyes & swept multi-tuft hair with silver streak!
-    d.obox(p.x,29.0+bob,p.y,yaw,0,0,lean*3,3.6,3.0,3.6,skin)
-    d.obox(p.x,33.6+bob,p.y,yaw,0,0,lean*3,7.8,7.8,7.6,skin)
-    d.obox(p.x,33.8+bob,p.y,yaw,-1.9,0,3.9+lean*3,1.4,1.8,0.6,hexRGB('#1b1626'))
-    d.obox(p.x,33.8+bob,p.y,yaw,1.9,0,3.9+lean*3,1.4,1.8,0.6,hexRGB('#1b1626'))
-    // Swept multi-tuft dark spiky hair fanning behind nape (Image 3 silhouette!)
-    d.obox(p.x,37.0+bob,p.y,yaw,0,0,-.8+lean*3,9.2,4.4,9.2,hair)
-    d.obox(p.x,35.6+bob,p.y,yaw,-2.2,0,-5.0+lean*3,5.2,3.4,5.4,hair)
-    d.obox(p.x,37.6+bob,p.y,yaw,-3.4,0,-6.6+lean*3,3.8,2.6,5.2,hair)
-    d.obox(p.x,33.0+bob,p.y,yaw,-1.4,0,-5.4+lean*3,4.8,3.0,4.8,hair)
-    d.obox(p.x,31.2+bob,p.y,yaw,0.8,0,-4.4+lean*3,4.4,2.4,3.8,hair)
-    // Signature sweeping SILVER-WHITE hair streak on right temple & fringe!
-    d.obox(p.x,36.6+bob,p.y,yaw,3.6,0,0.4+lean*3,2.4,4.2,6.8,silverHi)
-    d.obox(p.x,33.6+bob,p.y,yaw,4.0,0,-0.4+lean*3,1.8,3.2,5.0,silver)
-
-    // Animated 4-segment flowing violet heraldic cape with pale lilac diamond crest!
-    const swayBase=(motion?Math.sin(t*3.0)*2.2:0)+(p.sway||0)*5.2
-    const billow=(moving?9.0+Math.abs(walk)*3.6:4.2)+(p.dodge?6.5:0)
-    const cTint:[number,number,number]=flash?[1.25,.85,.85]:[1,1,1]
-    const segs=4
-    for(let i=0;i<segs;i++){
-      const f0=i/segs,f1=(i+1)/segs
-      const yTop=27.2+bob-f0*21,yBot=27.2+bob-f1*21
-      const zTop=-3.0-f0*f0*billow,zBot=-3.0-f1*f1*billow
-      const wTop=9.6+f0*7.5,wBot=9.6+f1*7.5
-      const sw0=swayBase*f0*f0,sw1=swayBase*f1*f1
-      this.cape.capeQuad(p.x,0,p.y,yaw,yTop,yBot,zTop,zBot,wTop,wBot,sw0,sw1,f0,f1,cTint)
+    const torso=d.len
+    box(0,20.5+bob,0,10.8,12.8,7.4,cloth)
+    box(0,24+bob,0,12.6,5.8,7.6,cloth)
+    box(0,15.8+bob,0,11.6,2.6,8.2,leather)
+    box(5.8,14.6+bob,-1,3.4,5.6,4.4,leather)
+    box(5.8,15.3+bob,1.3,3.4,1.3,1.2,silver)
+    box(0,16+bob,4.25,3,2.2,1,hexRGB('#f5c88e'))
+    for(let j=0;j<6;j++)box(-4.5+j*1.65,25+bob-j*1.45,3.9,2.5,2,.85,leather)
+    box(0,27+bob,0,11,3.8,8.7,hexRGB('#6f4387'))
+    box(0,28.6+bob,0,10.6,1.1,8.9,hexRGB('#ac7cc5'))
+    box(-3.5,26.6+bob,4.5,2.2,2.2,1,silverHi)
+    for(const side of [-1,1]){
+      const x=side*7.25,right=side>0
+      const h=right?(strike?7+drive*3:pose==='recoil'?8+kick*2:0):hurt*3
+      const handY=15.3+bob+h+parry*9+dodge*2
+      const handZ=-side*walk*4+(right?(strike?6+6*drive:pose==='recoil'?10-5*kick:0):-drive*4)+parry*7-dodge*5
+      const elbowY=19.8+bob+h*.28+parry*2,elbowZ=handZ*.48-1.9
+      link(x,25+bob,0,elbowY,elbowZ,4.1,cloth)
+      link(x,elbowY,elbowZ,handY,handZ,3.25,skin)
+      box(x,handY+.9,handZ,3.7,2.8,3.9,boot)
+      box(x,handY-1,handZ+.4,3.3,2.7,3.5,skin)
+      box(x,25.5+bob,0,5.2,3.6,6.6,silver)
+      box(x,27.35+bob,0,3.8,1,4.8,silverHi)
+      box(x,24.1+bob,0,5.25,1.1,6.7,hexRGB('#726581'))
+      if(!right)continue
+      const wx=p.x-sn*x+cs*handZ,wz=p.y+cs*x+sn*handZ
+      u.diamond(wx-sn*2,handY+1,wz+cs*2,1.95,prism)
+      if(pose==='recoil'){
+        box(x,handY,handZ+2,3,4,3,leather)
+        box(x,handY+1.7,handZ+4,3.2,2.8,9,silver,-kick*.35)
+        if(progress<.26)u.diamond(wx+cs*10,handY+2+2*kick,wz+sn*10,3,hexRGB('#ffebbd'))
+      }else if(strike||parry||(!down&&g.run.activeWeapon!=='sidearm')){
+        const blade=g.run.loadout.blade
+        const len=blade==='pike'?30:blade==='tonfa'?12:22
+        const turn=yaw+(parry?-.88:blade==='pike'?0:strike?cut:.25)
+        const pitch=parry?-.8:strike?-.13+drive*.24:.52
+        d.obox(wx,handY,wz,turn,0,0,1,6,2,2,silver)
+        const edge=(col:ReturnType<typeof hexRGB>,r:number,dy:number,buf:DynBuf)=>
+          buf.obox(wx,handY,wz,turn,0,dy-Math.sin(pitch)*len/2,Math.cos(pitch)*len/2+1,r,r,len,col,.89,pitch)
+        edge(silver,2.6,0,d);edge(hexRGB(blades[blade].color),1.15,1.1,u)
+      }
     }
+    // Sculpted swept fringe, dark nape, layered silver lock and blinking face.
+    const head=d.len
+    box(0,29+bob,0,5,4,5,skin)
+    box(0,34.1+bob,0,9.7,9.2,9.4,hexRGB('#d78b63'))
+    box(0,30+bob,.6,7.3,1.7,7.5,skin)
+    const blink=down||hurt>.4||(motion&&Math.sin(t*1.91+1.7)>.992)
+    for(const side of [-1,1]){
+      box(5*side,33+bob,0,1.25,2.8,2.4,skin)
+      box(2.27*side,33.58+bob,4.86,1.69,blink?.59:2.28,.5,hexRGB('#25182b'))
+      if(!blink)box(2.27*side-.29,34.12+bob,5.18,.78,.81,.4,silverHi)
+    }
+    box(0,31.45+bob,4.78,1.9,.58,.42,hexRGB('#8c433c'))
+    box(0,38.4+bob,-.4,11.5,4.6,11.5,hair)
+    box(.3,40.8+bob,-1.5,8.7,1.8,8.5,hexRGB('#3a3144'))
+    box(0,34.9+bob,-4.6,10.5,6.6,4,hair)
+    const trail=walk*.16+dodge*.26+drive*.18
+    for(let j=0;j<4;j++){
+      const x=-4+j*2.6
+      box(x,36.3+bob-j*.62,-6+(j%2),3.65,9.2-j*.4,4.4,j%2?hair:hexRGB('#302639'),.74+trail)
+      box(x-.8,38.3+bob-Math.abs(j-1)*.56,4.65,3.05,j===0?5.5:3.5,2.2,hair,.13)
+    }
+    box(-5.1,39.3+bob,-2.9,4,4.1,9,hexRGB('#32283b'),.36)
+    box(-3.6,41+bob,-4.6,4,3.2,8,hexRGB('#46384c'),.51)
+    box(-5.25,35.8+bob,-.5,2.5,5.4,8,hair,.32)
+    box(4.65,37.55+bob,2.55,2.3,5.3,4.1,silverHi,-.38)
+    box(4.6,38.7+bob,-.7,2.3,3.9,3.5,silver,.27)
+    box(3.23,38.95+bob,4.8,2.15,5.75,2.5,silverHi,-.21)
+    box(3.86,40.6+bob,-.2,2.5,1.3,8.9,silver)
+    box(4.88,36.6+bob,-5.1,2.3,6.2,3.15,silver,.49)
+    d.bend(head,p.x,29+bob,p.y,yaw,.14*drive+.25*dodge-.24*hurt)
+    const sway=(motion?Math.sin(t*3)*1.8:0)+p.sway*4-cut*3-3
+    const billow=down?2:5+(moving?8:0)+dodge*9+drive*4
+    for(let i=0;i<6;i++){
+      const a=i/6,b=(i+1)/6
+      const edge=(f:number)=>27.8+bob-f*(22-dodge*9)+f*f*Math.abs(walk)*2
+      this.cape.capeQuad(p.x,0,p.y,yaw,edge(a),edge(b),-4-a*a*billow,-4-b*b*billow,
+        10+a*7,10+b*7,sway*a*a,sway*b*b,a,b,[1,1,1])
+    }
+    const lean=(moving?.095:0)+drive*.24+dodge*.77-kick*.16-hurt*.36+parry*.12
+    for(const [buf,start] of [[d,torso],[u,gear],[this.cape,hem]] as const){
+      buf.bend(start,p.x,15+bob,p.y,yaw,lean)
+      buf.bend(buf===d?body:start,p.x,0,p.y,yaw,-down*1.53,down*6.3)
+    }
+  }
+
+  private shadow(x:number,z:number,r:number,yaw:number,down=0){
+    const dx=-Math.cos(yaw)*down, dz=-Math.sin(yaw)*down
+    for(let i=0;i<4;i++){
+      const k=i*r*.49
+      this.dynShadow.ring(x+k*(.84+dx),.38,z+k*(dz-.72),0,r*(1-i*.09),12,[.08,.07,.16])
+    }
+    if(down)this.dynShadow.ring(x+dx*r*2.7,.42,z+dz*r*2.7,0,r,12,[.08,.07,.16])
   }
 
   private emitNpc(name:string,x:number,y:number,yaw:number,t:number,walking:boolean){
@@ -720,7 +778,7 @@ export class Render3D {
     const cloth=hexRGB(pal[0]),trim=hexRGB(pal[1]),hair=hexRGB(pal[2]),skin=hexRGB(pal[3])
     const sw=walking?Math.sin(t*9)*3.4:0
     const bob=walking?Math.abs(Math.sin(t*9))*1.4:Math.sin(t*1.9+x*.05)*.3
-    this.dynShadow.ring(x,0.3,y,0,8.5,12,[.10,.08,.18])
+    this.shadow(x,y,8.5,yaw)
     // Legs / skirt
     if(name==='Florist'||name==='Scholar'||name==='Lina'||name==='Tala'){
       d.obox(x,9+bob,y,yaw,0,0,0,10.5,16,8.0,name==='Florist'?hexRGB('#63417a'):cloth)
@@ -742,6 +800,48 @@ export class Render3D {
     // Arms
     d.obox(x,19+bob,y,yaw,-7.2,0,-sw*.6,3.4,9,3.6,skin)
     d.obox(x,19+bob,y,yaw,7.2,0,sw*.6,3.4,9,3.6,skin)
+    // Collar, sleeves, gloves and ankle boots connect the walking pieces.
+    const piece=(dx:number,h:number,z:number,w:number,ht:number,depth:number,col:ReturnType<typeof hexRGB>)=>
+      d.obox(x,h+bob,y,yaw,dx,0,z,w,ht,depth,col)
+    const ink=hexRGB('#2c2031'),linen=hexRGB('#e9d4be')
+    piece(0,26,0,5.4,4.5,5.4,skin)
+    piece(0,24,0,12.5,2.4,8,trim)
+    piece(0,13.4,0,11.6,2.35,7.8,hexRGB('#613f3a'))
+    for(const side of [-1,1]){
+      piece(side*7,21.7,side*sw*.6,4,6.9,4.7,cloth)
+      piece(side*7,18.6,side*sw*.6,4.2,1.4,4.9,trim)
+      piece(side*7,14,side*sw*.6,3.6,3.1,4,skin)
+      const skirt=['Florist','Scholar','Lina','Tala'].includes(name)
+      d.obox(x,2,y,yaw,side*2.7,0,-side*sw*(skirt?.4:1)+.5,4.5,4,6,ink)
+      piece(side*4,32,-1,2.1,6,6,hair)
+      piece(side*2,30.9,4.32,1.2,Math.sin(t*2+x)>.993?.5:1.85,.6,ink)
+    }
+    piece(0,29,4.28,2,.6,.5,hexRGB('#763f3b'))
+    piece(0,31.8,-4,9,7,2.7,hair)
+    piece(-1.7,33.5,4.15,5,2.8,1.6,hair)
+    if(name==='Jan'){
+      piece(0,29.6,4.7,5.7,1.4,1,linen)
+      piece(0,10,0,12.2,8,8.6,cloth)
+      piece(0,20,4.1,2,10,1,trim)
+      piece(7.5,8,1,1.4,16,1.4,hexRGB('#936646'))
+    }else if(name==='Porter'||name==='Dock operator'||name==='Ranger'){
+      piece(0,36,0,10.8,4.5,10.8,cloth)
+      piece(0,34,1,12.6,1.3,13,trim)
+      piece(0,34.8,5.5,2,2.5,2,linen)
+    }else if(name==='Sol'||name==='Scholar'||name==='Rook'||name==='Sera'){
+      const h=name==='Sera'?35:31.2
+      for(const side of [-1,1]){
+        piece(2.2*side,h,4.6,3.8,2.8,1,ink)
+        piece(2.2*side,h,5.2,2.9,1.8,.5,hexRGB('#7fb8cc'))
+      }
+      piece(0,h,4.8,2,1,1,ink)
+      if(name==='Sol')piece(0,10.2,0,12,6.4,8.4,cloth)
+    }else if(['Lina','Tala','Florist','Ivara'].includes(name)){
+      piece(0,35,-5,6,7,6,hair)
+      piece(-4,35,-2,3.5,3.5,4,trim)
+      piece(0,7,0,12,6,9,cloth)
+      piece(0,4,0,12.3,1.5,9.4,trim)
+    }
     // Head + hair + hats/headscarves
     d.obox(x,31.2+bob,y,yaw,0,0,0,8.6,8.6,8.4,skin)
     d.obox(x,34.8+bob,y,yaw,0,0,-.4,9.6,4.8,9.4,hair)
@@ -762,14 +862,15 @@ export class Render3D {
 
   private emitEnemy(g:Game,t:number){
     const d=this.dyn,u=this.dynUnlit
-    for(const e of g.foes){
+    const draw=(e:Game['foes'][number],down=0)=>{
+      const {wind,kick,charge,lean,recoil}=enemyPose(e)
       const boss=Boolean(e.boss),sc=boss?1.85:1
-      const hot=hexRGB(e.warning>0?'#ffca6a':e.role==='warden'?'#66f6f6':'#ff5c66')
+      const hot=hexRGB(!e.hp?'#544d64':e.warning>0?'#ffca6a':e.role==='warden'?'#66f6f6':'#ff5c66')
       const armor=hexRGB(e.flash?'#fff4ea':e.role==='warden'?'#424a6e':e.role==='sentinel'?'#593151':'#473c5c')
       const plate=hexRGB(e.flash?'#fffaf2':e.role==='warden'?'#6c7aa0':e.role==='sentinel'?'#8a4e73':'#786c8c')
-      const bob=e.role==='target'?0:Math.sin(t*(e.role==='scout'?6:4)+e.x*.05)*2.0
-      const yaw=e.dir
-      this.dynShadow.ring(e.x,0.3,e.y,0,(boss?22:12),14,[.10,.08,.18])
+      const bob=e.role==='target'||!e.hp?0:Math.sin(t*(e.role==='scout'?6:4)+e.x*.05)*1.4-3*wind-3*recoil
+      const yaw=e.role==='target'?Math.atan2(g.p.y-e.y,g.p.x-e.x):e.dir
+      this.shadow(e.x,e.y,boss?18:10,yaw,down)
       if(e.warning>0){
         if(boss&&e.step%3===2){
           for(let k=1-e.phase;k<e.phase;k++){
@@ -783,6 +884,7 @@ export class Render3D {
           }
         }
       }
+      const hull=d.len,lights=u.len
       if(e.role==='target'){
         d.obox(e.x,8,e.y,yaw,0,0,0,4,16,4,hexRGB('#7c5a52'))
         d.obox(e.x,22,e.y,yaw,0,0,0,20,20,4,hexRGB('#e8d5bd'))
@@ -790,24 +892,41 @@ export class Render3D {
         u.obox(e.x,22,e.y,yaw,0,0,2.8,6,6,1.2,hexRGB('#2b223d'))
       }else if(e.role==='scout'){
         d.obox(e.x,20+bob,e.y,yaw,0,0,0,15,12,15,armor)
-        d.obox(e.x,22+bob,e.y,yaw,-12,0,0,12,5,8,plate)
-        d.obox(e.x,22+bob,e.y,yaw,12,0,0,12,5,8,plate)
+        for(const side of [-1,1]){
+          d.obox(e.x,22+bob+wind*4,e.y,yaw,side*12,0,-kick*4,12,5,8,plate,.78,-.35-wind*.5)
+          d.obox(e.x,19+bob,e.y,yaw,side*14,0,-2,5,6,6,armor)
+          if(e.hp)u.obox(e.x,15+bob,e.y,yaw,side*14,0,-2,3,2,4,hexRGB('#84dcdc'))
+        }
         u.obox(e.x,20+bob,e.y,yaw,0,0,7.8,9,4,2,hot)
       }else if(e.role==='turret'){
         d.obox(e.x,8,e.y,yaw,0,0,0,18,16,18,armor)
         d.obox(e.x,20,e.y,yaw,0,0,0,16,12,16,plate)
-        d.obox(e.x,20,e.y,yaw,0,0,10,5,5,14,armor)
+        d.obox(e.x,20,e.y,yaw,0,0,10+wind*3-kick*5,5,5,14,armor)
+        u.obox(e.x,20,e.y,yaw,0,0,17+wind*3-kick*5,3,3,1,hot)
         u.diamond(e.x,29,e.y,3.5,hot)
       }else{
-        d.obox(e.x,8*sc,e.y,yaw,-5*sc,0,0,5*sc,14*sc,6*sc,plate)
-        d.obox(e.x,8*sc,e.y,yaw,5*sc,0,0,5*sc,14*sc,6*sc,plate)
+        const stride=e.hp?Math.sin(e.stride)*(charge?6:2.8):0
+        for(const side of [-1,1]){
+          const f=side*stride
+          d.obox(e.x,8*sc,e.y,yaw,5*sc*side,0,f*.54,5*sc,14*sc,6*sc,plate,.84,-f/14)
+          d.obox(e.x,2*sc,e.y,yaw,5*sc*side,0,f+1,6*sc,4*sc,9*sc,armor)
+          const lift=wind+charge
+          d.obox(e.x,18*sc+bob,e.y,yaw,11*sc*side,2*lift,4*lift-kick*3-f*.35,5*sc,14*sc,5*sc,plate,.85,-lift)
+          d.obox(e.x,13*sc+bob,e.y,yaw,11*sc*side,6*lift,10*lift-kick*4-f*.5,6*sc,6*sc,7*sc,armor)
+          if(e.role==='rusher')d.obox(e.x,31,e.y,yaw,side*6,0,-5,3,15,4,plate,.8,-.58)
+          if(e.role==='guard'||boss)d.obox(e.x,28*sc+bob,e.y,yaw,side*12*sc,0,0,9*sc,4,13*sc,hexRGB('#c7885c'))
+        }
         d.obox(e.x,21*sc+bob,e.y,yaw,0,0,0,16*sc,18*sc,12*sc,armor)
         d.obox(e.x,26*sc+bob,e.y,yaw,-11*sc,0,0,8*sc,9*sc,10*sc,plate)
         d.obox(e.x,26*sc+bob,e.y,yaw,11*sc,0,0,8*sc,9*sc,10*sc,plate)
         d.obox(e.x,34*sc+bob,e.y,yaw,0,0,0,11*sc,9*sc,10*sc,plate)
         u.obox(e.x,22*sc+bob,e.y,yaw,0,0,6.4*sc,5*sc,6*sc,1.6*sc,hot)
         u.obox(e.x,34*sc+bob,e.y,yaw,0,0,5.2*sc,8*sc,2.5*sc,1.4*sc,hot)
-        if(shielding(e)){
+        // Full rear plating keeps a charging unit legible as it passes.
+        d.obox(e.x,21*sc+bob,e.y,yaw,0,0,-6*sc,10*sc,12*sc,3*sc,plate)
+        for(const y of [18,21,24])d.obox(e.x,y*sc+bob,e.y,yaw,0,0,-7.55*sc,7*sc,1.5*sc,.55*sc,armor)
+        u.obox(e.x,33*sc+bob,e.y,yaw,0,0,-5*sc,4*sc,1.6*sc,1*sc,hot)
+        if(e.hp&&shielding(e)){
           d.obox(e.x,20*sc+bob,e.y,yaw,0,0,11*sc,18*sc,22*sc,3.5,hexRGB('#c95e36'))
         }
         if(boss){
@@ -818,15 +937,20 @@ export class Render3D {
           }
         }
       }
+      for(const [buf,start] of [[d,hull],[u,lights]] as const)
+        buf.bend(start,e.x,0,e.y,yaw,lean-down*1.53,down*(e.role==='target'?2.5:7)*sc)
+      if(!e.hp)return
       if(armored(e)){
         u.ring(e.x,boss?28:18,e.y,boss?31:19,boss?34:21,16,hexRGB('#ffcc72'))
       }
       if(!boss&&e.hp<e.max){
         const frac=Math.max(0,e.hp/e.max)
-        u.obox(e.x,44,e.y,g.cam.yaw+Math.PI*.5,0,0,0,22,2.4,1,hexRGB('#1a1428'))
-        u.obox(e.x,44,e.y,g.cam.yaw+Math.PI*.5,-(1-frac)*10,0,.4,20*frac,1.6,1,hexRGB('#ff8068'))
+        u.obox(e.x,44,e.y,g.cam.yaw+Math.PI,0,0,0,22,2.4,1,hexRGB('#1a1428'))
+        u.obox(e.x,44,e.y,g.cam.yaw+Math.PI,-(1-frac)*10,0,.4,20*frac,1.6,1,hexRGB('#ff8068'))
       }
     }
+    for(const e of g.foes)draw(e)
+    for(const f of g.fallen)draw(f.actor,topple(f.age))
   }
 
   private emitSlash(s:SlashFx){
@@ -892,19 +1016,51 @@ export class Render3D {
     if(!m.room){
       this.emitEnemy(g,a)
       for(const b of g.boxes)if(b.hp>0){
-        d.obox(b.x,8,b.y,0,0,0,0,16,16,16,hexRGB('#a06f4e'))
-        d.obox(b.x,14,b.y,0,0,0,0,17,2.4,17,hexRGB('#f2c06b'))
+        const dx=b.x-g.p.x,dz=b.y-g.p.y
+        const depth=dx*Math.cos(g.cam.yaw)+dz*Math.sin(g.cam.yaw)
+        const hide=depth<0&&depth>-60&&Math.abs(dx*Math.sin(g.cam.yaw)-dz*Math.cos(g.cam.yaw))<16
+        const h=hide?4:16
+        d.obox(b.x,h/2,b.y,0,0,0,0,16,h,16,hexRGB('#995e42'))
+        for(const off of [-5,5]){
+          d.obox(b.x,h/2,b.y,0,off,0,0,2,h+.4,17,hexRGB('#68453a'))
+          d.obox(b.x,h/2,b.y,0,0,0,off,17,h+.6,2,hexRGB('#764936'))
+        }
+        for(const top of [2,h-2])d.obox(b.x,top,b.y,0,0,0,0,17.4,2,17.4,hexRGB('#d29657'))
+        d.obox(b.x,h,b.y,0,0,0,0,3,1,7,hexRGB('#f5d8ad'))
       }
       for(const orb of g.orbs){
         u.diamond(orb.x,10+Math.sin(a*5)*2.5,orb.y,5.0,hexRGB('#65ffcc'))
       }
-      for(const st of g.strikes){
-        u.ring(st.x,0.8,st.y,22,28,16,hexRGB(st.t>0?'#ff6253':'#f0fafc'))
-        if(st.t<=0)u.obox(st.x,48,st.y,0,0,0,0,22,96,22,hexRGB('#ff9a6a'))
+      for(const hit of impacts(g)){
+        const {x,y,r,remaining:dt,height,drift}=hit
+        const gold=hexRGB('#ffbc65')
+        if(r===27)u.ring(x,.8,y,24,r,24,hexRGB(dt>0?'#ff6253':'#f0fafc'))
+        if(dt>0){
+          u.ring(x,.94,y,Math.max(0,r*dt/.85-2),r*dt/.85,20,gold)
+          this.dynShadow.ring(x,.37,y,0,11-7*dt,14,[.14,.07,.17])
+          const pos=x-drift
+          d.obox(pos,height,y,g.t*6,0,0,0,12,12,12,hexRGB('#85404a'),.68,g.t*4)
+          u.diamond(pos,height-1,y,7.7,gold)
+          for(let j=0;j<5;j++){
+            const a=j*2.4
+            u.diamond(pos-j*1.9+Math.cos(a)*4,height+j*6+4,y+Math.sin(a)*5,4-j*.65,
+              hexRGB(j%2?'#ff9f52':'#ffe6ac'))
+          }
+        }else{
+          const f=Math.min(1,-dt/(r===27?.18:.8))
+          u.ring(x,1,y,r*f,r*f+2,20,gold)
+          for(let j=0;j<16;j++){
+            const a=j*2.4,l=r*(.24+f*.7),size=1+(1-f)*(j%2?5:8)
+            const h=2+Math.sin(Math.PI*f)*(j%2?21:7)
+            const batch=j%2?u:d
+            batch.obox(x+Math.cos(a)*l,h,y+Math.sin(a)*l,a,0,0,0,size,size,size,
+                j%2?gold:hexRGB('#b89178'),.7,f)
+          }
+        }
       }
       if(g.here)for(const [hx,hy] of g.stage.hazards||[]){
         const ph=(g.t+hx*.02)%3
-        u.ring(hx,0.7,hy,36,42,16,hexRGB(ph<.8?'#ff6755':ph>2.15?'#ffcc79':'#805670'))
+        u.ring(hx,0.7,hy,39,42,24,hexRGB(ph<.8?'#ff6755':ph>2.15?'#ffcc79':'#805670'))
       }
       if(g.stage.guard&&g.here)u.ring(g.center.x,0.6,g.center.y,42,46,20,hexRGB('#74f6f6'))
     }
@@ -968,6 +1124,7 @@ export class Render3D {
 
     // Projectiles at exact Y = 13 (matching Camera.aim(pointer, 13)!)
     for(const b of g.bolts){
+      u.obox(b.x,13,b.y,Math.atan2(b.vy,b.vx),0,0,-5,2,2,10,hexRGB(b.good?'#409eb9':'#da503e'))
       u.diamond(b.x,13,b.y,b.good?3.2:4.6,hexRGB(b.good?'#6cfbf8':'#ff663d'))
     }
     // Sparks
@@ -975,7 +1132,7 @@ export class Render3D {
       u.obox(s.x,Math.max(2,14-s.vy*.08),s.y,0,0,0,0,2.4,2.4,2.4,hexRGB(s.c))
     }
     // Melee slash arcs & parry rings
-    for(const s of g.slashFx)this.emitSlash(s)
+    if(g.p.hp)for(const s of g.slashFx)this.emitSlash(s)
     for(const pf of g.parryFx){
       const r=(1-pf.t/.26)*38+10
       u.ring(pf.x,14,pf.y,r-3,r+3,18,hexRGB('#b8fffa'))
@@ -1088,7 +1245,7 @@ export class Render3D {
       gl.uniform1f(uCut,cut?1:0)
       gl.uniform1f(uDS,cut?1:0)
       gl.uniform1f(uEm,0)
-      gl.uniform1f(uOcc,cw.isRoom?0:1)
+      gl.uniform1f(uOcc,cw.isRoom?0:g.foes.length?2:1)
       gl.uniform2f(uScroll,0,0)
       gl.drawArrays(gl.TRIANGLES,0,mesh.count)
     }
@@ -1097,7 +1254,7 @@ export class Render3D {
       gl.bindTexture(gl.TEXTURE_2D,this.whiteTex)
       gl.bindBuffer(gl.ARRAY_BUFFER,cw.emissive.buf)
       this.bindAttrib(this.worldProg)
-      gl.uniform1f(uCut,0);gl.uniform1f(uDS,1);gl.uniform1f(uEm,1);gl.uniform1f(uOcc,0);gl.uniform2f(uScroll,0,0)
+      gl.uniform1f(uCut,0);gl.uniform1f(uDS,1);gl.uniform1f(uEm,1);gl.uniform1f(uOcc,1);gl.uniform2f(uScroll,0,0)
       gl.drawArrays(gl.TRIANGLES,0,cw.emissive.count)
     }
     // Scrolling river water
@@ -1163,7 +1320,7 @@ export class Render3D {
         gl.bindBuffer(gl.ARRAY_BUFFER,this.dynBuf)
         gl.bufferData(gl.ARRAY_BUFFER,this.dynShadow.view(),gl.DYNAMIC_DRAW)
         this.bindAttrib(this.dynProg)
-        gl.uniform1f(uUseCape,0);gl.uniform1f(uUnlit,1);gl.uniform1f(uAlpha,0.32)
+        gl.uniform1f(uUseCape,0);gl.uniform1f(uUnlit,1);gl.uniform1f(uAlpha,0.145)
         gl.drawArrays(gl.TRIANGLES,0,this.dynShadow.len/VSTRIDE)
       }
       if(this.dynGlow.len>0){

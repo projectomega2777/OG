@@ -1,3 +1,4 @@
+import {cycleTime,fallDuration,type Remnant} from './combatMotion.ts'
 import type {Stage,Pt,XY} from './data.ts'
 import type {Run} from './save.ts'
 import type {BladeKey} from './equipment.ts'
@@ -29,6 +30,12 @@ export class Game{
   bolts:Bolt[]=[];strikes:{x:number,y:number,t:number}[]=[]
   sparks:{x:number,y:number,vx:number,vy:number,c:string,t:number}[]=[]
   gesture:'water'|'interact'|'pickup'='interact';gestureEnd=0
+  fallen:Remnant[]=[];downAge=0;rising=0
+  ageRemnants(dt:number){
+    if(!this.fallen.length)return
+    for(const f of this.fallen)f.age+=dt
+    this.fallen=this.fallen.filter(f=>f.age<fallDuration)
+  }
   slashFx:SlashFx[]=[];parryFx:ParryFx[]=[]
   constructor(stage:Stage,run:Run,sound:(id:string)=>void,camera=new Camera()){
     this.stage=stage;this.run=run;this.sound=sound
@@ -229,7 +236,7 @@ export class Game{
       this.m=a.action==='door'?interior(s.region,a.id):outside(s.region)
       const point=this.m.room?inside:exterior(this.m.door(a.id))
       Object.assign(this.p,xy(point),{dodge:0,dir:this.m.room?-Math.PI/2:Math.PI/2})
-      this.bolts=[];this.sparks=[];this.orbs=[];this.slashFx=[];this.parryFx=[];this.repath=0
+      this.bolts=[];this.fallen=[];this.sparks=[];this.orbs=[];this.slashFx=[];this.parryFx=[];this.repath=0
       this.cam.snap(this.p,this.m,this.partner)
       this.info(this.m.room||'Back outside')
     }else if(a.action==='find'){
@@ -275,6 +282,8 @@ export class Game{
     stepFracture(this,dt)
     // Short theatrical hitstop freezes simulation physics only — player inputs remain intact!
     if(this.fracture.hitstop>0)return
+    this.ageRemnants(dt)
+    this.rising=i.held.size||i.press.size||i.mouse?0:Math.max(0,this.rising-dt)
     move(this,i,dt)
     this.cam.follow(p,this.m,dt,this.foes.length>0,Math.sin(this.t*155)*this.shake,this.partner)
     this.repath-=dt
@@ -297,13 +306,28 @@ export class Game{
     }
     if(!this.m.room){
       if(s.collapse&&Math.floor(this.t/1.64)>Math.floor((this.t-dt)/1.64))this.strikes.push({x:p.x,y:p.y,t:.79})
-      enemies(this,dt);combat(this,i,dt)
+      enemies(this,dt)
+      if(!p.hp)return
+      combat(this,i,dt)
+      let incoming=false,impact=false
+      const cue=(x:number,y:number,remaining:number)=>{
+        if(distance(p,{x,y})>310)return
+        if(remaining>0&&remaining<=.39&&remaining+dt>.39)incoming=true
+        if(remaining<=0&&remaining+dt>0)impact=true
+      }
       for(const a of this.strikes){
-        a.t-=dt
+        a.t-=dt;cue(a.x,a.y,a.t)
         if(a.t<=0&&distance(a,p)<27)this.hurt(21)
       }
       this.strikes=this.strikes.filter(a=>a.t>-.18)
-      for(const [x,y] of s.hazards||[])if((this.t+x*.02)%3<.8&&distance({x,y},p)<42)this.hurt(18)
+      for(const [x,y] of s.hazards||[]){
+        const ph=cycleTime(this.t,x)
+        cue(x,y,ph<.8?-ph:3-ph)
+        if(ph<.8&&distance({x,y},p)<42)this.hurt(18)
+      }
+      if(incoming)this.sound('incoming')
+      if(impact)this.sound('impact')
+      if(!p.hp)return
       if(this.escort){
         const unit=this.escort
         this.follow-=dt
