@@ -20,7 +20,13 @@ const styles:Record<string,string[]>={
   Tala:['#6b4558','#ffca75','#2d1c30','#bd785d'],
   Bram:['#7d503e','#f8e2b5','#5e4a44','#c98968'],
   Nera:['#2f566c','#7efaf1','#1d182f','#b6725a'],
-  Vey:['#3b425c','#ffc572','#8a839e','#a36752']
+  Vey:['#3b425c','#ffc572','#8a839e','#a36752'],
+  Miller:['#8a755b','#c85a4a','#523a2c','#c68a65'],
+  Gardener:['#4c6e4b','#e8c77a','#5c3f31','#b57758'],
+  Innkeeper:['#783948','#f2cf94','#3a242c','#c88868'],
+  Carpenter:['#6e5038','#d4a86a','#422e24','#a66849'],
+  Guard:['#384460','#f2b866','#2d2534','#bd8262'],
+  Artisan:['#474b78','#92d8e0','#5a3832','#cc8d6e']
 }
 const ink='#1a1529'
 export const slug=(s:string)=>s.toLowerCase().replaceAll(' ','-')

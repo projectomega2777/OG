@@ -1,12 +1,12 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {outside,halfBridge} from '../src/world.ts'
+import {outside,exterior,halfBridge,lane} from '../src/world.ts'
 import {views,projections,Camera} from '../src/camera.ts'
-import {liveNpcPos} from '../src/daily.ts'
+import {liveNpcPos,npcGreetings} from '../src/daily.ts'
 import {fresh,preferences} from '../src/save.ts'
 import {Game} from '../src/game.ts'
 import {chapter,commissions} from '../src/data.ts'
-import {locFocus,locNotice} from '../src/i18n.ts'
+import {locFocus,locNotice,locRoom,locSpeaker} from '../src/i18n.ts'
 
 const world=outside('aven')
 test('Planted trees leave room to walk around the estate facade',()=>{
@@ -42,16 +42,36 @@ test('All stall counters offer bilingual directions without changing progress',(
 })
 test('Aven errands stay on walkable ground and pause at both ends',()=>{
   const walkers=world.npcs.filter(n=>n.errand)
-  assert.equal(walkers.length,11)
+  assert.ok(walkers.length>=11)
   for(const n of walkers){
     const endpoints=new Set()
-    for(let i=0;i<480;i++){
+    for(let i=0;i<600;i++){
       const {x,y}=liveNpcPos(n,i/24,{x:0,y:0},false)
-      assert.ok(!world.solid(x,y),n.outfit+' at '+[x,y])
+      assert.ok(!world.solid(x,y),(n.outfit||n.label)+' at '+[x,y])
       if(x===n.x&&y===n.y)endpoints.add('shop')
       if(x===n.errand[0]&&y===n.errand[1])endpoints.add('street')
     }
     assert.equal(endpoints.size,2)
+  }
+})
+test('Expanded Aven keeps all doors, stalls, bridges, finds and new roles unobstructed and localized',()=>{
+  const houses=world.props.filter(p=>p.kind==='house')
+  assert.ok(houses.length>=24,'24 usable Aven homes/landmarks')
+  for(const o of houses){
+    const [dx,dy]=exterior(o)
+    assert.ok(!world.solid(dx,dy,9),'door clear: '+o.label)
+    assert.match(locRoom('hi',o.label),/[\u0900-\u097F]/,'Hindi room name: '+o.label)
+  }
+  assert.equal(world.waters[0].crossings.length,6,'6 river viaduct bridges')
+  for(const f of world.finds)assert.ok(!world.solid(f.x,f.y,7),'find clear: '+f.label)
+  for(const n of world.npcs)assert.ok(!world.solid(n.x,n.y,7),'npc clear: '+n.label+' '+n.x+','+n.y)
+  for(const o of world.props.filter(p=>p.kind!=='house'&&p.kind!=='lamp'&&(p.x>2320||p.y>1520))){
+    assert.ok(!world.roads.some(r=>lane(o.x,o.y-o.h/2,r)<-8),'new district prop off road: '+o.kind+' '+o.x+','+o.y)
+  }
+  for(const role of ['Miller','Gardener','Innkeeper','Carpenter','Guard','Artisan']){
+    assert.ok(npcGreetings[role]?.en?.length>10,role+' EN greeting')
+    assert.match(npcGreetings[role]?.hi||'',/[\u0900-\u097F]/,role+' HI greeting')
+    assert.match(locSpeaker('hi',role),/[\u0900-\u097F]/,role+' HI speaker')
   }
 })
 test('Gorge falls and crossing depths agree with physics',()=>{

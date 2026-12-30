@@ -124,6 +124,49 @@ export function dailySummary(run:Run):DailyProgress{
   }
 }
 
+export const npcGreetings:Record<string,Record<'en'|'hi',string>>={
+  Miller:{
+    en:'Wind is steady off the east ridge—the sails are grinding this week’s flour. The granary sits just down the lane.',
+    hi:'पूर्वी चोटी से हवा ठीक बह रही है—पवनचक्की में इस सप्ताह का आटा पिस रहा है। अनाजघर आगे ही है।'
+  },
+  Gardener:{
+    en:'Most terrace beds come from our glass conservatory. Follow the stone lane west if you want the riverbend garden.',
+    hi:'अधिकांश क्यारियाँ हमारे काँच घर से तैयार होती हैं। नदी किनारे के बगीचे के लिए पश्चिम की राह जाएँ।'
+  },
+  Innkeeper:{
+    en:'Kettle is warm and benches are clear. Travelers from the southern gate usually stop here before dusk.',
+    hi:'चाय गरम है और आँगन शांत है। दक्षिणी द्वार के यात्री अक्सर शाम से पहले यहीं रुकते हैं।'
+  },
+  Carpenter:{
+    en:'We milled fresh timber beams for the southern bridge rails. Good wood holds a ridge town together.',
+    hi:'दक्षिणी पुल की रेलिंग के लिए नई लकड़ी तैयार की है। मज़बूत ढाँचे ही पहाड़ी शहर को सँभालते हैं।'
+  },
+  Guard:{
+    en:'All six river bridges are open and lantern posts are stocked. Keep to the lit roads after sunset.',
+    hi:'सभी छह नदी पुल खुले हैं और लालटेनें तैयार हैं। सूर्यास्त के बाद रोशनी वाले रास्तों पर रहें।'
+  },
+  Artisan:{
+    en:'Brass lantern glass and sewn field ledgers—half the cliff-top shops carry our mark from the artisan ward.',
+    hi:'पीतल के लालटेन और सिले हुए बहीखाते—पहाड़ी की आधी दुकानें हमारी कार्यशाला से आती हैं।'
+  },
+  Florist:{
+    en:'Fresh meadow sprays for the market stalls and Vale Estate planters. Mind the gravel edges.',
+    hi:'बाज़ार की दुकानों और वेल एस्टेट की क्यारियों के लिए ताज़े फूल हैं। रास्ते साफ़ रखे हैं।'
+  },
+  Porter:{
+    en:'Grain sacks north to the mill, lanterns south to the gate—busy morning on the terraces.',
+    hi:'अनाज की बोरियाँ उत्तर चक्की तक और लालटेनें दक्षिण द्वार तक—आज सुबह काम तेज़ है।'
+  },
+  Scholar:{
+    en:'The chapel bell and watchtower both track clear skies today. Lovely light over the valley.',
+    hi:'गिरजाघर की घंटी और निगरानी मीनार—दोनों आज साफ़ आसमान दिखा रहे हैं।'
+  },
+  Ranger:{
+    en:'East cliff vista offers the cleanest view of the lower falls. Stay inside the stone rim.',
+    hi:'पूर्वी झरोखे से निचले झरने का सबसे साफ़ दृश्य दिखता है। पत्थर की रेलिंग के भीतर ही रहें।'
+  }
+}
+
 export function contextualNpcReply(label:string,run:Run,lang:'en'|'hi'):string|null{
   const d=dailySummary(run)
   if(label==='Lina'&&d.gardenDone){

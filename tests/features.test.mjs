@@ -142,11 +142,11 @@ test('full bilingual English/Hindi coverage for all 114 lines, 49 stages, UI str
   assert.deepEqual(favored,['borrowed','cost'])
 })
 
-test('expanded Aven neighborhood connects new Market Quarter, 4th bridge, neighbors and keeps 10-stop survey',()=>{
+test('expanded Aven neighborhood connects new districts, 6 bridges, neighbors and keeps 10-stop survey',()=>{
   const m=outside('aven')
-  assert.equal(m.w,2320);assert.equal(m.h,1520)
-  assert.deepEqual(m.waters[0].crossings,[305,735,1050,1320])
-  for(const label of ['Market Hall','Cliff Bakery','Courier House','Watchtower']){
+  assert.equal(m.w,3680);assert.equal(m.h,2420)
+  assert.deepEqual(m.waters[0].crossings,[305,735,1050,1320,1720,2120])
+  for(const label of ['Market Hall','Cliff Bakery','Courier House','Watchtower','Windmill','Greenhouse','Granary','East Tavern','Carpenter Shop','Lantern Guild','Bookbindery','Orchard Villa','Cliffside Chapel','South Gatehouse','Tea House','River Cottage','Botanist Lodge','Guard Post']){
     assert.ok(m.props.some(p=>p.kind==='house'&&p.label===label),'Missing house '+label)
   }
   for(const npc of ['Tala','Bram','Nera','Vey']){
@@ -154,7 +154,7 @@ test('expanded Aven neighborhood connects new Market Quarter, 4th bridge, neighb
     assert.ok(found,'Missing neighbor '+npc)
     assert.equal(m.solid(found.x,found.y),false,'Blocked neighbor '+npc)
   }
-  assert.equal(m.finds.length,8)
+  assert.equal(m.finds.length,14)
   const gs=new Game(allStages.find(s=>s.id==='walk'),fresh(),()=>{})
   assert.equal(gs.survey.length,10)
 })

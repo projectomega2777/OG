@@ -1,6 +1,18 @@
 # OG · Development Progress
 
-30 December 2026 (IST) · **Active branch** `development/antigravity-voxel-20261230` (tag `antigravity-voxel-verified-20261230`) · [Handoff](HANDOFF.md) · [Expansion and renderer contract](docs/14-World-And-Rendering.md)
+30 December 2026 (IST) · **Active branch** `development/antigravity-aven-expand-20261230` (tag `antigravity-aven-expand-20261230`, branched from `2d19de7`) · [Handoff](HANDOFF.md) · [Expansion and renderer contract](docs/14-World-And-Rendering.md)
+
+## Aven expansion & cast detailing · Antigravity (Gemini)
+
+Started from preserved verified voxel baseline `development/antigravity-voxel-20261230` (`2d19de7`). **AVEN ONLY** (`port`, `neris`, `thalos`, and `veyra` unchanged). Mixed-tool ancestry; non-ChatGPT competition eligibility remains unconfirmed. No push, deploy, purchase, or submission.
+
+- Expanded Aven exterior from `2320×1520` (`2,533,568` reachable outdoor sq units) to **`3680×2420` (`7,061,760`, `2.79×`)** via `node tests/area.mjs` (total `10,886,272`; all 4 other regions identical).
+- Added 14 new usable buildings (`24` total) across East Sunmeadow/Mill (`Windmill`, `Greenhouse`, `Granary`, `East Tavern`, `Carpenter Shop`), SE Artisan Ward (`Lantern Guild`, `Bookbindery`, `Orchard Villa`, `Cliffside Chapel`, `South Gatehouse`), and SW Riverbend (`Tea House`, `River Cottage`, `Botanist Lodge`, `Guard Post`), 2 bridges (`6` total), 3rd south waterfall, 4 stalls (`13` total), 2 fountains (`5` total), 6 discoveries (`14` total), 5 supply crates (`16` total), and 16 NPCs (`38` total); cleared obstructing props and relocated outer cliff ridges outside `3680×2420`.
+- Scaled houses and trees taller relative to NICRIS with unique 2D/2.5D/3D voxel silhouettes (`Windmill` sails, `Greenhouse` glass, `East Tavern` balcony/mug sign, `Cliffside Chapel` belfry/bell, `South Gatehouse` twin battlements, awnings); preserved matte lighting and Minecraft-like voxel aesthetic.
+- Detailed existing cast (`Lina`, `Bram`, `Tala`, `Nera`, `Ivara`, `Rook`, `Porter`, `Ranger`, `Scholar`, `Florist`), added 6 new NPC roles (`Miller`, `Gardener`, `Innkeeper`, `Carpenter`, `Guard`, `Artisan`) with EN/HI greetings and 20-character portrait/sprite roster (`qa-output/aven-expand-20261230/roster/character-roster.png`). Iris stays NICRIS's AI wrist companion.
+- Added `128`-unit spatial hash in `src/world.ts`, `512×512` `ChunkMesh` + fog/dot culling in `src/mesh3d.ts`/`src/render3d.ts`, and `512×512` `getGroundTiles` slicing in `src/render.ts`.
+- Verified on `dist/assets/index-Dh_c6tCQ.js` (Chrome `159.0.8154.113`, `http://127.0.0.1:46151/`, `qa-output/aven-expand-20261230/`, zero browser errors): `build` (`2.27 s`, `389.80 kB`), `test` (`52/52`, `17.45 s`), `area.mjs` (`7,061,760` Aven), `aven_expand_shots` (`6/6` before + `13/13` after; `estate 59.2/60.0/60.0`, `market 59.5/60.0/59.8`, `windmill-3d 60.1`, `south-bridge-3d 59.9`, `gatehouse-3d 59.3`; transient `residential-3d 35.5` avg / `p50 17.0 ms`), `aven_roster.mjs`, `polish.mjs probe` retry (`60.0 / 60.1 / 60.0` FPS, pointer kill, zoom/wall/rear, all 3 mid-swing switches, live parry in 3 views; initial attempt timed out under host load), `retro3d.mjs` (`60` FPS), `aven.mjs` (`12/12`, bridge `61` FPS), `test:camera`, `test:recovery`, `test:features`, `test:media` (`116 / 134 / 3011 ms`), `test:story` (`43/43` stages, `114/114` lines, `0` deaths, **`59` mean FPS**, score `37,955`, `~8m16s` game clock).
+- **Stopped for creator playtest.** Pass 2 (character-specific animations), Pass 3 (cinematic combat impact frames / reduced motion), Pass 4 (voiceover / SFX / boss cutscenes), and remaining world expansion (Neris/Thalos/Veyra, 20 enemies, jobs, living-world systems) remain deferred.
 
 ## Voxel polish continuation & unified verification · Antigravity (Gemini)
 
@@ -52,7 +64,8 @@ Started at clean `4c94ab8`, preserved locally on `checkpoint/pre-aven-district-2
 | `development/gemini-3d-20261229` (`gemini-retro3d-v1-20261229`) | `0f02eaf` | **Gemini (Antigravity)** continuing `b6e012b` | Retro pixel-textured 3D rear third-person mode on shared contract |
 | `development/codex-voxel-polish-20261230` | `1338086` | **Codex / Astra** continuing `0f02eaf` | Voxel materials, 256×256 textures, rear camera, biome meshes, shared `combatMotion` |
 | `checkpoint/codex-voxel-uncommitted-20261230` (`codex-voxel-uncommitted-20261230`) | `b6565b5` | Codex (uncommitted `tests/polish.mjs` preserved) | Preserved uncommitted `tests/polish.mjs` + patch backup before Antigravity continuation |
-| `development/antigravity-voxel-20261230` (`antigravity-voxel-verified-20261230`) | current HEAD | **Antigravity (Gemini)** continuing `b6565b5` | Window cutout & 3D knockdown fixes, cinema/clip hardening, test race fixes, unified verification, DeepSeek handoff |
+| `development/antigravity-voxel-20261230` (`antigravity-voxel-verified-20261230`) | `2d19de7` | **Antigravity (Gemini)** continuing `b6565b5` | Window cutout & 3D knockdown fixes, cinema/clip hardening, test race fixes, unified verification, DeepSeek handoff |
+| `development/antigravity-aven-expand-20261230` (`antigravity-aven-expand-20261230`) | current HEAD | **Antigravity (Gemini)** continuing `2d19de7` | Aven-only expansion (`2.79×`), taller houses/trees, prop clearance, 3D chunking & spatial hash, 20-char cast & EN/HI greetings |
 
 ## Previous milestone coverage at 4c94ab8
 

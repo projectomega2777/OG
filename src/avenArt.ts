@@ -146,7 +146,7 @@ export function railing(c:Pen,r:Rng,x:number,y:number,w:number,wood=false){
 }
 
 export function crownSize(o:Prop){
-  return o.w===21||o.label==='orchard'||[179,607,818,231,443,849,1745,2150].includes(o.x)?54:28+o.seed%18
+  return o.w===21||o.label==='orchard'||[179,607,818,231,443,849,1745,2150].includes(o.x)?64:36+(o.seed%18)
 }
 function tree(c:Pen,o:Prop,r:Rng){
   const size=crownSize(o),h=Math.round(size*1.43)
@@ -195,7 +195,7 @@ function tree(c:Pen,o:Prop,r:Rng){
   }
 }
 function pine(c:Pen,r:Rng){
-  const h=68+Math.floor(r(48))
+  const h=92+Math.floor(r(52))
   box(c,-4,-h,8,h,ink);box(c,-3,-h,4,h,oak)
   for(let i=0;i<10;i++){
     const y=-13-(h-28)*i/10,w=(1-i*.088)*h*.27
@@ -302,9 +302,12 @@ function house(c:Pen,o:Prop,r:Rng){
   const {label,w}=o
   const estate=label==='Vale Estate',market=label==='Market Hall',command=label==='Command'
   const bakery=label==='Cliff Bakery',tower=label==='Watchtower',obs=label==='Observatory'
-  const big=estate||command||market||obs
-  const p=obs||label==='Courier House'?teal:bakery||label==='South Lodge'?clay:slate
-  const h=big?70:label==='Iris Row'?78:58
+  const mill=label==='Windmill',greenhouse=label==='Greenhouse',tavern=label==='East Tavern'
+  const chapel=label==='Cliffside Chapel',gatehouse=label==='South Gatehouse',granary=label==='Granary'
+  const big=estate||command||market||obs||greenhouse||tavern||label==='Orchard Villa'||chapel||label==='Lantern Guild'||gatehouse
+  const p=obs||label==='Courier House'||label==='Bookbindery'||label==='Botanist Lodge'||greenhouse?teal
+    :bakery||label==='South Lodge'||granary||label==='Tea House'?clay:slate
+  const h=estate?88:big?80:label==='Iris Row'?86:68
   const left=-Math.floor(w/2)
   box(c,left-2,-h,w+4,h,ink);ashlar(c,r,left,-h,w,h)
   for(const y of [-9,-h+3])ledge(c,left-2,y,w+4)
@@ -316,20 +319,49 @@ function house(c:Pen,o:Prop,r:Rng){
     const u=d*(big?Math.round(w*.34):Math.round(w*.32))
     if(big){
       portal(c,u,-17,18,23)
-      if(estate||market)pennon(c,d*38,-62,42,market?'#82374d':'#663c74')
+      if(estate||market||tavern||label==='Lantern Guild'||gatehouse)pennon(c,d*38,-h+8,42,market||tavern?'#82374d':'#663c74')
     }else{
       glass(c,u-7,-38,14,18)
       if(h>68)glass(c,u-7,-68,14,17)
     }
     planter(c,r,u-13,-3,26,!big&&d===1)
   }
+  if(greenhouse){
+    // Arched glass conservatory panes across the south wall
+    for(let gx=left+16;gx<-left-18;gx+=22){
+      box(c,gx,-h+16,18,h-34,'#609aa8');box(c,gx+2,-h+18,14,h-38,'#9be0de')
+      line(c,gx+2,-h+18,gx+14,-h+42,'#e6ffff88',2)
+    }
+  }
   box(c,left,-h,w,9,'#4132426b')
   for(let x=left+4;x<-left;x+=9){box(c,x,-h,4,6,dark);box(c,x,-h,2,5,honey)}
-  roof(c,r,left-8,-h-1,w+16,big?54:42,p,bakery?5:18)
-  if(!obs&&!command)chimney(c,r,left+23,-h-23)
-  for(const d of [-1,1])if(!tower)dormer(c,d*Math.round(w*.29),-h-10,p)
-  if(estate||command||tower||obs){
-    const b=tower?112:obs?90:h
+  roof(c,r,left-8,-h-1,w+16,big?54:42,p,bakery||granary?5:18)
+  if(!obs&&!command&&!mill&&!greenhouse)chimney(c,r,left+23,-h-23)
+  for(const d of [-1,1])if(!tower&&!mill&&!chapel)dormer(c,d*Math.round(w*.29),-h-10,p)
+  if(mill){
+    // Iconic stone windmill drum + rotating timber/linen sails silhouette!
+    const topY=-h-42
+    box(c,-26,topY,52,h+42,ink);ashlar(c,r,-25,topY+2,50,h+38)
+    roof(c,r,-30,topY,60,26,clay,16)
+    const cy=topY+14
+    for(let k=0;k<4;k++){
+      const a=k*Math.PI/2+.55,cs=Math.cos(a),sn=Math.sin(a)
+      line(c,0,cy,cs*66,cy+sn*66,ink,5);line(c,0,cy,cs*66,cy+sn*66,oak,3)
+      poly(c,'#f2e6cf',[[cs*14,cy+sn*14],[cs*62,cy+sn*62],[cs*62-sn*14,cy+sn*62+cs*14],[cs*14-sn*14,cy+sn*14+cs*14]])
+    }
+    disk(c,0,cy,6,ink);disk(c,0,cy,4,brass)
+  }else if(chapel){
+    // Tall stone bell gable with hanging bronze bell
+    ashlar(c,r,-18,-h-56,36,56);gable(c,0,-h-56,22,22,slate)
+    box(c,-8,-h-38,16,22,ink);disk(c,0,-h-26,5,brass);box(c,-4,-h-26,8,7,brass)
+  }else if(gatehouse){
+    // Twin stone battlements flanking south road gate
+    for(const d of [-1,1]){
+      ashlar(c,r,d*(w*.34)-18,-h-44,36,h+44)
+      for(let b=-14;b<=10;b+=12)box(c,d*(w*.34)+b,-h-52,9,9,stone)
+    }
+  }else if(estate||command||tower||obs){
+    const b=tower?128:obs?102:h
     box(c,-30,-b,60,b,ink);ashlar(c,r,-29,-b,58,b)
     for(const d of [-1,1]){
       box(c,d*26-5,-b,10,b,'#826a70')
@@ -360,7 +392,7 @@ function house(c:Pen,o:Prop,r:Rng){
     }
   }
   portal(c,0,0,big?30:22,big?35:26,true)
-  if(market||bakery||label==='Lantern House')awning(c,-w*.44,-h+5,w*.88,market?19:13,bakery?'#bc6046':market?'#a04967':'#705078')
+  if(market||bakery||tavern||label==='Tea House'||label==='Lantern House')awning(c,-w*.44,-h+5,w*.88,market||tavern?19:13,bakery?'#bc6046':market||tavern?'#a04967':label==='Tea House'?'#397f7c':'#705078')
   if(!command){
     vine(c,r,left+6,-h+1,32+r(28))
     vine(c,r,-left-9,-h+1,15+r(34))

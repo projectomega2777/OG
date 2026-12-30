@@ -64,15 +64,15 @@ try{
   await key.press('KeyQ')
   await page.waitForFunction(()=>window.ogRead.mode==='play')
 
-  // Visit Lina's garden (seedling & blossoms) and south waterfall cliff edge
+  // Visit Lina's garden (seedling & blossoms) and expanded south waterfall cliff edge
   await walk(660,313)
   await wait(350);await shot('aven-garden-seedling')
-  await walk(885,1320)
-  await walk(885,1475)
+  await walk(885,1720)
+  await walk(885,2375)
   await wait(350);await shot('aven-south-cliff-waterfall')
   // Push hard south into cliff rim and confirm natural barrier holds
   await hold('KeyS');await wait(700);await hold()
-  assert.ok((await read()).p.y<=1495,'Player stayed safely on expanded Aven plateau')
+  assert.ok((await read()).p.y<=2398,'Player stayed safely on expanded Aven plateau')
 
   // Verify hotbar layout, click-to-select (no fire!), mouse-wheel cycling, locked restriction & melee click
   const hb=await page.locator('#hotbar').boundingBox()

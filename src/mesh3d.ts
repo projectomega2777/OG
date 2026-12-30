@@ -9,6 +9,14 @@ import {crownSize} from './avenArt.ts'
 // Interleaved vertex format: [x, y, z, nx, ny, nz, u, v, r, g, b] = 11 floats
 export const VSTRIDE=11
 
+export interface ChunkMesh {
+  cx:number; cz:number; minX:number; minZ:number; maxX:number; maxZ:number
+  batches:Map<TexKey,Float32Array>
+  emissive:Float32Array
+  water:Float32Array
+  waterfall:Float32Array
+  terrain:Float32Array
+}
 export interface WorldMesh {
   batches:Map<TexKey,Float32Array>
   emissive:Float32Array
@@ -16,6 +24,7 @@ export interface WorldMesh {
   waterfall:Float32Array
   roadMask:HTMLCanvasElement
   terrain:Float32Array
+  chunks:ChunkMesh[]
   isRoom:boolean
   w:number;h:number
 }
@@ -187,7 +196,7 @@ class Buf {
 }
 
 function buildRoadMask(m:World):HTMLCanvasElement{
-  const scale=4
+  const scale=m.w>2400?6:4
   const mw=Math.ceil(m.w/scale),mh=Math.ceil(m.h/scale)
   const c=pen(mw,mh)
   c.fillStyle='#000'
@@ -274,20 +283,20 @@ function addTree(
 ){
   const r=rand(o.seed),cx=o.x,cz=o.y-o.h*.5
   if(o.kind==='pine'){
-    // Tall slender Image-3 cypress / alpine pine
-    const h=84+Math.floor(r(38))
-    timber.cylinder(cx,0,cz,4.2,2.1,h*.42,6,28,[.55,.39,.32])
+    // Tall slender alpine cypress / pine (moderately taller relative to NICRIS)
+    const h=aven?108+Math.floor(r(44)):84+Math.floor(r(38))
+    timber.cylinder(cx,0,cz,aven?4.8:4.2,2.2,h*.42,6,28,[.55,.39,.32])
     const fBuf=foliage.get('foliageCypress')!
-    timber.cylinder(cx,12,cz,3.1,.7,h-26,5,32,[.62,.58,.57])
-    const tiers=8
+    timber.cylinder(cx,12,cz,3.4,.7,h-26,5,32,[.62,.58,.57])
+    const tiers=aven?9:8
     for(let i=0;i<tiers;i++){
       const frac=i/(tiers-1)
-      const yy=12+frac*(h-26)
-      const rad=(1-frac*.78)*(aven?20:23)+r(3)
+      const yy=14+frac*(h-28)
+      const rad=(1-frac*.78)*(aven?25:23)+r(3)
       for(let k=0;k<3;k++){
         const a=r(Math.PI*2)+(k*Math.PI)/3
         const shade=0.78+frac*0.26
-        fBuf.card(cx,yy,cz,rad*2.1,rad*2.45+10,a,[shade,shade*1.02,shade],0.16,[shade*.78,shade*.80,shade*.82])
+        fBuf.card(cx,yy,cz,rad*2.15,rad*2.55+10,a,[shade,shade*1.02,shade],0.16,[shade*.78,shade*.80,shade*.82])
       }
     }
     return
@@ -333,10 +342,14 @@ function addHouse(
   const cx=o.x,cz=o.y-d*.5,frontZ=o.y,backZ=o.y-d
   const estate=label==='Vale Estate',market=label==='Market Hall',command=label==='Command'
   const bakery=label==='Cliff Bakery',tower=label==='Watchtower',obs=label==='Observatory'
-  const big=estate||command||market||obs
-  const roofKey:TexKey=obs||label==='Courier House'?'tealRoof':bakery||label==='South Lodge'||region==='veyra'?'clayRoof':'slate'
+  const mill=label==='Windmill',greenhouse=label==='Greenhouse',tavern=label==='East Tavern'
+  const chapel=label==='Cliffside Chapel',gatehouse=label==='South Gatehouse',granary=label==='Granary'
+  const villa=label==='Orchard Villa',guild=label==='Lantern Guild',books=label==='Bookbindery'
+  const big=estate||command||market||obs||greenhouse||tavern||villa||chapel
+  const roofKey:TexKey=obs||label==='Courier House'||books||label==='Botanist Lodge'||greenhouse?'tealRoof'
+    :bakery||label==='South Lodge'||granary||label==='Tea House'||region==='veyra'?'clayRoof':'slate'
   const roofBuf=get(roofKey)
-  const wallH=estate?78:big?66:label==='Iris Row'?72:56
+  const wallH=region==='aven'?(estate?94:big?82:label==='Iris Row'?84:68):(estate?78:big?66:label==='Iris Row'?72:56)
   const stoneTint:RGB=region==='veyra'?[1.06,.86,.78]:region==='thalos'?[.84,.95,1.04]:region==='neris'?[.76,.80,.88]:WHITE
 
   // Grounded stone plinth & foundation
@@ -423,9 +436,24 @@ function addHouse(
         get('foliageCypress').card(cx+side*w*.51,6+j*17,frontZ+6,width+4,38,0)
       }
       addBanner(cx+side*34,wallH-4,frontZ+12.8,0,14,34,timber,get('bannerPurple'))
-    }else if(market||command){
-      addBanner(cx+side*(w*.43),wallH-6,frontZ+2.2,0,14,34,timber,get(market?'bannerRose':'bannerPurple'))
+    }else if(market||command||tavern||guild||gatehouse){
+      addBanner(cx+side*(w*.43),wallH-6,frontZ+2.2,0,14,34,timber,get(market||tavern?'bannerRose':'bannerPurple'))
     }
+  }
+  if(greenhouse){
+    // Arched conservatory glass panes & lush interior foliage visible from outside
+    for(let i=-2;i<=2;i++){
+      const gx=cx+i*(w*.17)
+      win.quad(gx-10,16,frontZ+.9,gx+10,16,frontZ+.9,gx+10,wallH-12,frontZ+.9,gx-10,wallH-12,frontZ+.9,0,1,1,0,[.86,1,1],[.74,.92,.96])
+      get('foliageGreen').card(gx,16,cz,24,38,i*.5)
+    }
+  }
+  if(tavern){
+    // Timber-framed overhanging upper balcony + hanging tavern lantern bracket
+    timber.box(cx,wallH*.5-1,frontZ+8,w*.78,3.5,14,28,[.62,.42,.34])
+    timber.box(cx,wallH*.5+12,frontZ+14,w*.78,2.6,2.6,24,[.52,.34,.28])
+    for(let i=-3;i<=3;i++)timber.box(cx+i*(w*.11),wallH*.5+2,frontZ+14,2.4,11,2.4,18)
+    cap.box(cx+w*.46,44,frontZ+12,10,12,4,16,[.98,.78,.42])
   }
 
   if(region==='veyra'){
@@ -440,8 +468,39 @@ function addHouse(
     for(let j=-4;j<=4;j++)get(j%2?'awningAmber':'awningRose').card(cx+j*9,43+j*j*.4,frontZ+7,8,8,0)
   }
   // Distinct Roof silhouettes
+  if(mill){
+    // Iconic tapered stone Windmill tower + 4 large timber & cream-linen rotating sails!
+    ashlar.cylinder(cx,wallH,cz,34,26,52,8,40,stoneTint)
+    cap.cylinder(cx,wallH+50,cz,30,30,5,8,28)
+    roofBuf.dome(cx,wallH+55,cz,29,24,8,3,[1,.88,.76])
+    const hy=wallH+36,hz=cz+33
+    timber.box(cx,hy-2,hz,6,6,14,18,[.46,.32,.26])
+    for(let k=0;k<4;k++){
+      const a=k*Math.PI/2+.55,cs=Math.cos(a),sn=Math.sin(a)
+      const tipX=cx+cs*64,tipY=hy+sn*64
+      timber.quad(cx-sn*2,hy+cs*2,hz+4,cx+sn*2,hy-cs*2,hz+4,tipX+sn*2,tipY-cs*2,hz+4,tipX-sn*2,tipY+cs*2,hz+4,0,0,1,1,[.56,.38,.28])
+      cap.quad(cx+cs*16,hy+sn*16,hz+5,cx+cs*62,hy+sn*62,hz+5,cx+cs*62-sn*16,hy+sn*62+cs*16,hz+5,cx+cs*16-sn*16,hy+sn*16+cs*16,hz+5,0,0,1,1,[.96,.92,.82],[.86,.80,.70])
+    }
+    return
+  }
+  if(chapel){
+    roofBuf.pitchedRoof(cx,wallH,cz,w,d,38,9,36,WHITE,ashlar)
+    ashlar.box(cx,wallH+22,frontZ-14,34,54,28,32,stoneTint)
+    roofBuf.pitchedRoof(cx,wallH+74,frontZ-14,36,30,22,4,26,WHITE,ashlar)
+    cap.cylinder(cx,wallH+46,frontZ-10,7,4,14,8,18,[.94,.76,.42])
+    return
+  }
+  if(gatehouse){
+    roofBuf.hippedRoof(cx,wallH,cz,w,d,24,7,18,36)
+    for(const sx of [-1,1]){
+      const tx=cx+sx*(w*.36)
+      ashlar.box(tx,6,cz,34,wallH+44,d+10,36,stoneTint)
+      for(let m=-1;m<=1;m++)cap.box(tx+m*12,wallH+50,frontZ+4,8,10,8,20,[.92,.88,.86])
+    }
+    return
+  }
   if(obs||tower){
-    const drumH=tower?114:98
+    const drumH=tower?(region==='aven'?134:114):(region==='aven'?112:98)
     const drumR=Math.min(w,d)*.42
     ashlar.cylinder(cx,6,cz,drumR,drumR*.94,drumH-6,10,44,stoneTint)
     cap.cylinder(cx,drumH-2,cz,drumR*1.04,drumR*1.04,5,10,32,[.96,.92,.90])
@@ -496,9 +555,9 @@ function addHouse(
     cap.box(cx+w*.28,wallH+38,cz-4,16,3.5,16,18)
   }
 
-  // Striped cloth awnings over Market Hall / Bakery / Lantern House entrances
-  if(market||bakery||label==='Lantern House'){
-    const awKey:TexKey=bakery?'awningAmber':market?'awningRose':'awningPlum'
+  // Striped cloth awnings over Market Hall / Bakery / Lantern House / Tavern / Tea House entrances
+  if(market||bakery||tavern||label==='Tea House'||label==='Lantern House'){
+    const awKey:TexKey=bakery||granary?'awningAmber':market||tavern?'awningRose':label==='Tea House'?'awningTeal':'awningPlum'
     const aw=get(awKey)
     const awW=w*.72
     aw.quad(cx-awW/2,36,frontZ+19, cx+awW/2,36,frontZ+19, cx+awW/2,46,frontZ+.6, cx-awW/2,46,frontZ+.6, 0,.86,1,0)
@@ -607,14 +666,36 @@ export function buildWorldMesh(m:World):WorldMesh{
     return b
   }
   const emissive=new Buf(),waterBuf=new Buf(),waterfallBuf=new Buf(),terrainBuf=new Buf()
-  const foliageMap=new Map<TexKey,Buf>([
-    ['foliageBlossom',get('foliageBlossom')],
-    ['foliageWisteria',get('foliageWisteria')],
-    ['foliageGreen',get('foliageGreen')],
-    ['foliageCypress',get('foliageCypress')]
-  ])
   const roadMask=buildRoadMask(m)
   const aven=m.region==='aven'
+  const CHUNK=512
+  interface ChunkBuild {
+    cx:number; cz:number; minX:number; minZ:number; maxX:number; maxZ:number
+    buffers:Map<TexKey,Buf>; emissive:Buf; water:Buf; waterfall:Buf; terrain:Buf
+    foliage:Map<TexKey,Buf>
+    get:(k:TexKey)=>Buf
+  }
+  const chunkMap=new Map<number,ChunkBuild>()
+  const cols=Math.ceil(m.w/CHUNK)+1
+  const chunkAt=(x:number,z:number):ChunkBuild=>{
+    const cx=Math.max(0,Math.floor(x/CHUNK)),cz=Math.max(0,Math.floor(z/CHUNK)),id=cx+cz*cols
+    let cb=chunkMap.get(id)
+    if(!cb){
+      const bm=new Map<TexKey,Buf>()
+      const g=(k:TexKey)=>{let b=bm.get(k);if(!b){b=new Buf();bm.set(k,b)}return b}
+      cb={
+        cx,cz,minX:cx*CHUNK-140,minZ:cz*CHUNK-140,maxX:(cx+1)*CHUNK+140,maxZ:(cz+1)*CHUNK+140,
+        buffers:bm,emissive:new Buf(),water:new Buf(),waterfall:new Buf(),terrain:new Buf(),
+        foliage:new Map<TexKey,Buf>([
+          ['foliageBlossom',g('foliageBlossom')],['foliageWisteria',g('foliageWisteria')],
+          ['foliageGreen',g('foliageGreen')],['foliageCypress',g('foliageCypress')]
+        ]),
+        get:g
+      }
+      chunkMap.set(id,cb)
+    }
+    return cb
+  }
 
   if(m.room){
     const ops=m.room==='Command'||m.room==='Observatory'||m.room==='Watchtower'
@@ -664,7 +745,8 @@ export function buildWorldMesh(m:World):WorldMesh{
         const nz=Math.min(z1,z+step)
         for(let x=x0;x<x1;x+=step){
           const nx=Math.min(x1,x+step)
-          terrainBuf.quad(x,0,nz, nx,0,nz, nx,0,z, x,0,z, x/m.w,z/m.h,nx/m.w,nz/m.h)
+          const tb=chunkAt((x+nx)*.5,(z+nz)*.5).terrain
+          tb.quad(x,0,nz, nx,0,nz, nx,0,z, x,0,z, x/m.w,z/m.h,nx/m.w,nz/m.h)
         }
       }
     }
@@ -710,8 +792,11 @@ export function buildWorldMesh(m:World):WorldMesh{
         const fx=x+side*(dx+3)
         waterfallBuf.quad(fx,-51,z+4,fx+side*4,-51,z+6,fx+side*3,-51,z+16,fx,-51,z+21,0,0,1,1)
       }
-      // Four real stone arched viaduct bridges matching EXACT World.waters crossings!
-      b.crossings.forEach((cy,i)=>addBridge(b,cy,i,get,emissive))
+      // Six real stone arched viaduct bridges matching EXACT World.waters crossings!
+      b.crossings.forEach((cy,i)=>{
+        const ch=chunkAt(mid,cy)
+        addBridge(b,cy,i,ch.get,ch.emissive)
+      })
       // Actual World.waters falls + monumental Image-3 distant canyon waterfall!
       for(const [lip,end] of b.falls){
         waterfallBuf.quad(mid-36,-52,end, mid+36,-52,end, mid+36,0,lip, mid-36,0,lip, 0,1,1.6,0,[1,1,1],[.92,.98,1])
@@ -747,12 +832,13 @@ export function buildWorldMesh(m:World):WorldMesh{
     cliff.quad(0,-110,m.h, m.w,-110,m.h, m.w,0,m.h, 0,0,m.h, 0,2,m.w/84,0,[.94,.90,.96],[.45,.48,.62])
     cliff.quad(0,-110,0, 0,-110,m.h, 0,0,m.h, 0,0,0, 0,2,m.h/84,0,[.94,.90,.96],[.45,.48,.62])
     cliff.quad(m.w,-110,m.h, m.w,-110,0, m.w,0,0, m.w,0,m.h, 0,2,m.h/84,0,[.94,.90,.96],[.45,.48,.62])
-    // Dramatic distant terraced cliff ridges framing the horizon on all sides
+    // Dramatic distant terraced cliff ridges framing the horizon on all sides (outside 3680x2420!)
     if(aven){
       const ridges:[number,number,number,number,number,number][]=[
         [-420,-460,640,190,280,.72],[1680,-490,780,220,300,.70],
-        [400,-680,720,260,260,.62],[2520,540,420,165,1200,.76],
-        [-310,680,380,155,1150,.76],[1160,1850,1800,120,360,.64]
+        [3240,-480,920,210,300,.70],[400,-680,720,260,260,.62],
+        [3980,1180,460,175,2680,.76],[-310,1200,380,165,2620,.76],
+        [1840,2780,3900,130,380,.64]
       ]
       for(const [rx,rz,rw,rh,rd,tone] of ridges){
         cliff.box(rx,-110,rz,rw,rh,rd,110,[tone*.92,tone*.95,tone*1.08],0.68)
@@ -789,14 +875,15 @@ export function buildWorldMesh(m:World):WorldMesh{
         if(m.region==='thalos')get('stoneCap').box(x,h-39,-190,94,7,115,68,[1,1.1,1.19])
       }
     }
-    // --- ALL SOLID WORLD PROPS (1:1 from World.props!) ---
-    const timber=get('timber'),cap=get('stoneCap'),ashlar=get('ashlar')
+    // --- ALL SOLID WORLD PROPS (partitioned into 512x512 chunks for flat ~60 FPS!) ---
     for(const o of m.props){
       const cx=o.x,cz=o.y-o.h*.5
-      if(o.kind==='house')addHouse(o,get,m.region)
-      else if(o.kind==='stall')addStall(o,get)
-      else if(o.kind==='tree'||o.kind==='pine')addTree(o,timber,foliageMap,aven)
-      else if(o.kind==='lamp')addLamp(cx,0,cz,timber,cap,emissive,aven?46:34)
+      const ch=chunkAt(cx,cz)
+      const cget=ch.get,timber=cget('timber'),cap=cget('stoneCap'),ashlar=cget('ashlar'),ccliff=cget('cliff')
+      if(o.kind==='house')addHouse(o,cget,m.region)
+      else if(o.kind==='stall')addStall(o,cget)
+      else if(o.kind==='tree'||o.kind==='pine')addTree(o,timber,ch.foliage,aven)
+      else if(o.kind==='lamp')addLamp(cx,0,cz,timber,cap,ch.emissive,aven?46:34)
       else if(o.kind==='wall'){
         if(o.label==='rail'){
           timber.box(cx,6,cz,o.w,3,3,24)
@@ -821,80 +908,79 @@ export function buildWorldMesh(m:World):WorldMesh{
         const count=Math.max(2,Math.floor(o.w/16))
         for(let i=0;i<count;i++){
           const fx=cx-o.w/2+10+i*((o.w-20)/Math.max(1,count-1))
-          get('flowerBed').card(fx,13,cz,24,18,i*.7,WHITE,0.12)
-          get('flowerBed').card(fx,13,cz,24,18,i*.7+Math.PI*.5,WHITE,-0.12)
+          cget('flowerBed').card(fx,13,cz,24,18,i*.7,WHITE,0.12)
+          cget('flowerBed').card(fx,13,cz,24,18,i*.7+Math.PI*.5,WHITE,-0.12)
         }
       }else if(o.kind==='fountain'){
         const rad=o.w*.56
         cap.cylinder(cx,0,cz,rad,rad,12,10,32,[.96,.92,.92])
-        waterBuf.cylinder(cx,10,cz,rad-4,rad-4,2.5,10,24,[1,1,1],true)
+        ch.water.cylinder(cx,10,cz,rad-4,rad-4,2.5,10,24,[1,1,1],true)
         cap.cylinder(cx,10,cz,9,6,34,8,24,[.98,.95,.92])
         cap.cylinder(cx,40,cz,11,11,4,8,20)
-        emissive.box(cx,44,cz,5,5,5,12,[.62,.96,.98])
+        ch.emissive.box(cx,44,cz,5,5,5,12,[.62,.96,.98])
       }else if(o.kind==='bench'){
         timber.box(cx,5,cz,o.w,3,o.h,24)
         timber.box(cx,8,cz-o.h*.4,o.w,8,2.5,24)
         for(const sx of [-1,1])cap.box(cx+sx*(o.w*.38),0,cz,3,8,o.h,16,[.28,.26,.34])
       }else if(o.kind==='rock'){
-        cliff.box(cx,0,cz,o.w+6,13+(o.seed%9),o.h+5,28,[.90,.88,.94],0.75)
-        cliff.box(cx+3,8,cz-2,o.w*.65,8+(o.seed%6),o.h*.65,24,[1,.96,.98],0.85)
+        ccliff.box(cx,0,cz,o.w+6,13+(o.seed%9),o.h+5,28,[.90,.88,.94],0.75)
+        ccliff.box(cx+3,8,cz-2,o.w*.65,8+(o.seed%6),o.h*.65,24,[1,.96,.98],0.85)
       }else if(o.kind==='pylon'||o.kind==='crystal'){
         if(m.region==='neris'||m.region==='thalos'){
           const thalos=m.region==='thalos',height=thalos?56:36
-          const steel=get('steelPlate')
+          const steel=cget('steelPlate')
           steel.cylinder(cx,0,cz,12,9,12,8,38)
           steel.cylinder(cx,11,cz,7,5,height-10,8,35)
           for(const y of [14,height-6,height])cap.cylinder(cx,y,cz,9,9,4,8,28,[.75,.83,.92])
-          emissive.cylinder(cx,height-2,cz,7,7,2,8,19,thalos?[.43,.84,1]:[1,.57,.26])
+          ch.emissive.cylinder(cx,height-2,cz,7,7,2,8,19,thalos?[.43,.84,1]:[1,.57,.26])
           if(thalos){
             for(const dx of [-6,6])steel.box(cx+dx,height,cz,2,18,2,23)
             cap.cylinder(cx,height+9,cz,4,1,14,5,18,[.56,1,1.14])
           }else{
-            get('caution').box(cx,height+4,cz,22,6,8,21)
+            cget('caution').box(cx,height+4,cz,22,6,8,21)
             steel.box(cx,height+10,cz,4,9,4,19)
           }
           continue
         }
         cap.box(cx,0,cz,o.w,46,o.h,28,m.region==='port'?[.34,.32,.40]:[.44,.48,.62])
-        emissive.box(cx,14,cz,o.w*.45,26,o.h*.45,16,m.region==='veyra'?[1,.62,.36]:m.region==='port'?[1,.84,.48]:[.42,.96,.98])
+        ch.emissive.box(cx,14,cz,o.w*.45,26,o.h*.45,16,m.region==='veyra'?[1,.62,.36]:m.region==='port'?[1,.84,.48]:[.42,.96,.98])
         cap.box(cx,46,cz,o.w+4,5,o.h+4,20,[.86,.74,.48])
       }else if(o.kind==='cargo'){
         const k:TexKey=m.region==='neris'?'steelPlate':m.region==='port'?'caution':m.region==='thalos'?'stoneCap':'timber'
-        get(k).box(cx,0,cz,o.w,28,o.h,32,m.region==='neris'?[.76,.88,.92]:WHITE,0.80)
+        cget(k).box(cx,0,cz,o.w,28,o.h,32,m.region==='neris'?[.76,.88,.92]:WHITE,0.80)
         for(const s of [-1,1]){
-          get('steelPlate').box(cx+s*o.w*.4,0,cz,3,30,o.h+3,30)
+          cget('steelPlate').box(cx+s*o.w*.4,0,cz,3,30,o.h+3,30)
           cap.box(cx+s*o.w*.4,26,cz,4,4,o.h+4,28,[1,.79,.48])
         }
-        get('caution').box(cx,14,o.y,12,5,1,19)
+        cget('caution').box(cx,14,o.y,12,5,1,19)
       }else if(o.kind==='screen'){
         if(m.region==='thalos'){
-          // Twin aerials, frosted radiator fins and a live-looking spectrograph.
-          const steel=get('steelPlate')
+          const steel=cget('steelPlate')
           steel.box(cx,0,cz,o.w,38,o.h,39,[.8,.92,1])
           cap.box(cx,38,cz,o.w+4,4,o.h+3,48,[.9,1,1.15])
           steel.box(cx,12,o.y,o.w*.72,22,3,26,[.27,.4,.58])
           for(let j=-9;j<=9;j++){
             const amp=4+Math.round(10*Math.abs(Math.sin(j*.7+o.seed)))
-            emissive.box(cx+j*o.w/30,22-amp/2,o.y+2,1.8,amp,1,16,j%4?[.43,.8,.94]:[.91,.88,.64])
+            ch.emissive.box(cx+j*o.w/30,22-amp/2,o.y+2,1.8,amp,1,16,j%4?[.43,.8,.94]:[.91,.88,.64])
           }
           for(const side of [-1,1]){
             const x=cx+side*o.w*.43
             cap.box(x,0,cz,9,47,o.h+6,36,[.88,1,1.08])
             steel.box(x,45,cz,3,21,3,22)
             for(let i=0;i<4;i++)cap.box(x,51+i*4,cz,12-i*2,2,3,24)
-            emissive.box(x,66,cz,3,4,3,10,[.67,.89,1])
+            ch.emissive.box(x,66,cz,3,4,3,10,[.67,.89,1])
           }
           continue
         }
         cap.box(cx,0,cz,o.w,42,o.h,32,[.36,.44,.58])
-        emissive.box(cx,18,cz+o.h*.3,o.w*.76,18,4,20,[.38,.95,.98])
+        ch.emissive.box(cx,18,cz+o.h*.3,o.w*.76,18,4,20,[.38,.95,.98])
       }else if(o.kind==='shuttle'){
-        get('steelPlate').box(cx,2,cz,o.w*.72,34,o.h*.85,42,[.84,.82,.94],0.80)
+        cget('steelPlate').box(cx,2,cz,o.w*.72,34,o.h*.85,42,[.84,.82,.94],0.80)
         cap.box(cx,36,cz,o.w*.42,16,o.h*.58,32,[.62,.66,.78])
-        emissive.box(cx,36,cz+o.h*.28,o.w*.30,10,4,16,[.38,.92,.98])
+        ch.emissive.box(cx,36,cz+o.h*.28,o.w*.30,10,4,16,[.38,.92,.98])
         for(const sx of [-1,1]){
           cap.box(cx+sx*o.w*.44,4,cz,24,26,28,28,[.36,.34,.48])
-          emissive.box(cx+sx*o.w*.44,2,cz+14,16,6,4,16,[.42,.96,.98])
+          ch.emissive.box(cx+sx*o.w*.44,2,cz+14,16,6,4,16,[.42,.96,.98])
         }
       }
     }
@@ -904,12 +990,23 @@ export function buildWorldMesh(m:World):WorldMesh{
   for(const [k,b] of buffers.entries()){
     if(b.data.length)batches.set(k,b.toArray())
   }
+  const chunks:ChunkMesh[]=[]
+  for(const cb of chunkMap.values()){
+    const cbatches=new Map<TexKey,Float32Array>()
+    for(const [k,b] of cb.buffers.entries())if(b.data.length)cbatches.set(k,b.toArray())
+    chunks.push({
+      cx:cb.cx,cz:cb.cz,minX:cb.minX,minZ:cb.minZ,maxX:cb.maxX,maxZ:cb.maxZ,
+      batches:cbatches,emissive:cb.emissive.toArray(),water:cb.water.toArray(),
+      waterfall:cb.waterfall.toArray(),terrain:cb.terrain.toArray()
+    })
+  }
   return {
     batches,
     emissive:emissive.toArray(),
     water:waterBuf.toArray(),
     waterfall:waterfallBuf.toArray(),
     terrain:terrainBuf.toArray(),
+    chunks,
     roadMask,
     isRoom:Boolean(m.room),
     w:m.w,h:m.h

@@ -76,6 +76,21 @@ function drawSlash(c:Pen,s:SlashFx,pitch:number){
 
 const shapes=new WeakMap<Prop,HTMLCanvasElement>()
 const ground=new WeakMap<World,HTMLCanvasElement>()
+const chunks2d=new WeakMap<World,{tile:number;cols:number;tiles:HTMLCanvasElement[]}>()
+const CHUNK2D=512
+function getGroundTiles(m:World){
+  let cached=chunks2d.get(m)
+  if(cached)return cached
+  const src=landscape(m),cols=Math.ceil(m.w/CHUNK2D),rows=Math.ceil(m.h/CHUNK2D),tiles:HTMLCanvasElement[]=[]
+  for(let cy=0;cy<rows;cy++)for(let cx=0;cx<cols;cx++){
+    const sx=cx*CHUNK2D,sy=cy*CHUNK2D,tw=Math.min(CHUNK2D,m.w-sx),th=Math.min(CHUNK2D,m.h-sy)
+    const off=pen(tw,th);off.drawImage(src,sx,sy,tw,th,0,0,tw,th)
+    tiles.push(off.canvas)
+  }
+  src.width=1;src.height=1
+  cached={tile:CHUNK2D,cols,tiles};chunks2d.set(m,cached)
+  return cached
+}
 function propImage(o:Prop,region:Region){
   const variant=o.label.toLowerCase().replaceAll(' ','-')
   const art=(variant&&asset('tiles/'+o.kind+'-'+variant))||asset('tiles/'+o.kind)
@@ -83,7 +98,7 @@ function propImage(o:Prop,region:Region){
   let img=shapes.get(o)
   if(!img){
     const tree=region==='aven'&&(o.kind==='tree'||o.kind==='pine')
-    const off=pen(tree?168:Math.max(108,o.w+48),o.kind==='house'?186:tree?154:112)
+    const off=pen(tree?224:Math.max(128,o.w+64),o.kind==='house'?252:tree?208:124)
     off.translate(Math.floor(off.canvas.width/2),off.canvas.height-6);object(off,o,region)
     img=off.canvas;shapes.set(o,img)
   }
@@ -115,8 +130,8 @@ function drawProp(c:Pen,o:Prop,region:Region,t:number){
 export function obscures(o:Prop,p:Pt,pitch:number){
   const roof=o.kind==='house'
   if(!roof&&o.kind!=='tree'&&o.kind!=='pine'&&o.kind!=='stall')return false
-  const width=roof||o.kind==='stall'?o.w/2+12:o.kind==='pine'?32:crownSize(o)*1.29
-  const height=roof?(o.w>=135||o.label==='Watchtower'?163:128):o.kind==='pine'?112:o.kind==='stall'?72:crownSize(o)*2.4
+  const width=roof||o.kind==='stall'?o.w/2+12:o.kind==='pine'?38:crownSize(o)*1.29
+  const height=roof?(o.w>=135||o.label==='Watchtower'||o.label==='Windmill'?188:148):o.kind==='pine'?142:o.kind==='stall'?72:crownSize(o)*2.4
   return p.y<o.y&&Math.abs(o.x-p.x)<width&&(o.y-p.y)*pitch<height
 }
 
@@ -242,12 +257,26 @@ export class Render implements WorldRenderer{
     if(c.canvas.width!==w)c.canvas.width=w
     if(c.canvas.height!==h)c.canvas.height=h
     c.imageSmoothingEnabled=false
-    let bg=ground.get(m)
-    if(!bg){bg=landscape(m);ground.set(m,bg)}
     c.save();c.translate(-px,-top)
     const sy=Math.max(0,Math.floor(top/pitch)),sh=Math.min(m.h-sy,Math.ceil(h/pitch)+2)
-    if(flat)c.drawImage(bg,px,top,w,h,px,top,w,h)
-    else c.drawImage(bg,px,sy,w,sh,px,row(sy),w,row(sy+sh)-row(sy))
+    if(m.w>2400||m.h>1600){
+      const {tile,cols,tiles}=getGroundTiles(m)
+      const x0=Math.max(0,Math.floor(px/tile)),x1=Math.min(cols-1,Math.floor((px+w)/tile))
+      const y0=Math.max(0,Math.floor(sy/tile)),y1=Math.min(Math.ceil(m.h/tile)-1,Math.floor((sy+sh)/tile))
+      for(let cy=y0;cy<=y1;cy++)for(let cx=x0;cx<=x1;cx++){
+        const img=tiles[cx+cy*cols],sx0=cx*tile,sy0=cy*tile
+        const ix=Math.max(0,px-sx0),iy=Math.max(0,sy-sy0)
+        const iw=Math.min(img.width-ix,px+w-(sx0+ix)),ih=Math.min(img.height-iy,sy+sh-(sy0+iy))
+        if(iw<=0||ih<=0)continue
+        if(flat)c.drawImage(img,ix,iy,iw,ih,sx0+ix,sy0+iy,iw,ih)
+        else c.drawImage(img,ix,iy,iw,ih,sx0+ix,row(sy0+iy),iw,row(sy0+iy+ih)-row(sy0+iy))
+      }
+    }else{
+      let bg=ground.get(m)
+      if(!bg){bg=landscape(m);ground.set(m,bg)}
+      if(flat)c.drawImage(bg,px,top,w,h,px,top,w,h)
+      else c.drawImage(bg,px,sy,w,sh,px,row(sy),w,row(sy+sh)-row(sy))
+    }
     // Animated water ripples & cliffside waterfall mist spray
     for(const b of m.waters){
       if(m.region==='aven'){
@@ -278,10 +307,10 @@ export class Render implements WorldRenderer{
         if(top<38)glow(c,((i*300+a*8)%m.w),row(12),30,'#7c77ad12')
       }
     }
-    const nearby=(o:Pt)=>o.x>px-144&&o.x<px+w+144&&o.y>py-30&&row(o.y)<top+h+186
+    const nearby=(o:Pt)=>o.x>px-176&&o.x<px+w+176&&o.y>py-40&&row(o.y)<top+h+236
     const list:{y:number;draw:()=>void}[]=[]
     const add=(y:number,draw:()=>void)=>list.push({y,draw})
-    const objects=m.props.filter(nearby)
+    const objects=m.queryProps(px-176,py-40,px+w+176,(top+h+236)/pitch).filter(nearby)
     for(const o of objects){
       if(!m.room&&['house','tree','pine','lamp','fountain','stall'].includes(o.kind))castShadow(c,o,m.region,row(o.y),this.curGrade.starAlpha)
       add(o.y,()=>{

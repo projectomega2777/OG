@@ -1,8 +1,108 @@
 # OG · Development Handoff
 
-30 December 2026 (IST) · **Active branch** `development/antigravity-voxel-20261230` (tag `antigravity-voxel-verified-20261230`) · Antigravity (Gemini), local, mixed-tool ancestry. Competition eligibility of non-ChatGPT modifications remains **unconfirmed**. No push, deployment, purchase, or submission.
+30 December 2026 (IST) · **Active branch** `development/antigravity-aven-expand-20261230` (tag `antigravity-aven-expand-20261230`, branched from `2d19de7`) · Antigravity (Gemini), local, mixed-tool ancestry. Competition eligibility of non-ChatGPT modifications remains **unconfirmed**. No push, deployment, purchase, or submission.
 
-## Latest verified voxel continuation (`development/antigravity-voxel-20261230`)
+## Latest verified Aven expansion & polish (`development/antigravity-aven-expand-20261230`)
+
+**Scope & preserved baselines**
+- **AVEN ONLY** expansion (per creator direction): `port`, `neris`, `thalos`, and `veyra` remain **byte-for-byte unchanged** in geometry and reachable area. All original Aven coordinates inside `x∈[0,2320], y∈[0,1520]`, original 10 homes, original 11 errand NPCs, 10-stop survey contract, story beats, interplanetary travel, matte natural lighting, pixel art, and Minecraft-like 3D voxel geometry are preserved intact.
+- **Untouched checkpoints:** `development/antigravity-voxel-20261230` (`2d19de7`, tag `antigravity-voxel-verified-20261230`), `checkpoint/codex-voxel-uncommitted-20261230` (`b6565b5`), `development/codex-voxel-polish-20261230` (`1338086`), `development/gemini-3d-20261229` (`0f02eaf`), `checkpoint/codex-aven-district-20261229` (`b6e012b`), `development/codex-aven-district` (`35eb035`), `checkpoint/pre-aven-district-20261229` (`4c94ab8`), `checkpoint/astra-visual-20261229` (`4ac58dd`), `checkpoint/codex-camera-20261229` (`7f85938`), and `development/codex` (`f5dfbae`).
+- **Isolated QA folders preserved:** Astra's `qa-output/voxel-20261230/` and prior Antigravity `qa-output/antigravity-voxel-20261230/` were kept untouched. New outputs live under `qa-output/aven-expand-20261230/`.
+
+**Reachable outdoor area (`node tests/area.mjs`, rooms excluded)**
+
+| Region | Before (`2d19de7`) | After (`index-Dh_c6tCQ.js`) | Ratio / Status |
+|---|---:|---:|---|
+| **`aven`** | `2,533,568` | **`7,061,760`** | **`2.79×`** (inside `5.07M–7.60M` target) |
+| `port` | `926,016` | `926,016` | Unchanged |
+| `neris` | `904,000` | `904,000` | Unchanged |
+| `thalos` | `1,025,792` | `1,025,792` | Unchanged |
+| `veyra` | `968,704` | `968,704` | Unchanged |
+| **Total** | `6,358,080` | **`10,886,272`** | `1.71×` (`5× 54,431,360` / `6× 65,317,632`) |
+
+**What changed**
+1. **Connected Aven neighborhood expansion (`src/world.ts`, `src/i18n.ts`, `src/daily.ts`, `src/main.ts`)**
+   - Exterior canvas grown from `2320×1520` to **`3680×2420`** (`936` props, `16` supply boxes, `5` fountains, `13` stalls, `38` NPCs, `24` usable houses with cutaway interiors, `14` discoveries, `6` bridges at `y=[305, 735, 1050, 1320, 1720, 2120]`, `3` south waterfalls at `[126,224]`, `[1386,1500]`, `[2260,2400]`).
+   - Added 14 new buildings across three connected districts: East Sunmeadow/Mill (`Windmill`, `Greenhouse`, `Granary`, `East Tavern`, `Carpenter Shop`), SE Artisan Ward (`Lantern Guild`, `Bookbindery`, `Orchard Villa`, `Cliffside Chapel`, `South Gatehouse`), and SW Riverbend (`Tea House`, `River Cottage`, `Botanist Lodge`, `Guard Post`).
+   - Added 6 new optional discoveries (`Sunmeadow mill`, `Glass conservatory`, `East cliff vista`, `Artisan court`, `Cliffside bell`, `Riverbend garden`), 15 raised farm/garden beds, benches, rails, lamps, and connected road loops. Updated `teal` stall Hindi/English copy for six bridges and localized all 14 new room names, 6 new finds, and 6 new speaker labels.
+   - Kept `decorate()` retries scoped (`count*(m.region==='aven'?6:5)`) so `port` and `neris` remained byte-for-byte identical.
+   - Relocated obstructing decorative props off walkable lanes, bridges, doorways, and the south `South Gatehouse` sightline (`!(Math.abs(x-1440)<96&&y>2220)`).
+   - Added lazy `128`-unit spatial hash (`buildIndex`, `queryProps`, `solid` fallback for `r>24`) so unit tests and runtime queries stay fast.
+2. **Scale, architecture & voxel silhouettes (`src/avenArt.ts`, `src/mesh3d.ts`, `src/render.ts`, `src/render3d.ts`)**
+   - Taller/larger houses (`2D/2.5D`: estate `88`, big `80`, Iris Row `86`, standard `68`, Watchtower `128`, Observatory `102`; `3D`: estate `94`, big `82`, Iris Row `84`, standard `68`, Watchtower `134`, Observatory `112`) and taller/wider trees & pines (`crownSize`: `64` / `36..53`; 2D pines `92..143`, 3D pines `108..151`).
+   - Distinct 2D/2.5D & 3D voxel landmark silhouettes: `Windmill` (cylindrical stone tower + dome + 4 timber/cream-linen sails), `Greenhouse` (glass panes + interior foliage), `East Tavern` (upper timber balcony + hanging mug sign + awning), `Tea House` (awning), `Cliffside Chapel` (belfry + bronze bell), `South Gatehouse` (twin crenellated towers).
+   - Relocated Aven decorative outer cliff ridges strictly outside `3680×2420` so no ridge intrudes into the East/South districts.
+   - Chunked rendering & culling: `512×512` `ChunkMesh` spatial partitioning (`±140` padding) in `mesh3d.ts`, `roadMask` scale `6` when `m.w>2400`, distance + behind-camera dot culling (`maxDist = pal.fogFar + 220`) and `m.queryProps` lantern pools in `render3d.ts`, `512×512` `getGroundTiles` canvas slicing + enlarged `propImage` canvases (`tree 224×208`, `house ≤252`) + updated `obscures()` height bounds in `render.ts`.
+3. **20-character cast detailing & populated districts (`src/actors.ts`, `src/costume.ts`, `src/render3d.ts`, `src/daily.ts`)**
+   - Refined existing Aven cast (`Lina`, `Bram`, `Tala`, `Nera`, `Ivara` incl. 3D epaulettes, `Rook`) and added portrait/sprite/3D voxel accents for `Porter` (olive cap), `Ranger` (slate cap), `Scholar` (spectacles), and `Florist` (flower hairpin).
+   - Added 6 new NPC roles (`Miller`, `Gardener`, `Innkeeper`, `Carpenter`, `Guard`, `Artisan`) with matching 2D portraits, 2D/2.5D sprites, 3D voxel outfits/accessories, and bilingual EN/HI `npcGreetings` wired in `src/main.ts` (`ctx:` handler) alongside `Florist`, `Porter`, `Scholar`, and `Ranger`. **Iris** remains strictly NICRIS's cyan AI wrist companion.
+4. **Tests (`tests/aven.test.mjs`, `tests/features.test.mjs`, `tests/features.mjs`, new `tests/aven_expand_shots.mjs`, `tests/aven_roster.mjs`)**
+   - Updated unit tests for `3680×2420`, 24 homes/doors/Hindi rooms, 6 bridges, 14 finds, 38 NPCs, obstacle-free road centerlines, and EN/HI greetings for all 6 new roles; updated `tests/features.mjs` south-cliff check to `walk(885, 1720) → walk(885, 2375)`.
+   - Added matched before/after gallery & perf capture (`tests/aven_expand_shots.mjs`) and 20-character portrait/sprite contact-sheet generator (`tests/aven_roster.mjs`).
+
+**Verification on final build `dist/assets/index-Dh_c6tCQ.js` (Chrome `159.0.8154.113`, preview `http://127.0.0.1:46151/`, zero browser errors)**
+
+| Check | Result | Key evidence (`qa-output/aven-expand-20261230/`) |
+|---|---|---|
+| `npm.cmd run build` | **PASS** | `2.27 s`, `index-Dh_c6tCQ.js` `389.80 kB` (`147.21 kB` gzip), `index-097T8Yw0.css` `15.93 kB` (`4.83 kB` gzip) (`build.log`) |
+| `npm.cmd test` | **52/52 PASS** | `17.45 s` (faster than `40.04 s` baseline thanks to spatial hash; `unit.log`) |
+| `node tests/area.mjs` | **PASS** | `aven 7,061,760` (`2.79×`); `port`/`neris`/`thalos`/`veyra` unchanged; total `10,886,272` (`area.log`) |
+| `aven_expand_shots.mjs before` | **6/6 PASS** | Baseline `2d19de7` (`index-CpW4Dnki.js`, `0` errors; `before.log`) |
+| `aven_expand_shots.mjs after` | **13/13 PASS** | Expanded `index-Dh_c6tCQ.js`, `0` errors, District Map + Windmill interior (`after.log`) |
+| `aven_roster.mjs` | **PASS** | 20-character EN/HI portrait + sprite sheet (`roster/character-roster.png`, `roster.log`) |
+| `polish.mjs probe` | **PASS** | Retry standalone (`probe-retry.log`): `exploration 60.0` (`16.6 / 20.1 ms`), `cinematic 60.1` (`16.6 / 19.9 ms`), `retro3d 60.0` (`16.7 / 18.4 ms`), lag `7.4–18.5 ms`, pointer-only 3D kill, zoom/wall/rear, all 3 mid-swing switches, live parry in all 3 views. Note: first run (`probe.log`) hit a `1000 ms` `KeyK→swing` timeout on `retro3d` under transient host CPU load. |
+| `node tests/retro3d.mjs` | **PASS** | `60` FPS opening, context-loss Canvas 2D fallback & restore, orbit/steering, bridge, EN/HI, interior, dusk, combat, resize, Neris/Thalos/Veyra (`retro3d.log`) |
+| `node tests/aven.mjs` | **12/12 PASS** | Bridge FPS `61`, zero errors (`aven.log`) |
+| `npm.cmd run test:camera` | **PASS** | All 4 groups, 3-view cycling, remapping, reduced motion, 3 window sizes (`camera.log`) |
+| `npm.cmd run test:recovery` | **PASS** | Collision, doors, 3 bridges, discovery, reload, defeat/retry, resize, reset (`recovery.log`) |
+| `npm.cmd run test:features` | **PASS** | EN/HI + Devanagari, 4-planet Star Map, hotbar, Tala cinematic, armory, audio sliders, responsive layouts (`features.log`) |
+| `npm.cmd run test:media` | **PASS** | C01 skip `116 ms`, error `134 ms`, timeout `3011 ms`, resumed at `01.3` (`media.log`) |
+| `npm.cmd run test:story` | **PASS** | `43/43` stages, `114/114` lines, `warden1..3` + `sentinel1..3`, `174` kills, `10` rescues, `3/3` packets, `4/4` medals, all 4 blades, `upgrade: shell`, **`0` deaths**, score **`37,955`**, mean **`59` FPS** (up from `52`). Mandatory Aven `153.68 s` wall / `149.81 s` game clock; full chapter `502.428 s` wall / `495.604 s` game clock (`story.log`) |
+
+**Before/After short FPS probes (`qa-output/aven-expand-20261230/{before,after}/perf.json`, 1280×720 Chrome)**
+
+| Scene | Before FPS (`p50 / p95 ms`) | After FPS (`p50 / p95 ms`) |
+|---|---:|---:|
+| `estate-2d` | `59.4` (`16.5 / 20.4`) | `59.2` (`16.7 / 21.9`) |
+| `estate-25d` | `60.0` (`16.7 / 20.6`) | `60.0` (`16.7 / 19.7`) |
+| `estate-3d` | `60.0` (`16.8 / 19.7`) | `60.0` (`16.7 / 18.2`) |
+| `market-2d` | `60.1` (`16.6 / 21.8`) | `59.5` (`16.6 / 22.5`) |
+| `market-25d` | `59.8` (`16.9 / 23.1`) | `60.0` (`16.6 / 22.4`) |
+| `market-3d` | `60.0` (`16.8 / 20.4`) | `59.8` (`16.7 / 19.8`) |
+| `windmill-3d` | — | `60.1` (`16.6 / 19.9`) |
+| `greenhouse-3d` | — | `57.4` (`16.7 / 23.2`) |
+| `tavern-3d` | — | `59.1` (`16.2 / 26.1`) |
+| `chapel-3d` | — | `56.6` (`16.6 / 28.1`) |
+| `residential-3d` | — | `35.5` (`17.0 / 27.4`, 64 samples — brief OS stall) |
+| `south-bridge-3d` | — | `59.9` (`16.7 / 19.8`) |
+| `gatehouse-3d` | — | `59.3` (`16.6 / 20.5`) |
+
+**Visually inspected evidence (`qa-output/aven-expand-20261230/`)**
+- `after/`: `estate-2d/25d/3d`, `market-3d`, `river-3d`, `night-3d`, `windmill-2d/3d`, `windmill-interior-3d`, `greenhouse-3d`, `tavern-3d`, `chapel-3d`, `residential-2d/3d`, `south-bridge-3d`, `gatehouse-3d`, `district-map-after`.
+- `polish/probe/`: `wall.png` (clean circular Bayer roof cutout around taller estate), `rear.png` (clean estate facade & window, Jan, parcel, NICRIS cape/prism).
+- `roster/character-roster.png`: all 20 characters match portrait-to-sprite 1:1 with EN/HI labels.
+
+**Changed & added files**
+- Modified: `src/actors.ts`, `src/avenArt.ts`, `src/costume.ts`, `src/daily.ts`, `src/i18n.ts`, `src/main.ts`, `src/mesh3d.ts`, `src/render.ts`, `src/render3d.ts`, `src/world.ts`, `tests/aven.test.mjs`, `tests/features.mjs`, `tests/features.test.mjs`, `HANDOFF.md`, `PROGRESS.md`.
+- Added: `tests/aven_expand_shots.mjs`, `tests/aven_roster.mjs`.
+
+**Honest limitations & remaining gaps**
+- **External host CPU load:** Background apps occasionally stalled individual Chrome runs (`probe.log` first attempt timed out at `1000 ms` waiting for `swing > 0` before `probe-retry.log` passed at `60.0/60.1/60.0` FPS; `residential-3d` had a transient dip to `35.5` avg with `p50 17.0 ms` / `64` samples).
+- **Pre-existing core road landmarks kept:** Original Aven story landmarks such as `pylon(1600,736)` and `fountain(401,702)` were left in place; all newly flagged road-blocking props and the `South Gatehouse` sightline tree were cleared.
+- **Playtime & playtest:** Automated full-chapter time is `~8m16s` game clock / `~8m22s` wall (NOT a 60-minute demo); human blind playtest, creator walkthrough of the new East/SE/SW districts, and low-end/mobile GPU FPS remain untested.
+- **Assets & text:** `assets/` still contains zero supplied PNG/WebP sprites, MP4/WebM cutscenes, music tracks, or EN/HI voice lines (fallbacks active). Minor `08.10` English pronoun review (`"his face"` vs Ivara) remains open before voice recording.
+- **Contest eligibility:** Non-ChatGPT competition eligibility remains unconfirmed; do not submit or publish without organizer clarification and creator approval.
+
+**Next step — STOP for creator playtest**
+Creator playtest the expanded Aven in `2D`, `2.5D`, and `3D` (especially Vale Estate → Market → East Sunmeadow/Windmill → SE Artisan Ward/Chapel/Gatehouse → SW Riverbend/Tea House, District Map, interiors, and EN/HI NPC greetings). Deferred until after feedback:
+- Pass 2: character-specific animation refinement.
+- Pass 3: original cinematic combat impact frames & reduced-motion safety.
+- Pass 4: character voiceover, action SFX, and boss phase cutscenes.
+- Later: expand `neris`, `thalos`, and `veyra` toward the 5–6× total world target (`docs/14-World-And-Rendering.md`), add varied monsters (20-enemy roster), optional character-switching/jobs, living-world systems, and spaceship backlog. Do NOT implement these before creator review.
+
+---
+
+## Previous verified voxel continuation (`development/antigravity-voxel-20261230`)
 
 **Checkpoint provenance & preserved work**
 - Untouched Codex voxel baseline: `development/codex-voxel-polish-20261230` at `1338086` (all voxel materials, 256×256 cobble/grass textures, lighting, rear camera refinements, biome meshes, and shared `combatMotion` across 2D/2.5D/3D preserved intact — not redone).

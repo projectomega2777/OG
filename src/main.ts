@@ -14,7 +14,7 @@ import {read,write,defaults,checkpoint,fresh,actions,clock,preferences,type Acti
 import {btn,guide,panel,title,settings,hud,journal,cap,key,armory,designLab,starMapUI,hotbar,scenesPanel,observePanel} from './ui.ts'
 import {Camera,views,otherView} from './camera.ts'
 import {StarMapView,currentPlanet,targetStageForPlanet,transitUnlocked,revealedPlanets,planetIds,type PlanetId} from './starmap.ts'
-import {contextualNpcReply,dailySummary} from './daily.ts'
+import {contextualNpcReply,dailySummary,npcGreetings} from './daily.ts'
 import {timeOfDay} from './lighting.ts'
 import {skipFractureTransition} from './fracture.ts'
 import {t,locSpeaker,locMedal,locStage,locReason,locView,locRoom,bladeNames,planetNames,planetStatusLabel,weaponSlotNames,weaponLockHint} from './i18n.ts'
@@ -674,7 +674,13 @@ function tick(now:number){
         dialogue=[{id:'ctx.'+ctxName,name:ctxName,words:ctxReply.replace(/^[^:]+:\s*/,''),expr:'warm'}]
         idx=0;after=()=>show('play');talk()
       }else if(key.startsWith('nb:'))startNeighborScene(key,'play')
-      else if(key.startsWith('ctx:'))g.info(t(opts.lang).localDir)
+      else if(key.startsWith('ctx:')){
+        const role=key.slice(4),greet=npcGreetings[role]?.[opts.lang]
+        if(greet){
+          dialogue=[{id:'ctx.'+role,name:role,words:greet,expr:'warm'}]
+          idx=0;after=()=>show('play');talk()
+        }else g.info(t(opts.lang).localDir)
+      }
       else beat([key],()=>show('play'))
     }
     else if((timer-=dt)<=0){

@@ -446,12 +446,18 @@ class DynBuf {
 }
 
 interface GpuMesh {buf:WebGLBuffer;count:number}
+interface GpuChunk {
+  minX:number;minZ:number;maxX:number;maxZ:number
+  batches:Map<TexKey,GpuMesh>
+  emissive:GpuMesh;water:GpuMesh;waterfall:GpuMesh;terrain:GpuMesh
+}
 interface CachedWorld {
   batches:Map<TexKey,GpuMesh>
   emissive:GpuMesh
   water:GpuMesh
   waterfall:GpuMesh
   terrain:GpuMesh
+  chunks:GpuChunk[]
   maskTex:WebGLTexture
   w:number;h:number;isRoom:boolean
 }
@@ -474,7 +480,13 @@ const actorStyles:Record<string,[string,string,string,string]>={
   Tala:['#6b4558','#ffca75','#2d1c30','#bd785d'],
   Bram:['#7d503e','#f8e2b5','#5e4a44','#c98968'],
   Nera:['#2f566c','#7efaf1','#1d182f','#b6725a'],
-  Vey:['#3b425c','#ffc572','#8a839e','#a36752']
+  Vey:['#3b425c','#ffc572','#8a839e','#a36752'],
+  Miller:['#8a755b','#c85a4a','#523a2c','#c68a65'],
+  Gardener:['#4c6e4b','#e8c77a','#5c3f31','#b57758'],
+  Innkeeper:['#783948','#f2cf94','#3a242c','#c88868'],
+  Carpenter:['#6e5038','#d4a86a','#422e24','#a66849'],
+  Guard:['#384460','#f2b866','#2d2534','#bd8262'],
+  Artisan:['#474b78','#92d8e0','#5a3832','#cc8d6e']
 }
 
 const CUTOUT_KEYS=new Set<TexKey>([
@@ -608,12 +620,22 @@ export class Render3D {
     for(const [k,arr] of built.batches.entries()){
       batches.set(k,uploadMesh(gl,arr))
     }
+    const chunks:GpuChunk[]=built.chunks.map(ch=>{
+      const cb=new Map<TexKey,GpuMesh>()
+      for(const [k,arr] of ch.batches.entries())cb.set(k,uploadMesh(gl,arr))
+      return {
+        minX:ch.minX,minZ:ch.minZ,maxX:ch.maxX,maxZ:ch.maxZ,batches:cb,
+        emissive:uploadMesh(gl,ch.emissive),water:uploadMesh(gl,ch.water),
+        waterfall:uploadMesh(gl,ch.waterfall),terrain:uploadMesh(gl,ch.terrain)
+      }
+    })
     cw={
       batches,
       emissive:uploadMesh(gl,built.emissive),
       water:uploadMesh(gl,built.water),
       waterfall:uploadMesh(gl,built.waterfall),
       terrain:uploadMesh(gl,built.terrain),
+      chunks,
       maskTex:uploadTex(gl,built.roadMask,false,false),
       w:built.w,h:built.h,isRoom:built.isRoom
     }
@@ -791,12 +813,26 @@ export class Render3D {
     }
     // Torso & distinctive accent vest/apron/pack
     d.obox(x,19.5+bob,y,yaw,0,0,0,11.2,11.5,7.2,cloth)
-    if(name==='Bram'||name==='Florist'){
-      d.obox(x,18+bob,y,yaw,0,0,2.8,9.2,12,2.6,hexRGB('#efe4d4'))
+    if(name==='Bram'||name==='Florist'||name==='Miller'||name==='Gardener'||name==='Innkeeper'||name==='Carpenter'){
+      d.obox(x,18+bob,y,yaw,0,0,2.8,9.2,12,2.6,name==='Carpenter'?hexRGB('#8a5e3c'):name==='Gardener'?hexRGB('#d8c49e'):hexRGB('#efe4d4'))
+      if(name==='Miller')d.obox(x,24+bob,y,yaw,0,0,3.6,10,2.4,1.6,trim)
+      if(name==='Gardener')u.diamond(x+3.5,17+bob,y+4.2,1.6,hexRGB('#7efaf1'))
+      if(name==='Innkeeper')d.obox(x,14+bob,y,yaw,0,0,4.2,11.6,1.6,1.6,hexRGB('#f2cf94'))
     }else if(name==='Porter'){
       d.obox(x,20+bob,y,yaw,0,0,-5.8,9.8,11,5.2,hexRGB('#a2683e'))
+    }else if(name==='Guard'){
+      d.obox(x,24+bob,y,yaw,0,0,0,12.8,3.6,8.2,hexRGB('#cfd2de'))
+      d.obox(x,14+bob,y,yaw,0,0,0,12.2,2.2,8.0,trim)
+      d.obox(x,22+bob,y,yaw,8.2,0,0,1.8,38,1.8,hexRGB('#604137'))
+      d.obox(x,42+bob,y,yaw,8.2,0,0,3.2,8,2.2,hexRGB('#cfd2de'))
+    }else if(name==='Artisan'){
+      d.obox(x,22+bob,y,yaw,0,0,3.8,11.6,2.2,1.8,trim)
     }else if(name==='Jan'||name==='Ivara'||name==='Vey'){
       d.obox(x,19.5+bob,y,yaw,0,0,0,12.2,3.0,7.8,trim)
+      if(name==='Ivara'){
+        d.obox(x,25.5+bob,y,yaw,-6.8,0,0,4.6,2.6,6.4,trim)
+        d.obox(x,25.5+bob,y,yaw,6.8,0,0,4.6,2.6,6.4,trim)
+      }
     }
     // Arms
     d.obox(x,19+bob,y,yaw,-7.2,0,-sw*.6,3.4,9,3.6,skin)
@@ -854,6 +890,19 @@ export class Render3D {
       d.obox(x,36.2+bob,y,yaw,0,0,0,10.4,4.2,10.0,hexRGB('#d47f5d'))
     }else if(name==='Nera'||name==='Vey'){
       d.obox(x,36.5+bob,y,yaw,0,0,1.2,10.0,3.2,10.6,name==='Nera'?hexRGB('#2b5268'):hexRGB('#343c56'))
+    }else if(name==='Miller'||name==='Gardener'){
+      d.obox(x,36.2+bob,y,yaw,0,0,0,15.6,1.6,15.6,hexRGB('#e0be7c'))
+      d.obox(x,38.4+bob,y,yaw,0,0,0,9.8,4.0,9.6,hexRGB('#e0be7c'))
+      d.obox(x,37.3+bob,y,yaw,0,0,0,10.2,1.4,10.0,name==='Miller'?trim:hexRGB('#4d8e5f'))
+    }else if(name==='Guard'){
+      d.obox(x,36.6+bob,y,yaw,0,0,0,10.4,5.4,10.0,hexRGB('#4c5773'))
+      d.obox(x,35.2+bob,y,yaw,0,0,0,10.8,1.5,10.4,trim)
+      d.obox(x,40.4+bob,y,yaw,0,0,-.5,2.4,4.2,9.2,trim)
+    }else if(name==='Carpenter'){
+      d.obox(x,35.8+bob,y,yaw,0,0,0,10.2,2.2,10.0,hexRGB('#b85d40'))
+    }else if(name==='Artisan'){
+      d.obox(x,31.2+bob,y,yaw,2.4,0,4.6,3.8,2.8,1.1,hexRGB('#2c2031'))
+      d.obox(x,31.2+bob,y,yaw,2.4,0,5.2,2.8,1.8,.5,hexRGB('#8feae6'))
     }else if(name==='Lina'){
       d.obox(x,29+bob,y,yaw,-4.8,0,-2.0,3.0,10,3.0,hair)
     }else if(name==='Ranger'){
@@ -1146,9 +1195,9 @@ export class Render3D {
       const r=(.52-g.pulse)*310
       u.ring(g.p.x,12,g.p.y,Math.max(1,r-5),r+5,24,hexRGB('#c689ff'))
     }
-    // Soft translucent warm lantern ground pools ONLY at evening/night!
+    // Soft translucent warm lantern ground pools ONLY at evening/night! (spatial query)
     if(!m.room&&(phase==='evening'||phase==='night')){
-      for(const o of m.props){
+      for(const o of m.queryProps(g.p.x-420,g.p.y-420,g.p.x+420,g.p.y+420)){
         if(o.kind!=='lamp'||distance(o,g.p)>420)continue
         this.dynGlow.ring(o.x,0.38,o.y+6,0,22,12,hexRGB('#ffbd70'))
         this.dynGlow.ring(o.x,0.40,o.y+6,0,10,10,hexRGB('#ffe2a6'))
@@ -1193,15 +1242,23 @@ export class Render3D {
     gl.uniform1f(gl.getUniformLocation(this.skyProg,'uStars'),pal.stars)
     gl.drawArrays(gl.TRIANGLES,0,6)
 
+    const vp=new Float32Array(cam3d.viewProj)
+    const fwdX=Math.cos(cam3d.yaw),fwdZ=Math.sin(cam3d.yaw)
+    const maxDist=pal.fogFar+220
+    const visibleChunks=cw.chunks.filter(ch=>{
+      const mx=(ch.minX+ch.maxX)*.5,mz=(ch.minZ+ch.maxZ)*.5
+      const rad=Math.hypot(ch.maxX-ch.minX,ch.maxZ-ch.minZ)*.5
+      const dx=mx-cam3d.eye[0],dz=mz-cam3d.eye[2]
+      const dist=Math.hypot(dx,dz)
+      if(dist>maxDist+rad)return false
+      return dx*fwdX+dz*fwdZ>-rad-40
+    })
     // 2. Ground Splat Terrain (exact World roads + plazas + AO)
     gl.enable(gl.DEPTH_TEST)
     gl.depthFunc(gl.LEQUAL)
     gl.depthMask(true)
-    const vp=new Float32Array(cam3d.viewProj)
-    if(cw.terrain.count>0){
+    if(cw.terrain.count>0||visibleChunks.some(c=>c.terrain.count>0)){
       gl.useProgram(this.groundProg)
-      gl.bindBuffer(gl.ARRAY_BUFFER,cw.terrain.buf)
-      this.bindAttrib(this.groundProg)
       gl.uniformMatrix4fv(gl.getUniformLocation(this.groundProg,'uViewProj'),false,vp)
       gl.uniform2f(gl.getUniformLocation(this.groundProg,'uWorldSize'),cw.w,cw.h)
       gl.uniform3fv(gl.getUniformLocation(this.groundProg,'uSunDir'),pal.sunDir)
@@ -1217,7 +1274,16 @@ export class Render3D {
       gl.uniform1i(gl.getUniformLocation(this.groundProg,'uCobble'),1)
       gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,texs.get('grass')!)
       gl.uniform1i(gl.getUniformLocation(this.groundProg,'uGrass'),2)
-      gl.drawArrays(gl.TRIANGLES,0,cw.terrain.count)
+      if(cw.terrain.count>0){
+        gl.bindBuffer(gl.ARRAY_BUFFER,cw.terrain.buf)
+        this.bindAttrib(this.groundProg)
+        gl.drawArrays(gl.TRIANGLES,0,cw.terrain.count)
+      }
+      for(const ch of visibleChunks)if(ch.terrain.count>0){
+        gl.bindBuffer(gl.ARRAY_BUFFER,ch.terrain.buf)
+        this.bindAttrib(this.groundProg)
+        gl.drawArrays(gl.TRIANGLES,0,ch.terrain.count)
+      }
     }
 
     // 3. Textured Low-Poly World Batches (houses, cliffs, bridges, stalls, trees, banners)
@@ -1241,6 +1307,7 @@ export class Render3D {
     const uScroll=gl.getUniformLocation(this.worldProg,'uUvScroll')
     gl.activeTexture(gl.TEXTURE0);gl.uniform1i(uTex,0)
 
+    const occMode=cw.isRoom?0:g.foes.length?2:1
     for(const [k,mesh] of cw.batches.entries()){
       const cut=CUTOUT_KEYS.has(k)
       gl.bindTexture(gl.TEXTURE_2D,texs.get(k)!)
@@ -1249,26 +1316,50 @@ export class Render3D {
       gl.uniform1f(uCut,cut?1:0)
       gl.uniform1f(uDS,cut?1:0)
       gl.uniform1f(uEm,0)
-      gl.uniform1f(uOcc,cw.isRoom?0:g.foes.length?2:1)
+      gl.uniform1f(uOcc,occMode)
+      gl.uniform2f(uScroll,0,0)
+      gl.drawArrays(gl.TRIANGLES,0,mesh.count)
+    }
+    for(const ch of visibleChunks)for(const [k,mesh] of ch.batches.entries()){
+      const cut=CUTOUT_KEYS.has(k)
+      gl.bindTexture(gl.TEXTURE_2D,texs.get(k)!)
+      gl.bindBuffer(gl.ARRAY_BUFFER,mesh.buf)
+      this.bindAttrib(this.worldProg)
+      gl.uniform1f(uCut,cut?1:0)
+      gl.uniform1f(uDS,cut?1:0)
+      gl.uniform1f(uEm,0)
+      gl.uniform1f(uOcc,occMode)
       gl.uniform2f(uScroll,0,0)
       gl.drawArrays(gl.TRIANGLES,0,mesh.count)
     }
     // Emissive warm lantern glass, consoles & exit mats
+    gl.bindTexture(gl.TEXTURE_2D,this.whiteTex)
+    gl.uniform1f(uCut,0);gl.uniform1f(uDS,1);gl.uniform1f(uEm,1);gl.uniform1f(uOcc,1);gl.uniform2f(uScroll,0,0)
     if(cw.emissive.count>0){
-      gl.bindTexture(gl.TEXTURE_2D,this.whiteTex)
       gl.bindBuffer(gl.ARRAY_BUFFER,cw.emissive.buf)
       this.bindAttrib(this.worldProg)
-      gl.uniform1f(uCut,0);gl.uniform1f(uDS,1);gl.uniform1f(uEm,1);gl.uniform1f(uOcc,1);gl.uniform2f(uScroll,0,0)
       gl.drawArrays(gl.TRIANGLES,0,cw.emissive.count)
     }
-    // Scrolling river water
-    if(cw.water.count>0){
-      gl.bindTexture(gl.TEXTURE_2D,texs.get('water')!)
-      gl.bindBuffer(gl.ARRAY_BUFFER,cw.water.buf)
+    for(const ch of visibleChunks)if(ch.emissive.count>0){
+      gl.bindBuffer(gl.ARRAY_BUFFER,ch.emissive.buf)
       this.bindAttrib(this.worldProg)
+      gl.drawArrays(gl.TRIANGLES,0,ch.emissive.count)
+    }
+    // Scrolling river water
+    if(cw.water.count>0||visibleChunks.some(c=>c.water.count>0)){
+      gl.bindTexture(gl.TEXTURE_2D,texs.get('water')!)
       gl.uniform1f(uCut,0);gl.uniform1f(uDS,0);gl.uniform1f(uEm,0);gl.uniform1f(uOcc,0)
       gl.uniform2f(uScroll,Math.sin(t*.3)*.06,t*.18)
-      gl.drawArrays(gl.TRIANGLES,0,cw.water.count)
+      if(cw.water.count>0){
+        gl.bindBuffer(gl.ARRAY_BUFFER,cw.water.buf)
+        this.bindAttrib(this.worldProg)
+        gl.drawArrays(gl.TRIANGLES,0,cw.water.count)
+      }
+      for(const ch of visibleChunks)if(ch.water.count>0){
+        gl.bindBuffer(gl.ARRAY_BUFFER,ch.water.buf)
+        this.bindAttrib(this.worldProg)
+        gl.drawArrays(gl.TRIANGLES,0,ch.water.count)
+      }
     }
     // Cascading waterfalls
     if(cw.waterfall.count>0){

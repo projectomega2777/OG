@@ -8,7 +8,9 @@ export const speakerHi:Record<string,string>={
   NICRIS:'निक्रिस',Lina:'लीना',Jan:'जान',Rook:'रूक',Ivara:'इवारा',
   Iris:'आइरिस',Sol:'प्रोफ़ेसर सोल',Sera:'सेरा',Sentinel:'सेंटिनल',
   'Dock operator':'डॉक ऑपरेटर',Survivor:'उत्तरजीवी',Radio:'रेडियो',Resident:'नागरिक',
-  Tala:'ताला',Bram:'ब्राम',Nera:'नेरा',Vey:'वे'
+  Tala:'ताला',Bram:'ब्राम',Nera:'नेरा',Vey:'वे',
+  Miller:'मिलर',Gardener:'माली',Innkeeper:'सराय मालिक',Carpenter:'बढ़ई',Guard:'रक्षक',Artisan:'शिल्पकार',
+  Florist:'फूलवाला',Porter:'भारवाहक',Scholar:'विद्वान',Ranger:'वनरक्षक'
 }
 
 export const regionHi:Record<Region,string>={
@@ -19,6 +21,9 @@ export const roomHi:Record<string,string>={
   'Vale Estate':'वेल एस्टेट',Observatory:'वेधशाला',Command:'कमांड हॉल',
   'Iris Row':'आइरिस रो','Lantern House':'लैंटर्न हाउस','South Lodge':'साउथ लॉज',
   'Market Hall':'बाज़ार हॉल','Cliff Bakery':'चट्टानी बेकरी','Courier House':'डाकघर','Watchtower':'निगरानी मीनार',
+  Windmill:'पवनचक्की',Greenhouse:'काँच घर',Granary:'अनाजघर','East Tavern':'पूर्वी सराय','Carpenter Shop':'बढ़ई कार्यशाला',
+  'Lantern Guild':'लालटेन गिल्ड',Bookbindery:'जिल्दसाज़ी','Orchard Villa':'बाग़ विला','Cliffside Chapel':'चट्टानी गिरजाघर',
+  'South Gatehouse':'दक्षिणी द्वार','Tea House':'चायघर','River Cottage':'नदी कुटीर','Botanist Lodge':'वनस्पति लॉज','Guard Post':'रक्षक चौकी',
   'Dock office':'डॉक कार्यालय','Festival Hall':'फ़ेस्टिवल हॉल','North shelter':'उत्तरी आश्रय',Station:'स्टेशन'
 }
 
@@ -339,6 +344,8 @@ export const landmarkHi:Record<string,string>={
   'West orchard':'पश्चिमी बाग़','Star terrace':'स्टार टेरेस','Old jetty':'पुरानी जेटी',
   'Glasswood':'ग्लासवुड','South overlook':'दक्षिणी झरोखा','River shrine':'नदी मंदिर',
   'Market terrace':'बाज़ार झरोखा','Cascade park':'झरना उद्यान',
+  'Sunmeadow mill':'सनमेडो पवनचक्की','Glass conservatory':'काँच उद्यान','East cliff vista':'पूर्वी झरोखा',
+  'Artisan court':'शिल्पकार चौक','Cliffside bell':'चट्टानी घंटी','Riverbend garden':'नदी मोड़ उद्यान',
   'Vale Estate archive':'वेल एस्टेट संग्रह','Iris Row archive':'आइरिस रो संग्रह',
   'Lantern House archive':'लैंटर्न हाउस संग्रह','South Lodge archive':'साउथ लॉज संग्रह',
   'Dry dock':'ड्राई डॉक','Crane tower':'क्रेन टावर','Cryo array':'क्रायो एरे',
@@ -401,7 +408,7 @@ export function locReason(lang:Lang,reason:string){
 const stallCards:Record<string,Record<Lang,string>>={
   plum:{en:'Orchard fruit · Follow the western path to the orchard',hi:'ताज़े फल · पश्चिम का रास्ता बाग तक जाता है'},
   amber:{en:'Bread basket · Cliff Bakery lies south of Market Hall',hi:'रोटी की टोकरी · क्लिफ़ बेकरी बाज़ार भवन के दक्षिण में है'},
-  teal:{en:'River fruit · Four bridges cross the gorge',hi:'नदी किनारे के फल · घाटी पर चार पुल हैं'},
+  teal:{en:'River fruit · Six bridges cross the gorge',hi:'नदी किनारे के फल · घाटी पर छह पुल हैं'},
   rose:{en:'Cut flowers · Look for three planters near the estate',hi:'ताज़े फूल · हवेली के पास तीन गमले खोजें'},
   violet:{en:'Ribbon stall · Check the board inside Market Hall',hi:'रिबन की दुकान · बाज़ार भवन के अंदर सूचना पट्ट देखें'}
 }

@@ -22,6 +22,8 @@ export function likeness(c:Pen,name:string,expr:Expression,colors:string[]){
   const hero=name==='NICRIS',lina=name==='Lina',ivara=name==='Ivara'
   const jan=name==='Jan',rook=name==='Rook',sol=name==='Sol',sera=name==='Sera'
   const bram=name==='Bram',tala=name==='Tala',nera=name==='Nera',vey=name==='Vey'
+  const miller=name==='Miller',gardener=name==='Gardener',innkeeper=name==='Innkeeper'
+  const carpenter=name==='Carpenter',guard=name==='Guard',artisan=name==='Artisan'
   const shadow=shadeSkin(skin),hiSkin=hero||lina||bram?'#e6a686':'#d49574'
   const P=(col:string,pts:Point[])=>polygon(c,col,pts)
   const quiet=expr==='quiet',alert=expr==='alert',worried=expr==='worried',det=expr==='determined',warm=expr==='warm'
@@ -63,6 +65,26 @@ export function likeness(c:Pen,name:string,expr:Expression,colors:string[]){
   }else if(vey){
     P('#282e44',[[4,64],[7,52],[22,46],[42,46],[55,53],[58,64]])
     line(c,14,51,48,51,trim,2);disk(c,32,53,2,gold)
+  }else if(miller){
+    P('#d8ccb8',[[10,54],[22,47],[42,47],[52,54],[48,64],[14,64]])
+    P(trim,[[18,48],[32,55],[44,48],[38,59],[25,59]])
+  }else if(gardener){
+    P('#3d5e42',[[8,56],[20,47],[44,47],[54,56],[52,64],[10,64]])
+    P('#d8c49e',[[20,52],[44,52],[48,64],[16,64]]);rect(c,28,56,4,4,cyan)
+  }else if(innkeeper){
+    P('#f0e5d4',[[8,55],[20,47],[42,47],[52,55],[50,64],[12,64]])
+    P(coat,[[12,50],[24,49],[28,64],[10,64]]);P(coat,[[38,49],[50,50],[52,64],[36,64]])
+    rect(c,30,57,4,4,gold)
+  }else if(carpenter){
+    P('#7f563a',[[12,54],[22,47],[42,47],[52,54],[48,64],[14,64]])
+    line(c,18,50,42,64,trim,3);rect(c,22,58,5,4,'#cfd2de')
+  }else if(guard){
+    P('#2c334a',[[4,64],[7,52],[20,46],[44,46],[55,53],[58,64]])
+    P(trim,[[10,52],[22,47],[42,47],[52,52],[44,56],[20,56]])
+    for(const x of [14,44])rect(c,x,51,6,3,silver)
+  }else if(artisan){
+    P(trim,[[12,56],[22,47],[42,47],[50,56],[40,59],[24,59]])
+    line(c,24,49,38,63,gold,2)
   }else if(sol){
     P('#e4e6f2',[[6,56],[20,47],[43,47],[54,55],[52,64],[10,64]])
     P(trim,[[18,48],[26,47],[38,48],[34,55],[21,54]])
@@ -123,8 +145,8 @@ export function likeness(c:Pen,name:string,expr:Expression,colors:string[]){
   // Expressive eyebrows
   line(c,26,22+browShift,33,21-browShift,ink,2)
   line(c,40,21-browShift,46,22+browShift,ink,2)
-  // Clean spectacles for Rook / Sol
-  if(rook||sol){
+  // Clean spectacles for Rook / Sol / Scholar
+  if(rook||sol||name==='Scholar'){
     for(const [x,w] of [[25,10],[39,8]] as const){
       rect(c,x,eyeY-2,w,7,ink);rect(c,x+1,eyeY-1,w-2,5,'#78a7b444')
       line(c,x+1,eyeY-1,x+3,eyeY-1,'#e6fbff88')
@@ -188,6 +210,36 @@ export function likeness(c:Pen,name:string,expr:Expression,colors:string[]){
     P(ink,[[13,18],[15,9],[26,4],[42,6],[50,13],[53,16],[32,14],[15,17]])
     P('#343c56',[[15,16],[17,10],[26,6],[41,7],[48,13],[32,12],[17,15]])
     disk(c,33,10,2.5,gold)
+  }else if(miller||gardener){
+    // Wide woven straw sunhat / mill cap with ribbon band
+    P(ink,[[9,18],[16,12],[22,5],[42,5],[48,12],[55,18],[32,20]])
+    P('#e0be7c',[[11,17],[18,12],[23,7],[41,7],[46,12],[53,17],[32,18]])
+    line(c,18,13,46,13,miller?'#c85a4a':'#4d8e5f',3)
+  }else if(guard){
+    // Crested iron helm with brass brow band
+    P(ink,[[14,20],[15,10],[24,4],[40,4],[49,10],[50,20],[44,17],[20,17]])
+    P('#4c5773',[[16,18],[17,11],[25,6],[39,6],[47,11],[48,18],[44,15],[20,15]])
+    line(c,17,15,47,15,gold,2);rect(c,30,1,4,6,trim)
+  }else if(carpenter){
+    // Rolled artisan headband & leather brow strap
+    P('#b85d40',[[15,18],[18,13],[44,13],[49,18],[44,19],[18,19]])
+    rect(c,36,14,6,3,gold)
+  }else if(artisan){
+    // Brass-rimmed workshop monocle/spectacles
+    rect(c,39,eyeY-2,8,7,ink);rect(c,40,eyeY-1,6,5,'#8feae644');rect(c,41,eyeY-1,2,2,'#ffffffcc')
+  }else if(name==='Porter'){
+    // Olive-sage porter cap with brass buckle
+    P(ink,[[14,18],[16,9],[26,4],[40,4],[48,10],[52,16],[34,15],[18,17]])
+    P('#456557',[[16,16],[17,10],[26,6],[39,6],[47,11],[49,14],[34,13],[18,15]])
+    line(c,17,14,47,14,'#83a466',2);rect(c,38,10,4,3,gold)
+  }else if(name==='Ranger'){
+    // Slate-indigo ranger cap with vertical plume trim
+    P(ink,[[13,18],[15,8],[25,3],[41,3],[49,9],[53,16],[32,14],[15,17]])
+    P('#495570',[[15,16],[16,10],[26,5],[40,5],[48,10],[50,14],[32,12],[17,15]])
+    line(c,32,5,32,13,trim,2);rect(c,22,8,4,3,ivory)
+  }else if(name==='Florist'){
+    // Warm cream floral blossom hairpin
+    disk(c,19,17,4.5,'#fdf0d1');disk(c,19,17,2,gold)
   }
 }
 
@@ -219,6 +271,8 @@ function paintCompactCharacter(
   const [cloth,trim,hair,skin]=colors
   const hero=name==='NICRIS',lina=name==='Lina',ivara=name==='Ivara',bram=name==='Bram'
   const tala=name==='Tala',nera=name==='Nera',vey=name==='Vey',sera=name==='Sera',sol=name==='Sol',rook=name==='Rook',jan=name==='Jan'
+  const miller=name==='Miller',gardener=name==='Gardener',innkeeper=name==='Innkeeper'
+  const carpenter=name==='Carpenter',guard=name==='Guard',artisan=name==='Artisan'
   const {phase,pose}=m
   const north=dy<-.35,walk=pose==='walk'||pose==='sprint',low=pose==='dodge'||pose==='pickup'||pose==='water',stopping=pose==='stop'
   const cycle=[0,.7,1,.65,0,-.7,-1,-.65][phase]
@@ -298,17 +352,31 @@ function paintCompactCharacter(
     for(const d of [-1,1])rect(c,d*5-1,-21,3,2,silver)
   }else if(lina){
     P('#dcd1de',[[-4,-18],[4,-18],[5,-9],[-5,-9]])
-    line(c,-4,-19,4,-19,trim,2);rect(c,-1,-19,2,2,gold)
+    line(c,-4,-19,4,-19,trim,2);rect(c,-1,-19,2,2,gold);rect(c,2,-13,3,2,'#c7b0f5')
   }else if(bram){
     P('#f0e5d3',[[-4.5,-17],[4.5,-17],[5,-9],[-5,-9]])
-    line(c,-5,-13,5,-13,'#cbb89e')
+    line(c,-5,-13,5,-13,'#cbb89e');rect(c,2,-15,2,2,'#a46b4c')
   }else if(tala){
     P(trim,[[-5,-21],[5,-21],[5,-16],[-4,-15]])
-    line(c,-5,-13,5,-13,gold)
+    line(c,-5,-13,5,-13,gold);rect(c,-4,-12,3,2,'#c97b58')
   }else if(nera){
-    line(c,-4,-21,4,-11,leather,2);rect(c,-4,-18,4,2,cyan)
+    line(c,-4,-21,4,-11,leather,2);rect(c,-4,-18,4,2,cyan);rect(c,2,-13,3,3,'#e8dcc4')
   }else if(ivara){
-    line(c,-5,-20,5,-20,gold,2);rect(c,1,-15,3,2,gold)
+    line(c,-5,-20,5,-20,gold,2);rect(c,1,-15,3,2,gold);rect(c,-6,-21,3,2,gold);rect(c,3,-21,3,2,gold)
+  }else if(rook){
+    line(c,-5,-20,5,-20,trim,2);rect(c,-4,-13,3,3,'#e6e8f0');rect(c,-3,-12,1,1,cyan)
+  }else if(miller){
+    P('#e8dcc6',[[-5,-19],[5,-19],[5,-9],[-5,-9]]);line(c,-5,-21,5,-21,trim,2)
+  }else if(gardener){
+    P('#d8c49e',[[-4,-17],[4,-17],[5,-9],[-5,-9]]);rect(c,2,-15,3,2,cyan)
+  }else if(innkeeper){
+    P('#f0e5d4',[[-4.5,-19],[4.5,-19],[5,-9],[-5,-9]]);line(c,-5,-14,5,-14,gold,2)
+  }else if(carpenter){
+    P('#8a5e3c',[[-5,-19],[5,-19],[5,-9],[-5,-9]]);line(c,-4,-20,4,-11,leather,2);rect(c,2,-13,2,2,silver)
+  }else if(guard){
+    rect(c,-7,-21,14,3,silver);line(c,-5,-14,5,-14,gold,2);rect(c,9,-30,2,30,'#604137');P(silver,[[8,-30],[10,-39],[12,-30]])
+  }else if(artisan){
+    line(c,-5,-19,5,-19,trim,2);line(c,-4,-19,4,-11,gold,1)
   }else if(sol){
     P('#e4e7f4',[[-4,-18],[4,-18],[4.5,-9],[-4.5,-9]])
     line(c,-5,-19,5,-19,trim,2)
@@ -477,6 +545,20 @@ function paintCompactCharacter(
     P(ink,[[hx-7,hy-6],[hx-5,hy-12],[hx+6,hy-12],[hx+9,hy-7]])
     P('#343c56',[[hx-6,hy-7],[hx-4,hy-11],[hx+5,hy-11],[hx+7,hy-7]])
     rect(c,hx-1,hy-10,2,2,gold)
+  }else if(miller||gardener){
+    disk(c,hx,hy-7,11,ink,.42);disk(c,hx,hy-8,10,'#e0be7c',.38)
+    rect(c,hx-6,hy-11,12,4,ink);rect(c,hx-5,hy-10,10,3,'#e0be7c')
+    line(c,hx-5,hy-8,hx+5,hy-8,miller?trim:'#4d8e5f')
+  }else if(guard){
+    P(ink,[[hx-8,hy-4],[hx-7,hy-12],[hx+7,hy-12],[hx+8,hy-4]])
+    P('#4c5773',[[hx-7,hy-5],[hx-6,hy-11],[hx+6,hy-11],[hx+7,hy-5]])
+    line(c,hx-6,hy-7,hx+6,hy-7,gold);rect(c,hx-1,hy-14,2,4,trim)
+  }else if(carpenter){
+    rect(c,hx-7,hy-8,14,3,'#b85d40');rect(c,hx+3,hy-8,2,2,gold)
+  }else if(artisan){
+    rect(c,hx+1,hy-1,4,3,'#8feae688');rect(c,hx+1,hy-2,4,1,ink)
+  }else if(innkeeper){
+    rect(c,hx-4,hy-11,8,2,'#f0e5d4')
   }
   c.restore()
 }
