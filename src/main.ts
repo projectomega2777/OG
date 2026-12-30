@@ -6,6 +6,7 @@ import {blades,weaponSlots,type WeaponSlot} from './equipment.ts'
 import {Game} from './game.ts'
 import {Cinema} from './cinema.ts'
 import {chart,Render} from './render.ts'
+import {MinimapRenderer} from './minimap.ts'
 import {Audio} from './audio.ts'
 import {portrait} from './actors.ts'
 import {lines,type Line} from './dialogue.ts'
@@ -23,6 +24,9 @@ import {clipUrl,type MusicCue} from './assets.ts'
 
 const overlay=document.querySelector<HTMLElement>('#overlay')!,info=document.querySelector<HTMLElement>('#hud')!
 const hotbarEl=document.querySelector<HTMLElement>('#hotbar')!
+const minimapWrap=document.querySelector<HTMLButtonElement>('#minimap-wrap')!
+const minimapCanvas=document.querySelector<HTMLCanvasElement>('#minimap')!
+const minimap=new MinimapRenderer()
 const render=new Render(),sound=new Audio(),cinema=new Cinema(),starmap=new StarMapView()
 const cameraButton=document.querySelector<HTMLButtonElement>('#camera')!
 const cinemaSkip=document.querySelector<HTMLButtonElement>('#cinema button')!
@@ -71,6 +75,17 @@ hotbarEl.onclick=e=>{
   const slot=(e.target as Element).closest('button')?.getAttribute('data-slot') as WeaponSlot|null
   if(slot){sound.unlock();selectWeapon(slot)}
 }
+minimapWrap.onmousedown=e=>{e.preventDefault();e.stopPropagation()}
+minimapWrap.onpointerdown=e=>{e.stopPropagation()}
+minimapWrap.onclick=e=>{
+  e.stopPropagation()
+  if(mode!=='play')return
+  sound.unlock();sound.play('ui')
+  opts.minimapZoom=opts.minimapZoom==='near'?'wide':'near'
+  apply()
+  if(g)minimap.draw(minimapCanvas,g,opts.minimapZoom,performance.now(),true)
+  minimapWrap.blur()
+}
 // Mouse wheel weapon cycling strictly during live gameplay outside overlays/star map!
 window.addEventListener('wheel',e=>{
   if(mode!=='play'||Math.abs(e.deltaY)<4)return
@@ -109,7 +124,14 @@ function apply(){
   if(opts.camera==='retro3d')cameraButton.title+=opts.lang==='hi'?' · [ ] घुमाएँ · + − ज़ूम · R रीसेट':' · [ ] Orbit · + − Zoom · R Reset'
   cameraButton.setAttribute('aria-label',s.cameraAria+', '+locView(opts.lang,opts.camera,views[opts.camera])+'. '+s.switchTo+' '+locView(opts.lang,nextV,views[nextV]))
   cameraButton.setAttribute('aria-keyshortcuts',shortcut)
-  if(g){g.cam.mode=opts.camera;g.trailOn=opts.guideTrail;g.fractureFx=opts.fractureFx;g.fracture3d=opts.fracture3d}
+  if(g){
+    g.cam.mode=opts.camera;g.cam.autoFollow3d=opts.autoFollow3d;g.cam.followSmooth=opts.followSmooth
+    g.trailOn=opts.guideTrail;g.fractureFx=opts.fractureFx;g.fracture3d=opts.fracture3d
+  }
+  minimapWrap.hidden=mode!=='play'||!opts.minimap
+  minimapWrap.classList.toggle('md',opts.minimapSize==='md')
+  minimapWrap.setAttribute('aria-label',s.minimapAria)
+  minimapWrap.querySelector('span')!.textContent=opts.minimapZoom==='wide'?s.minimapZoomWide:s.minimapZoomNear
   write('settings',opts)
   updateHotbar()
 }
@@ -148,6 +170,7 @@ function show(state:string,html=''){
   document.querySelector<HTMLElement>('#game')!.dataset.mode=state
   cameraButton.hidden=state!=='play'
   hotbarEl.hidden=state!=='play'
+  minimapWrap.hidden=state!=='play'||!opts.minimap
   mode=state;overlay.innerHTML=html;info.innerHTML='';timer=0
   smCanvas=state==='starmap'?overlay.querySelector<HTMLCanvasElement>('#starmap-canvas'):null
   if(state==='play')updateHotbar()
@@ -164,6 +187,8 @@ function load(retry=false,camera=new Camera(opts.camera)){
   g.fallen=settling
   if(revive&&opts.motion&&!reducedMotion.matches)g.rising=riseDuration
   g.trailOn=opts.guideTrail
+  g.cam.autoFollow3d=opts.autoFollow3d
+  g.cam.followSmooth=opts.followSmooth
   g.fractureFx=opts.fractureFx
   g.fracture3d=opts.fracture3d
   lastHud=""
@@ -503,7 +528,9 @@ function doAction(id:string){
     else if(id==='defaults'){opts=structuredClone(defaults);bind=undefined}
     else if(id==='quality')opts.quality=(opts.quality+1)%3
     else if(id==='camera')opts.camera=otherView(opts.camera)
-    else if(id==='type'||id==='motion'||id==='assist'||id==='large'||id==='muted'||id==='guideTrail'||id==='cinematics'||id==='fractureFx'||id==='fracture3d')opts[id]=!opts[id]
+    else if(id==='minimapSize')opts.minimapSize=opts.minimapSize==='sm'?'md':'sm'
+    else if(id==='followSmooth')opts.followSmooth=(opts.followSmooth+1)%3
+    else if(id==='type'||id==='motion'||id==='assist'||id==='large'||id==='muted'||id==='guideTrail'||id==='minimap'||id==='autoFollow3d'||id==='cinematics'||id==='fractureFx'||id==='fracture3d')opts[id]=!opts[id]
     apply();show('settings',settings(opts,bind))
   }
 }
@@ -637,6 +664,7 @@ function tick(now:number){
   if(mode==='play'){
     g.assist=opts.assist;g.trailOn=opts.guideTrail;g.fractureFx=opts.fractureFx;g.fracture3d=opts.fracture3d;acc+=dt
     g.cam.motion=opts.motion&&!reducedMotion.matches
+    g.cam.autoFollow3d=opts.autoFollow3d;g.cam.followSmooth=opts.followSmooth
     // Camera-relative steering when exploring in 3D (keeps WASD identical to 2D/2.5D at default north yaw!)
     g.cam.canvasFallback=g.cam.mode==='retro3d'&&!render.is3DAvailable
     if(g.cam.mode==='retro3d'&&!g.cam.canvasFallback){
@@ -650,6 +678,12 @@ function tick(now:number){
     const found=run.finds.length,waterCount=run.watered.length,parcelPrev=run.parcel,inspCount=run.inspected.length
     const hadBoss=g.foes.some(e=>e.boss),hadFoes=g.foes.length>0
     while(acc>=1/120){g.step(1/120,input);input.press.clear();acc-=1/120}
+    if(g.cam.mode==='retro3d'&&!g.cam.canvasFallback){
+      const reverse=input.held.has('down')&&!input.held.has('up')&&!input.held.has('left')&&!input.held.has('right')
+      const aiming=Boolean(input.mouse)||input.held.has('fire')
+      g.cam.alignRear(g.p.vx,g.p.vy,dt,aiming,reverse)
+    }
+    if(opts.minimap&&!minimapWrap.hidden)minimap.draw(minimapCanvas,g,opts.minimapZoom,now)
     if(run.finds.length>found||run.watered.length!==waterCount||run.parcel!==parcelPrev||run.inspected.length!==inspCount)store()
     if(hadBoss!==g.foes.some(e=>e.boss)||hadFoes!==(g.foes.length>0))sound.setMusic(pickCue())
     if(g.observePending){
@@ -707,7 +741,9 @@ if(location.search.includes('qa=1')){
     path:g?.path.map(p=>[...p]),focus:g?.focus,zone:g?.stage.region,room:g?.m.room,bolts:g?.bolts.map(b=>({...b})),
     foes:g?.foes.map(e=>({...e})),t:g?.t,run:structuredClone(run),line:dialogue[idx]?.id,energy:g?.energy,
     lang:opts.lang,blade:run.loadout.blade,activeWeapon:run.activeWeapon,unlockedBlades:[...run.unlockedBlades],
-    trailOn:g?.trailOn,seenScenes:[...run.seenScenes],tasks:[...run.tasks],
+    trailOn:g?.trailOn,minimap:{visible:!minimapWrap.hidden,on:opts.minimap,size:opts.minimapSize,zoom:opts.minimapZoom},
+    autoFollow:{on:opts.autoFollow3d,smooth:opts.followSmooth,override:g?.cam.manualOverride||0},
+    seenScenes:[...run.seenScenes],tasks:[...run.tasks],
     tod:g?timeOfDay(g.stage.region,g.stage.id,run.board):'morning',
     daily:dailySummary(run),
     fracture:g&&{phase:g.fracture.phase,beat:g.fracture.beat,chain:g.fracture.chain,fx:g.fractureFx,d3:g.fracture3d},
@@ -718,5 +754,6 @@ if(location.search.includes('qa=1')){
   Object.defineProperty(window,'ogTest3DFallback',{value:(drop:boolean)=>{
     if(drop)render.r3d.forceContextLoss();else render.r3d.restoreContext()
   }})
+  Object.defineProperty(window,'ogRenderLineup3D',{value:(names:string[])=>render.r3d.renderLineup(names,1280,640)})
 }
 apply();home();requestAnimationFrame(tick)

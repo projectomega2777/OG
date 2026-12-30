@@ -1,8 +1,92 @@
 # OG · Development Handoff
 
-30 December 2026 (IST) · **Active branch** `development/antigravity-aven-expand-20261230` (tag `antigravity-aven-expand-20261230`, branched from `2d19de7`) · Antigravity (Gemini), local, mixed-tool ancestry. Competition eligibility of non-ChatGPT modifications remains **unconfirmed**. No push, deployment, purchase, or submission.
+30 December 2026 (IST) · **Active branch** `development/antigravity-pass2-20261230` (tag `antigravity-pass2-20261230`, branched from `b1eb72d`) · Antigravity (Gemini), local, mixed-tool ancestry. Competition eligibility of non-ChatGPT modifications remains **unconfirmed**. No push, deployment, purchase, or submission.
 
-## Latest verified Aven expansion & polish (`development/antigravity-aven-expand-20261230`)
+## Latest verified Pass 2 — Character Identity, Animations, Minimap & 3D Auto-follow (`development/antigravity-pass2-20261230`)
+
+**Preserved baselines & isolated QA**
+- Branched cleanly from `b1eb72d` (`development/antigravity-aven-expand-20261230`, tag `antigravity-aven-expand-20261230`). All prior Codex/Gemini/Antigravity branches and checkpoints remain untouched (`2d19de7`, `b6565b5`, `1338086`, `0f02eaf`, `b6e012b`, `35eb035`, `4c94ab8`, `4ac58dd`, `7f85938`, `f5dfbae`).
+- Expanded Aven geometry (`7,061,760` reachable outdoor sq units, `2.79×`), `24` houses, `6` bridges, `38` NPCs, `port`/`neris`/`thalos`/`veyra` (`10,886,272` total), canon story/EN/HI script, matte natural lighting, Minecraft-like 3D voxel geometry, and all `assets/` fallback slots remain unchanged.
+- Prior QA folders (`qa-output/aven-expand-20261230/`, `qa-output/antigravity-voxel-20261230/`, `qa-output/voxel-20261230/`) were kept untouched. New outputs live under `qa-output/pass2-20261230/`.
+
+**What changed**
+1. **20-character identity across portraits, 2D/2.5D sprites & 3D voxel rigs (`src/characterStyle.ts`, `src/costume.ts`, `src/actors.ts`, `src/render3d.ts`)**
+   - Added pure shared `charIdentities` / `getIdentity()` table encoding distinct `face` shapes (`angular`, `heart`, `round`, `square`, `long`, `elder`, `oval`), `eyes` (`sharp`, `wide`, `narrow`, `warm`, `stern`, `tired`, `squint`), `brows` (`angled`, `soft`, `bushy`, `arched`, `heavy`, `flat`), `height` (`0.92..1.08`), `shoulder` (`0.86..1.18`), `belly` (`0..0.26`), `headScale`, `stoop`, age markings (`scar`, `mustache`, `stubble`, `freckles`, `wrinkles`), hair silhouettes (incl. `Innkeeper` side puffs), and deterministic `Resident` color/height/hair variants.
+   - Preserved `NICRIS`'s established silver streak, violet cape with diamond crest, silver pauldrons, envoy gear, and cyan **Iris** wrist prism (Iris remains strictly the AI companion). Preserved `Ivara`'s canon cheek scar and gold epaulettes.
+   - Applied exact height/width/stoop proportions in both `figure()` (locked to foot contact `40, 68` in `80×82` frames) and `emitNpc()` in WebGL 3D. Fixed the initial `roster-3d.png` duplicate sleeve/arm bug by linking shoulder-sleeve-cuff-hand as one cohesive articulated chain, raised bangs slightly so eyes shine clearly, and lowered `mustache` offsets.
+2. **Character-specific, NPC occupation & boss phase animations (`src/anim.ts`, `src/costume.ts`, `src/actors.ts`, `src/render.ts`, `src/render3d.ts`)**
+   - Built strictly atop `src/combatMotion.ts` (zero duplicate simulation clocks, zero changes to `Game.step`, hitboxes, damage, or input timing).
+   - **NICRIS (`heroAnim`)**: idle breathing, calm lookout head turn, start/stop/turn lean & foot planting, weapon-specific swing twist/lift/reach across all 4 blades (`pulse`, `sabre`, `tonfa`, `pike`), draw/stow bias, dash, recoil, parry, hit stun, sideways knockdown/fall/rise (`topple` + `fallYaw`), and celebratory victory pose. Identical state preserved across live `2D ↔ 2.5D ↔ 3D` switching.
+   - **NPCs (`npcAnim`)**: deterministic per-actor seed desynchronization (no global lockstep), age/pace/stoop/bounce differences, proximity greeting wave/nod (`<86` units), subtle lookout head turn, blinking, and animated occupation props/gestures (`water` can + droplets for `Gardener`/`Lina`/`Florist`, `sweep` broom for `Innkeeper`, `mill` flour sack for `Miller`/`Bram`, `carry` parcel/crate for `Porter`/`Nera`, `hammer` mallet for `Carpenter`/`Sera`, `read` ledger for `Scholar`/`Sol`, `cane` lean for `Jan`, `patrol` halberd brace for `Guard`, `stall` wave for `Tala`/`Rook`/`Artisan`).
+   - **Enemies & Bosses (`bossAnim`)**: refined phase-scaled crest/horn flare, torso width/lean, and breathing urgency across Phases `1 → 2 → 3` for both **Warden** and **Sentinel** (no new enemy types, damage tuning, or phase cinematics).
+3. **Toggleable corner Minimap (`src/minimap.ts`, `index.html`, `src/style.css`, `src/save.ts`, `src/ui.ts`, `src/i18n.ts`, `src/main.ts`)**
+   - Reads strictly from shared `World` & `Game`: actual terrain, roads, river/6 bridges, buildings + cyan door ticks (or interior furniture & exit mat when indoors), neutral NPC dots (`liveNpcPos`), red enemies, active gold objective beacon, dashed trail honoring `guideTrail`, and player facing arrow (+ translucent 3D camera sight cone).
+   - **Spoiler-free**: never reveals undiscovered `finds` (`minimapSecretsCheck`).
+   - **Cached & throttled**: offscreen base canvas (`≤368px`) cached in `WeakMap<World>`, overlay throttled to `~12.5 Hz` (`80 ms`).
+   - Click minimap to toggle **Near / Wide** (`पास / पूरा`); Settings exposes **Minimap** (`ON/OFF`), **Minimap size** (`Compact / Large`). Full District Map (`M`) retained intact.
+4. **Optional 3D Auto-follow Camera (`src/camera.ts`, `src/save.ts`, `src/ui.ts`, `src/i18n.ts`, `src/main.ts`)**
+   - Persistent Settings: **3D auto-follow** (`autoFollow3d`, default `false` to preserve manual orbit) and **Follow speed** (`followSmooth`: `Smooth` / `Balanced` / `Snappy`).
+   - 3D-only (2D/2.5D untouched): smooth damped shortest-angle alignment with `~10°` (`0.18 rad`) dead zone; suppresses rotation during stationary aiming, firing, and straight-reverse walking (`S`). Manual right-click drag or `[`/`]` sets a `2.6 s` override before gently resuming; `R` clears override and recenters north. Preserves collision-safe boom, ray-plane aim, camera-relative `WASD`, and reduced-motion safety.
+5. **Tests & QA harnesses**
+   - Added `tests/pass2.test.mjs` (6 deterministic unit tests covering 20-character identity uniqueness, `heroAnim` across all 4 blades & live switches, `npcAnim` desync/occupations, `bossAnim` phases 1–3, `Camera` 3D auto-follow/dead zone/aim/reverse/override/isolation, and Settings migration + spoiler-free minimap).
+   - Added `tests/pass2_qa.mjs` (`before`/`after`/`features`/`motion` modes) and `tests/pass2_roster3d.mjs` (WebGL 3D voxel 20-character lineup). Updated `tests/aven_roster.mjs` to support `OG_ROSTER_OUT` / `OG_ROSTER_FILE` and `80×82` sprite anchor `(40, 68)`.
+
+**Unified verification on final build `dist/assets/index-lQbNcatp.js` (Chrome `159.0.8154.113`, preview `http://127.0.0.1:46151/`, zero browser errors)**
+
+| Check | Result | Key evidence (`qa-output/pass2-20261230/`) |
+|---|---|---|
+| `npm.cmd run build` | **PASS** | `2.62 s`, `index-lQbNcatp.js` `416.65 kB` (`156.05 kB` gzip), `index-ClSJjz8-.css` `16.83 kB` (`build.log`) |
+| `npm.cmd test` | **58/58 PASS** | `15.12 s` (52 prior + 6 new Pass 2 tests; `unit.log`) |
+| `node tests/area.mjs` | **PASS** | `aven 7,061,760` (`2.79×`), `port`/`neris`/`thalos`/`veyra` unchanged, total `10,886,272` (`area.log`) |
+| `aven_roster.mjs` | **PASS** | `after/roster-2d.png` (20 EN/HI portraits + 2D sprites; `roster2d.log`) |
+| `pass2_roster3d.mjs` | **PASS** | `after/roster-3d.png` (production WebGL `emitNpc` 3D voxel lineup, `0` errors; `roster3d.log`) |
+| `pass2_qa.mjs after` | **PASS** | Matched `before`/`after` gallery + `p50/p95/worst` perf (`after.log`, `after/perf.json`) |
+| `pass2_qa.mjs features` | **PASS** | Minimap ON/OFF/Large/Wide/2D/2.5D/3D/Interior, `autoFollow OFF` stable (`-1.571 → -1.571`), `autoFollow ON` (`-1.57 → 1.87`), right-click override (`0.85`), `R` recenter, reload persistence (`features-pass2.log`) |
+| `pass2_qa.mjs motion` | **PASS** | 5 MP4s + contact sheets in `motion/`: `nicris-motion` (re-clipped with dynamic active canvas across `3D→2D→2.5D→3D`, `55` frames), `npcs-east-25d` (`55`), `npcs-market-3d` (`35`), `warden-motion-3d` (re-clipped on actual `arena` Warden boss, `39`), `sentinel-motion-3d` (`39`) (`motion.log`, `motion-reclip.log`) |
+| `node tests/retro3d.mjs` | **PASS** | `60` FPS opening, context-loss fallback & restore, all biomes (`retro3d.log`) |
+| `node tests/aven.mjs` | **12/12 PASS** | Bridge `61` FPS (`aven.log`) |
+| `npm.cmd run test:camera` | **PASS** | All 4 groups, 3-view cycling, remapping, reduced motion (`camera.log`) |
+| `npm.cmd run test:recovery` | **PASS** | Collision, doors, 3 bridges, discovery, reload, defeat/retry (`recovery.log`) |
+| `npm.cmd run test:features` | **PASS** | EN/HI + Devanagari, 4-planet Star Map, armory, audio sliders (`features.log`) |
+| `npm.cmd run test:media` | **PASS** | C01 skip `75 ms`, error `250 ms`, timeout `2962 ms`, resumed at `01.3` (`media.log`) |
+| `polish.mjs probe` | **PASS** | `exploration 60.0` (`16.7 / 19.4 ms`), `cinematic 60.2` (`16.7 / 18.8 ms`), `retro3d 60.1` (`16.6 / 19.0 ms`), lag `8.9–18.6 ms`, pointer kill, zoom/wall/rear, all 3 mid-swing switches, live parry in 3 views (`probe.log`) |
+| `npm.cmd run test:story` | **PASS** | `43/43` stages, `114/114` lines, `warden1..3` + `sentinel1..3`, `174` kills, `10` rescues, `3/3` packets, `4/4` medals, all 4 blades, `upgrade: shell`, **`0` deaths**, score **`36,830`**, mean **`57` FPS**; mandatory Aven `147.405 s` wall / `144.18 s` game clock; full chapter `522.465 s` wall / `509.646 s` game clock (`story.log`) |
+
+**Before (`index-Dh_c6tCQ.js`) vs After (`index-lQbNcatp.js`) dense frame times (`qa-output/pass2-20261230/{before,after}/perf.json`)**
+
+| Scene | Before FPS (`p50 / p95 / worst ms`) | After FPS (`p50 / p95 / worst ms`) |
+|---|---:|---:|
+| `estate-3d` | `55.0` (`16.7 / 33.2 / 36.1`) | **`60.0`** (`16.7 / 17.2 / 17.6`) |
+| `market-2d` | `45.0` (`16.7 / 51.8 / 83.1`) | **`58.9`** (`16.7 / 17.9 / 50.0`) |
+| `market-25d` | `60.0` (`16.7 / 17.6 / 18.3`) | **`60.0`** (`16.6 / 17.3 / 19.4`) |
+| `market-3d` | `53.9` (`16.7 / 33.6 / 50.8`) | **`60.0`** (`16.7 / 17.5 / 17.8`) |
+| `residential-2d` | `60.0` (`16.7 / 18.1 / 18.8`) | **`59.5`** (`16.6 / 18.0 / 33.4`) |
+| `residential-25d` | `60.0` (`16.7 / 17.5 / 20.7`) | **`60.0`** (`16.7 / 17.1 / 17.8`) |
+| `residential-3d` | `57.8` (`16.6 / 18.6 / 35.3`) | **`57.8`** (`16.7 / 18.1 / 50.3`) |
+
+**Visually inspected evidence (`qa-output/pass2-20261230/`)**
+- `after/roster-2d.png`, `after/roster-3d.png`, `after/estate-3d.png`, `after/market-2d.png`, `after/windmill-3d.png`.
+- `features/minimap-on-3d.png`, `minimap-wide-3d.png`, `minimap-off-3d.png`, `minimap-large-2d.png`, `minimap-interior-3d.png`, `autofollow-on-turned.png`.
+- `motion/`: `nicris-motion-sheet.png` (re-recorded), `npcs-east-25d-sheet.png`, `npcs-market-3d-sheet.png`, `warden-motion-3d-sheet.png` (re-recorded on `arena`), `sentinel-motion-3d-sheet.png`.
+
+**Changed & added files**
+- Added: `src/characterStyle.ts`, `src/anim.ts`, `src/minimap.ts`, `tests/pass2.test.mjs`, `tests/pass2_qa.mjs`, `tests/pass2_roster3d.mjs`.
+- Modified: `index.html`, `src/style.css`, `src/save.ts`, `src/camera.ts`, `src/i18n.ts`, `src/ui.ts`, `src/main.ts`, `src/costume.ts`, `src/actors.ts`, `src/render.ts`, `src/render3d.ts`, `tests/aven_roster.mjs`, `HANDOFF.md`, `PROGRESS.md`.
+
+**Honest limitations & uncompleted items (deferred per prompt)**
+- Pass 2 motion clips verify core locomotion, live 3-view switching, Miller/Porter/Tala occupations, Warden, and Sentinel; a single combined clip showcasing all 6 occupations side-by-side simultaneously or Warden/Sentinel full phase-3 defeat sequences inside one short recording was NOT captured (boss 3-phase coverage is verified in `story.log` and `bossAnim` unit tests).
+- Minor `08.10` English pronoun review (`"his face"` vs Ivara) remains open; `assets/` still has zero supplied PNG/WebP sprites, MP4/WebM cutscenes, music tracks, or EN/HI voice lines (fallbacks active).
+- Automated chapter is `~8m30s` game clock / `~8m42s` wall (not a 60-minute demo); human blind playtest and low-end/mobile GPU FPS remain untested.
+- Occasional single-frame Windows host spikes appear in `worst` frame time (`33–50 ms`) while `p50` remains locked at `16.6–16.7 ms` and `p95` stays `17.1–18.8 ms`.
+- Non-ChatGPT competition eligibility remains unconfirmed; do not submit or publish without organizer clarification and creator approval.
+- **Explicitly NOT implemented (future roadmap only):** Pass 3 (comic/anime Impact Frames & controlled hit-stop), Pass 4 (EN/HI voiceover, action SFX, boss phase cutscenes), Living World independent jobs, World Remembers persistent consequences, seamless controllable 3D spaceship travel, multi-character playable switching, Neris/Thalos/Veyra expansion toward 5–6× total, 20 enemy types, and optional realistic voxel texture pack.
+
+**Next step — STOP for creator review**
+Playtest `http://127.0.0.1:46151/` (`index-lQbNcatp.js`) focusing on the 20 updated characters in `2D/2.5D/3D`, occupation animations in Sunmeadow/Market/Garden, Warden & Sentinel phase stances, corner minimap (`Near/Wide` click & `Settings` size/toggle), and optional `3D auto-follow` (`Settings → 3D auto-follow ON`, right-click override, `R` recenter).
+
+---
+
+## Previous Aven expansion milestone (`development/antigravity-aven-expand-20261230`)
 
 **Scope & preserved baselines**
 - **AVEN ONLY** expansion (per creator direction): `port`, `neris`, `thalos`, and `veyra` remain **byte-for-byte unchanged** in geometry and reachable area. All original Aven coordinates inside `x∈[0,2320], y∈[0,1520]`, original 10 homes, original 11 errand NPCs, 10-stop survey contract, story beats, interplanetary travel, matte natural lighting, pixel art, and Minecraft-like 3D voxel geometry are preserved intact.

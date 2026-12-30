@@ -1,4 +1,5 @@
-import {heroPose,impacts,topple} from './combatMotion.ts'
+import {impacts,topple} from './combatMotion.ts'
+import {heroAnim,npcAnim,occStep,greetStep} from './anim.ts'
 import {type Pen,pen,rect,line,disk,glow,gold,night,cyan,ice,grade} from './paint.ts'
 import {landscape,object,ellipse} from './scenery.ts'
 import {type World,type Prop,outside} from './world.ts'
@@ -393,8 +394,19 @@ export class Render implements WorldRenderer{
       const lp=g?liveNpcPos(o,t,p,g.foes.length>0):o
       const earlier=g?liveNpcPos(o,t-.15,p,g.foes.length>0):o
       const walking=lp.x!==earlier.x||lp.y!==earlier.y
+      const npcName=o.outfit||o.label
+      const na=npcAnim(npcName,o.x,o.y,lp.x,lp.y,a,walking,distance(lp,p),motion)
+      const heading=walking?Math.atan2(lp.y-earlier.y,lp.x-earlier.x):distance(lp,p)<93?Math.atan2(p.y-lp.y,p.x-lp.x):1.4+na.headYaw
+      const variant=Math.abs(Math.round(o.x*3+o.y))%4
+      const nMotion:Motion={
+        pose:walking?'walk':'idle',
+        phase:walking?Math.floor((a*1.3*na.armSwing+na.seed)*8)%8:0,
+        blade:'pulse',blink:na.blink,sway:na.breath*.15,
+        occ:na.action,occStep:occStep(na),greet:greetStep(na),
+        variant,breath:na.breath,look:na.headYaw
+      }
       add(lp.y,()=>{
-        walker(c,o.outfit||o.label,lp.x,lp.y,walking?Math.atan2(lp.y-earlier.y,lp.x-earlier.x):distance(lp,p)<93?Math.atan2(p.y-lp.y,p.x-lp.x):1.4,a,walking?t*9:0)
+        walker(c,npcName,lp.x,lp.y,heading,a,walking?t*9:0,false,undefined,nMotion)
         if(g&&o.line.startsWith('nb:')&&!g.run.seenScenes.includes(o.line)&&!g.foes.length){
           marker(c,lp.x,lp.y-46,a,'#6ef0d8')
         }
@@ -496,11 +508,12 @@ export class Render implements WorldRenderer{
     }
     add(p.y,()=>{
       if(!g){walker(c,'NICRIS',p.x,p.y,1.46,a);return}
-      const v=g.p,pose=heroPose(g),down=pose.down
+      const v=g.p,pose=heroAnim(g,motion),down=pose.down
       const dir=v.dodge?v.roll:v.dir
       const facing=Math.atan2(Math.sin(dir)*pitch,Math.cos(dir))
       const action:Motion={pose:pose.pose,phase:Math.min(7,Math.floor(pose.progress*8)),blade:g.run.loadout.blade,
-        reverse:v.combo===2,sway:v.sway,lean:v.lean,squash:down?0:v.squash,blink:down>0||Math.sin(a*.9)>.96}
+        reverse:v.combo===2,sway:v.sway,lean:v.lean+pose.bodyTwist,squash:down?0:v.squash,
+        blink:down>0||Math.sin(a*.9)>.96,victory:pose.victory,breath:pose.breath,look:pose.lookYaw}
       c.save()
       if(v.inv>0&&v.hp&&motion&&!v.hit&&Math.floor(t*11)%2)c.globalAlpha=.74
       if(down>0){

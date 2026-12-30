@@ -1,4 +1,5 @@
-import {enemyPose} from './combatMotion.ts'
+import {bossAnim} from './anim.ts'
+import {getIdentity} from './characterStyle.ts'
 import {type Pen,rect,line,disk,glow,gold,cyan,ice,night} from './paint.ts'
 import {type Enemy,shielding,mid} from './enemies.ts'
 import {coats,type Loadout} from './equipment.ts'
@@ -34,7 +35,7 @@ export const slug=(s:string)=>s.toLowerCase().replaceAll(' ','-')
 // Single cohesive handcrafted pixel silhouettes for every enemy & boss role
 // (fixes the prior double-drawn flat-rect + polygon overlap bug!).
 export function robot(c:Pen,e:Enemy,t:number,down=0){
-  const {wind,kick,lean,charge,recoil}=enemyPose(e)
+  const {wind,kick,lean,charge,recoil,phaseFlare,phaseUrgency,breath}=bossAnim(e,t)
   const {role:r,warning,flash,dir:facing}=e
   const dir=Math.cos(facing)<0?-1:1
   const boss=r==='sentinel'||r==='warden'
@@ -42,15 +43,15 @@ export function robot(c:Pen,e:Enemy,t:number,down=0){
   const armor=flash?'#fff4ea':r==='warden'?'#424a6e':r==='sentinel'?'#593151':'#473c5c'
   const plate=flash?'#fffaf2':r==='warden'?'#6c7aa0':r==='sentinel'?'#8a4e73':'#786c8c'
   const trim=flash?ice:r==='warden'?'#8ef2f2':r==='sentinel'?'#f7ba74':'#b8adc9'
-  const bob=r==='target'?0:Math.round(Math.sin(t*(r==='scout'?7:4.5)+e.x*.05)*1.4)
+  const bob=r==='target'?0:Math.round((boss?breath*1.7:Math.sin(t*(r==='scout'?7:4.5)+e.x*.05)*1.4))
 
   c.save()
   c.translate(Math.round(e.x),Math.round(e.y))
   c.scale(dir,1)
   c.translate(-3*recoil,-down*(boss?18:9))
-  c.rotate(lean*.65-down*1.49)
+  c.rotate(lean*.65+(boss?phaseFlare*.08:0)-down*1.49)
   c.translate(0,Math.round(mid(e)-e.y+(e.hp>0?bob:0)+wind*3+recoil*2))
-  if(boss)c.scale(1.85,1.85)
+  if(boss)c.scale(1.85+phaseFlare*.08,1.85-phaseFlare*.04)
 
   const pic=asset('sprites/enemies/'+r)
   if(pic){
@@ -109,16 +110,16 @@ export function robot(c:Pen,e:Enemy,t:number,down=0){
     polygon(c,ink,[[0,-4],[4,0],[0,5],[-4,0]])
     polygon(c,hot,[[0,-2],[2.5,0],[0,3],[-2.5,0]])
     rect(c,-1,-1,2,2,ice)
-    // Distinct head/helmet visor silhouette
+    // Distinct head/helmet visor silhouette with boss phase crest flare
     if(boss){
-      // Ceremonial floating crown crest (Warden cyan prism / Sentinel crimson horns)
+      const flare=Math.round(phaseFlare*3+Math.sin(t*5*phaseUrgency)*phaseFlare)
       if(r==='warden'){
-        polygon(c,ink,[[-6,-21],[0,-26],[6,-21],[0,-17]])
-        polygon(c,cyan,[[-4,-21],[0,-24],[4,-21],[0,-19]])
+        polygon(c,ink,[[-6-flare,-21],[0,-26-flare],[6+flare,-21],[0,-17]])
+        polygon(c,cyan,[[-4-flare,-21],[0,-24-flare],[4+flare,-21],[0,-19]])
       }else{
         for(const d of [-1,1]){
-          polygon(c,ink,[[d*4,-15],[d*12,-24],[d*8,-14]])
-          polygon(c,gold,[[d*5,-16],[d*10,-21],[d*7,-15]])
+          polygon(c,ink,[[d*4,-15],[d*(12+flare),-24-flare],[d*8,-14]])
+          polygon(c,gold,[[d*5,-16],[d*(10+flare),-21-flare],[d*7,-15]])
         }
       }
     }
@@ -149,7 +150,7 @@ export function robot(c:Pen,e:Enemy,t:number,down=0){
   }
 }
 
-export function portrait(canvas:HTMLCanvasElement,name:string,expr:Expression='neutral'){
+export function portrait(canvas:HTMLCanvasElement,name:string,expr:Expression='neutral',variant=0){
   const c=canvas.getContext('2d')!;c.imageSmoothingEnabled=false
   c.clearRect(0,0,canvas.width,canvas.height)
   const img=asset('portraits/'+slug(name)+'-'+expr)||asset('portraits/'+slug(name))
@@ -166,7 +167,8 @@ export function portrait(canvas:HTMLCanvasElement,name:string,expr:Expression='n
     robot(c,{x:0,y:29,boss:true,role:'sentinel',dir:1,hp:1,max:1,open:0,warning:0,flash:0} as Enemy,0)
     c.restore()
   }else{
-    likeness(c,name,expr,styles[name]||styles.Survivor)
+    const id=getIdentity(name,variant)
+    likeness(c,name,expr,styles[name]||id.colors,variant)
   }
 }
 
@@ -190,7 +192,8 @@ export function seedling(c:Pen,x:number,y:number,t:number){
 
 export function walker(c:Pen,name:string,x:number,y:number,a:number,t:number,step=0,gun=false,loadout?:Loadout,action?:Motion){
   const style=coats[loadout?.look||'envoy']
-  const colors=name==='NICRIS'?[style.cloth,style.trim,style.hair,'#c47c60']:styles[name]||styles.Survivor
+  const id=getIdentity(name,action?.variant||0)
+  const colors=name==='NICRIS'?[style.cloth,style.trim,style.hair,'#c47c60']:name==='Resident'&&(action?.variant||0)>0?id.colors:styles[name]||id.colors
   const blink=Math.sin(t*.85+x*.03)>.965
   const motion:Motion=action||{
     pose:gun?'recoil':step?'walk':'idle',

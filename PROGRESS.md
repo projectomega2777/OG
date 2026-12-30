@@ -1,6 +1,17 @@
 # OG · Development Progress
 
-30 December 2026 (IST) · **Active branch** `development/antigravity-aven-expand-20261230` (tag `antigravity-aven-expand-20261230`, branched from `2d19de7`) · [Handoff](HANDOFF.md) · [Expansion and renderer contract](docs/14-World-And-Rendering.md)
+30 December 2026 (IST) · **Active branch** `development/antigravity-pass2-20261230` (tag `antigravity-pass2-20261230`, branched from `b1eb72d`) · [Handoff](HANDOFF.md) · [Expansion and renderer contract](docs/14-World-And-Rendering.md)
+
+## Pass 2 — Character identity, animations, minimap & 3D auto-follow · Antigravity (Gemini)
+
+Started from clean milestone `b1eb72d` (`development/antigravity-aven-expand-20261230`). Aven expanded world (`7,061,760`), other planets (`10,886,272` total), canon story/EN/HI script, matte lighting, and voxel aesthetic preserved intact. Mixed-tool ancestry; non-ChatGPT competition eligibility remains unconfirmed. No push, deploy, purchase, or submission.
+
+- Added `src/characterStyle.ts` and refined `src/costume.ts`, `src/actors.ts`, and `src/render3d.ts` so all 20 Aven roster characters have distinct face shapes, eyes, brows, ages, builds, heights, postures, hair silhouettes, and accessories across portraits, 2D/2.5D sprites, and 3D voxel rigs (incl. fixed cohesive 3D arm-sleeve-cuff chain, `Ivara` scar, `Jan`/`Bram` mustaches, `Innkeeper` side puffs, `NICRIS` silver streak/violet cape/Iris prism).
+- Added `src/anim.ts` strictly atop `src/combatMotion.ts`: NICRIS breathing/lookout/blade-specific melee (`pulse`, `sabre`, `tonfa`, `pike`)/draw bias/victory pose; desynced NPC occupation animations (`water`, `sweep`, `mill`, `carry`, `hammer`, `read`, `cane`, `patrol`, `stall`, greeting wave, head turn, blink); and Warden/Sentinel phase `1→2→3` crest/lean/urgency flares.
+- Added cached, throttled, spoiler-free corner minimap (`src/minimap.ts`, click `Near/Wide`, Settings `ON/OFF` & `Compact/Large`, interior furniture & exit mat, 3D camera sight cone, respects `guideTrail`) and optional 3D-only `autoFollow3d` camera with dead zone, damped rotation, aiming/reverse guards, `2.6 s` manual right-click/`[`/`]` override, and `R` recenter.
+- Added `tests/pass2.test.mjs` (6 new unit tests), `tests/pass2_qa.mjs`, and `tests/pass2_roster3d.mjs`.
+- Verified on `dist/assets/index-lQbNcatp.js` (Chrome `159.0.8154.113`, `http://127.0.0.1:46151/`, `qa-output/pass2-20261230/`, zero browser errors): `build` (`2.62 s`, `416.65 kB`), `test` (`58/58`, `15.12 s`), `area.mjs` (`7,061,760` Aven / `10,886,272` total), `roster-2d.png` & `roster-3d.png`, `after` dense probes (`estate-3d 60.0`, `market 58.9/60.0/60.0`, `residential 59.5/60.0/57.8`, `p50 16.6–16.7 / p95 17.1–18.1 ms`), `features` (minimap & auto-follow + reload persistence), 5 motion MP4s/sheets (`nicris-motion` re-recorded across `3D→2D→2.5D→3D`, `npcs-east-25d`, `npcs-market-3d`, `warden-motion-3d` on `arena`, `sentinel-motion-3d`), `retro3d.mjs` (`60` FPS), `aven.mjs` (`12/12`, `61` FPS), `test:camera`, `test:recovery`, `test:features`, `test:media` (`75 / 250 / 2962 ms`), `polish.mjs probe` (`60.0 / 60.2 / 60.1` FPS), `test:story` (`43/43` stages, `114/114` lines, `0` deaths, `57` mean FPS, score `36,830`, `~8m30s` game clock).
+- **Stopped for creator review.** Pass 3 (Impact Frames / hit-stop), Pass 4 (EN/HI voices, SFX, boss phase cutscenes), Living World, World Remembers, spaceship travel, multi-character gameplay, remaining world expansion, 20 enemies, and realistic texture pack remain deferred.
 
 ## Aven expansion & cast detailing · Antigravity (Gemini)
 
@@ -65,7 +76,8 @@ Started at clean `4c94ab8`, preserved locally on `checkpoint/pre-aven-district-2
 | `development/codex-voxel-polish-20261230` | `1338086` | **Codex / Astra** continuing `0f02eaf` | Voxel materials, 256×256 textures, rear camera, biome meshes, shared `combatMotion` |
 | `checkpoint/codex-voxel-uncommitted-20261230` (`codex-voxel-uncommitted-20261230`) | `b6565b5` | Codex (uncommitted `tests/polish.mjs` preserved) | Preserved uncommitted `tests/polish.mjs` + patch backup before Antigravity continuation |
 | `development/antigravity-voxel-20261230` (`antigravity-voxel-verified-20261230`) | `2d19de7` | **Antigravity (Gemini)** continuing `b6565b5` | Window cutout & 3D knockdown fixes, cinema/clip hardening, test race fixes, unified verification, DeepSeek handoff |
-| `development/antigravity-aven-expand-20261230` (`antigravity-aven-expand-20261230`) | current HEAD | **Antigravity (Gemini)** continuing `2d19de7` | Aven-only expansion (`2.79×`), taller houses/trees, prop clearance, 3D chunking & spatial hash, 20-char cast & EN/HI greetings |
+| `development/antigravity-aven-expand-20261230` (`antigravity-aven-expand-20261230`) | `b1eb72d` | **Antigravity (Gemini)** continuing `2d19de7` | Aven-only expansion (`2.79×`), taller houses/trees, prop clearance, 3D chunking & spatial hash, 20-char cast & EN/HI greetings |
+| `development/antigravity-pass2-20261230` (`antigravity-pass2-20261230`) | current HEAD | **Antigravity (Gemini)** continuing `b1eb72d` | Pass 2: 20-char identity across 2D/2.5D/3D, `anim.ts` hero/NPC/boss animations, spoiler-free minimap, optional 3D auto-follow |
 
 ## Previous milestone coverage at 4c94ab8
 

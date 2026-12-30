@@ -2,12 +2,15 @@ import {stroke} from './combatMotion.ts'
 import {type Pen,pen,rect,line,disk,glow,gold,cyan,ice} from './paint.ts'
 import {polygon,type Point} from './illustration.ts'
 import {blades,type BladeKey} from './equipment.ts'
+import {getIdentity,type FaceShape,type IdleAction} from './characterStyle.ts'
 import type {Expression} from './actors.ts'
 
 export type Pose='idle'|'walk'|'sprint'|'dodge'|'water'|'pickup'|'interact'|'strike'|'recoil'|'parry'|'hit'|'stop'|'fall'|'rise'
 export interface Motion {
   pose:Pose; phase:number; blade:BladeKey
   reverse?:boolean; blink?:boolean; sway?:number; squash?:number; lean?:number
+  occ?:IdleAction; occStep?:number; greet?:number; variant?:number
+  victory?:number; breath?:number; look?:number; twist?:number
 }
 
 // Cohesive deep plum-charcoal ink outline inspired by handcrafted indie action-RPG sprites
@@ -17,7 +20,8 @@ const shadeSkin=(skin:string)=>skin==='#d68b62'?'#b56947':skin==='#8b4d39'?'#633
 
 // Clean, appealing, expressive 64x64 three-quarter pixel portraits.
 // Balanced round-jaw proportions, crisp large eyes, subtle nose, readable expression, clean hair masses.
-export function likeness(c:Pen,name:string,expr:Expression,colors:string[]){
+export function likeness(c:Pen,name:string,expr:Expression,colors:string[],variant=0){
+  const id=getIdentity(name,variant)
   const [coat,trim,hair,skin]=colors
   const hero=name==='NICRIS',lina=name==='Lina',ivara=name==='Ivara'
   const jan=name==='Jan',rook=name==='Rook',sol=name==='Sol',sera=name==='Sera'
@@ -27,13 +31,16 @@ export function likeness(c:Pen,name:string,expr:Expression,colors:string[]){
   const shadow=shadeSkin(skin),hiSkin=hero||lina||bram?'#e6a686':'#d49574'
   const P=(col:string,pts:Point[])=>polygon(c,col,pts)
   const quiet=expr==='quiet',alert=expr==='alert',worried=expr==='worried',det=expr==='determined',warm=expr==='warm'
+  const sw=id.shoulder,bl=id.belly
+  const shL=Math.round(Math.max(1,13-(sw-1)*18)),shR=Math.round(Math.min(62,52+(sw-1)*18))
+  const waistL=Math.round(Math.max(0,4-(sw-1)*10-bl*14)),waistR=Math.round(Math.min(64,60+(sw-1)*10+bl*14))
 
-  // Soft outer rim / shoulders framing
-  P(ink,[[0,64],[2,56],[12,49],[22,45],[22,39],[14,32],[13,20],[18,9],[32,4],[46,9],[51,21],[49,33],[42,41],[42,45],[52,50],[62,57],[64,64]])
+  // Distinct outer silhouette per build/shoulder width
+  P(ink,[[Math.max(0,waistL-2),64],[waistL,56],[shL-1,49],[22,45],[22,39],[14,32],[13,20],[18,9],[32,4],[46,9],[51,21],[49,33],[42,41],[42,45],[shR+1,50],[waistR+2,57],[Math.min(64,waistR+2),64]])
   // Coat / torso silhouette
-  P(coat,[[2,64],[4,57],[13,50],[25,46],[41,46],[52,51],[60,58],[62,64]])
-  P('#ffffff1e',[[4,57],[14,50],[24,48],[20,53],[10,58],[5,64]])
-  P('#18132648',[[40,46],[52,51],[60,58],[60,64],[38,64]])
+  P(coat,[[waistL+1,64],[waistL+2,57],[shL,50],[25,46],[41,46],[shR,51],[waistR,58],[waistR,64]])
+  P('#ffffff1e',[[waistL+2,57],[shL+1,50],[24,48],[20,53],[10,58],[waistL+3,64]])
+  P('#18132648',[[40,46],[shR,51],[waistR,58],[waistR,64],[38,64]])
   // Distinctive collar / scarf / cape wrap
   if(hero){
     P('#5e4386',[[3,64],[6,55],[19,47],[29,47],[41,47],[38,54],[22,59],[9,64]])
@@ -107,45 +114,62 @@ export function likeness(c:Pen,name:string,expr:Expression,colors:string[]){
     P(hair,[[15,24],[15,34],[22,36],[22,24]])
   }
 
-  // Clean expressive rounded three-quarter head
-  P(ink,[[19,21],[21,13],[32,9],[44,12],[49,21],[49,31],[44,39],[36,43],[28,42],[22,37],[19,30]])
-  P(skin,[[20,21],[22,14],[32,10],[43,13],[48,21],[48,31],[43,38],[36,42],[28,41],[23,36],[20,30]])
+  // Distinct sculpted face polygon per FaceShape (no more cloned heads!)
+  const faceOuter:Record<FaceShape,Point[]>={
+    oval:[[19,21],[21,13],[32,9],[44,12],[49,21],[49,31],[44,39],[36,43],[28,42],[22,37],[19,30]],
+    angular:[[19,20],[22,12],[32,9],[44,12],[48,20],[47,30],[42,38],[35,44],[29,43],[22,36],[19,29]],
+    heart:[[18,20],[21,12],[32,9],[44,12],[49,20],[47,29],[42,36],[35,42],[29,41],[22,35],[18,28]],
+    round:[[17,22],[20,13],[32,9],[45,13],[50,22],[50,33],[44,40],[36,43],[27,42],[20,37],[17,31]],
+    square:[[18,20],[20,12],[32,9],[45,12],[49,20],[49,33],[46,41],[38,43],[26,43],[20,38],[18,31]],
+    long:[[20,20],[22,11],[32,8],[43,11],[47,20],[47,32],[43,41],[36,45],[29,44],[23,38],[20,30]],
+    elder:[[17,22],[20,13],[32,9],[45,13],[50,23],[50,34],[45,41],[36,44],[27,43],[20,38],[17,32]]
+  }
+  const fPts=faceOuter[id.face]
+  P(ink,fPts)
+  P(skin,fPts.map(([px,py])=>[Math.round(33+(px-33)*.93),Math.round(26+(py-26)*.93)]))
   // Warm cheek/brow light plane & subtle left ear
   P(hiSkin,[[23,18],[32,14],[41,16],[44,21],[41,24],[31,24],[24,22]])
   P(shadow,[[22,32],[28,39],[36,41],[43,38],[39,41],[30,42],[23,37]])
   P(skin,[[17,26],[21,25],[22,32],[19,33],[17,30]])
-  line(c,18,27,20,30,shadow);if(hero||lina)rect(c,19,32,2,2,gold)
-  // Soft rosy cheek accents for warmth & appeal
-  if(warm||lina||hero||tala){rect(c,26,31,4,2,'#e88b8744');rect(c,43,31,3,2,'#e88b8744')}
+  line(c,18,27,20,30,shadow);if(hero||lina||tala)rect(c,19,32,2,2,gold)
+  // Soft rosy cheek accents, freckles & age marks
+  if(warm||lina||hero||tala||id.age==='young'){rect(c,26,31,4,2,'#e88b8744');rect(c,43,31,3,2,'#e88b8744')}
+  if(id.freckles){rect(c,25,31,1,1,'#8c4a38aa');rect(c,28,32,1,1,'#8c4a38aa');rect(c,43,31,1,1,'#8c4a38aa')}
+  if(id.wrinkles){line(c,24,33,26,35,'#75423888');line(c,45,32,46,35,'#75423888');line(c,28,17,39,17,'#75423855')}
+  if(id.scar){line(c,25,28,29,37,'#ecc0aecc',2);line(c,26,28,29,37,'#8e3646cc',1.5)}
+  if(id.stubble){for(let sx=24;sx<=44;sx+=3)for(let sy=36;sy<=40;sy+=2)rect(c,sx,sy,1,1,'#3a282c55')}
 
-  // Clean large expressive eyes (symmetric three-quarter spacing)
-  const eyeY=26,browShift=worried?-1:det?1:alert?-1:0
-  // Left (near) eye
-  if(quiet){
-    line(c,26,eyeY+1,33,eyeY+1,ink,2)
-  }else{
-    const eh=alert?5:det?4:5
-    rect(c,26,eyeY-1,8,eh,ink)
-    rect(c,27,eyeY,6,eh-1,ivory)
-    rect(c,29,eyeY,4,eh-1,hero?'#2a3552':lina?'#633c36':'#352b3f')
-    rect(c,30,eyeY+1,2,eh-2,ink)
-    rect(c,28,eyeY,2,2,'#fffdf8') // lively catchlight!
+  // Distinct eye heights, widths, shapes & brow geometry per character!
+  const eyeY=id.face==='long'?25:id.eyes==='wide'?26:id.face==='elder'?27:26
+  const ehBase=id.eyes==='wide'?6:id.eyes==='narrow'||id.eyes==='squint'?3:id.eyes==='stern'||id.eyes==='tired'?4:5
+  const browShift=worried?-1:det?1:alert?-1:0
+  const eyeCol=id.iris
+  const drawEye=(ex:number,ew:number,far:boolean)=>{
+    if(quiet){line(c,ex,eyeY+1,ex+ew,eyeY+1,ink,2);return}
+    const eh=alert?Math.min(6,ehBase+1):det?Math.max(3,ehBase-1):ehBase
+    rect(c,ex,eyeY-1,ew,eh,ink)
+    rect(c,ex+1,eyeY,ew-2,Math.max(2,eh-1),ivory)
+    rect(c,ex+(far?1:2),eyeY,Math.max(2,ew-4),Math.max(2,eh-1),eyeCol)
+    rect(c,ex+(far?2:3),eyeY+1,Math.max(1,ew-6),Math.max(1,eh-2),ink)
+    rect(c,ex+1,eyeY,1,Math.min(2,eh-1),'#fffdf8')
+    if(id.eyes==='tired'||id.eyes==='stern')rect(c,ex,eyeY-1,ew,2,ink)
+    if(id.eyes==='sharp')rect(c,ex,eyeY-1,ew,1,ink)
   }
-  // Right (far) eye
-  if(quiet){
-    line(c,40,eyeY+1,45,eyeY+1,ink,2)
+  drawEye(26,id.eyes==='wide'?8:7,false)
+  drawEye(40,id.eyes==='wide'?7:6,true)
+  // Distinct eyebrow shape
+  const bc=jan?'#e8dfd2':ink
+  const bw=id.brows==='bushy'||id.brows==='heavy'?3:id.brows==='soft'?1:2
+  if(id.brows==='angled'){
+    line(c,25,21+browShift,33,23-browShift,bc,bw);line(c,40,23-browShift,46,20+browShift,bc,bw)
+  }else if(id.brows==='arched'){
+    line(c,25,22,29,20,bc,bw);line(c,29,20,33,21,bc,bw);line(c,40,21,43,20,bc,bw);line(c,43,20,46,22,bc,bw)
+  }else if(id.brows==='flat'){
+    line(c,25,22+browShift,34,22+browShift,bc,bw);line(c,39,22+browShift,46,22+browShift,bc,bw)
   }else{
-    const eh=alert?5:det?4:5
-    rect(c,40,eyeY-1,6,eh,ink)
-    rect(c,41,eyeY,4,eh-1,ivory)
-    rect(c,42,eyeY,3,eh-1,hero?'#2a3552':lina?'#633c36':'#352b3f')
-    rect(c,43,eyeY+1,2,eh-2,ink)
-    rect(c,41,eyeY,1,2,'#fffdf8')
+    line(c,26,22+browShift,33,21-browShift,bc,bw);line(c,40,21-browShift,46,22+browShift,bc,bw)
   }
-  // Expressive eyebrows
-  line(c,26,22+browShift,33,21-browShift,ink,2)
-  line(c,40,21-browShift,46,22+browShift,ink,2)
-  // Clean spectacles for Rook / Sol / Scholar
+  // Clean spectacles / goggles for Rook / Sol / Scholar
   if(rook||sol||name==='Scholar'){
     for(const [x,w] of [[25,10],[39,8]] as const){
       rect(c,x,eyeY-2,w,7,ink);rect(c,x+1,eyeY-1,w-2,5,'#78a7b444')
@@ -153,9 +177,11 @@ export function likeness(c:Pen,name:string,expr:Expression,colors:string[]){
     }
     line(c,35,eyeY,39,eyeY,ink,2)
   }
-  // Subtle clean nose dot/line (no awkward protruding triangle!)
-  rect(c,38,31,2,1,shadow);rect(c,37,30,1,1,hiSkin)
-  // Clean expressive mouth
+  // Nose proportioned by face type
+  if(id.face==='square'||id.face==='elder')rect(c,37,30,3,2,shadow)
+  else rect(c,38,31,2,1,shadow)
+  rect(c,37,30,1,1,hiSkin)
+  // Expressive mouth
   if(warm){
     line(c,32,35,38,35,'#7b4248',1);rect(c,31,34,1,1,'#7b4248');rect(c,39,34,1,1,'#7b4248')
   }else if(alert){
@@ -167,7 +193,8 @@ export function likeness(c:Pen,name:string,expr:Expression,colors:string[]){
   }else{
     line(c,33,35,38,35,'#7b4248',1)
   }
-  if(jan)P('#e2d7c8',[[29,33],[35,32],[40,33],[41,35],[36,34],[28,35]])
+  if(jan)P('#e2d7c8',[[28,33],[35,31],[41,33],[43,36],[36,34],[27,36]])
+  else if(bram)P('#6e5042',[[29,33],[35,32],[40,33],[41,35],[36,34],[28,35]])
 
   // Sculpted front hair bangs & signature headpieces
   P(ink,[[13,26],[13,15],[20,7],[32,3],[45,6],[51,14],[52,23],[47,20],[42,16],[36,18],[30,15],[23,19],[19,25],[15,30]])
@@ -247,26 +274,33 @@ export function likeness(c:Pen,name:string,expr:Expression,colors:string[]){
 // Anchor point stays locked at exact ground contact (40, 62) in an 80x76 frame.
 const frames=new Map<string,HTMLCanvasElement>()
 export function figure(c:Pen,name:string,colors:string[],x:number,y:number,a:number,m:Motion){
+  const id=getIdentity(name,m.variant||0)
   const direction=(Math.round(a/(Math.PI/4))+8)%8
   const swayStep=Math.round((m.sway||0)*5)
   const sqStep=Math.round((m.squash||0)*10)
   const leanStep=Math.round((m.lean||0)*3)
-  const key=[name,colors[0],direction,m.pose,m.phase,m.blade,m.reverse?1:0,m.blink?1:0,swayStep,sqStep,leanStep].join('/')
+  const oStep=m.occ&&m.occ!=='breath'?m.occ+(m.occStep||0):''
+  const gFlag=m.greet?1:0
+  const vFlag=m.victory?1:0
+  const bStep=m.breath?Math.round(m.breath):0
+  const lStep=m.look?Math.round(m.look*2):0
+  const key=[name,colors[0],m.variant||0,direction,m.pose,m.phase,m.blade,m.reverse?1:0,m.blink?1:0,swayStep,sqStep,leanStep,oStep,gFlag,vFlag,bStep,lStep].join('/')
   let img=frames.get(key)
   if(!img){
-    const v=pen(80,76);v.translate(40,62)
+    const v=pen(80,82);v.translate(40,68)
     const rad=direction*Math.PI/4,cos=Math.cos(rad),sin=Math.sin(rad)
     const hand=cos<-.2?-1:1
-    const sx=1+(sqStep*.015),sy=1-(sqStep*.015)
+    const sx=(1+(sqStep*.015))*((id.shoulder+id.belly*.35)*.45+.55)
+    const sy=(1-(sqStep*.015))*id.height
     v.scale(hand*sx,sy)
-    paintCompactCharacter(v,name,colors,Math.abs(cos),Math.round(sin*10)/10,m,swayStep/5,leanStep/3)
-    img=v.canvas;if(frames.size>=2400)frames.clear();frames.set(key,img)
+    paintCompactCharacter(v,name,colors,Math.abs(cos),Math.round(sin*10)/10,m,swayStep/5,leanStep/3,id)
+    img=v.canvas;if(frames.size>=3200)frames.clear();frames.set(key,img)
   }
-  c.drawImage(img,Math.round(x)-40,Math.round(y)-62)
+  c.drawImage(img,Math.round(x)-40,Math.round(y)-68)
 }
 
 function paintCompactCharacter(
-  c:Pen,name:string,colors:string[],side:number,dy:number,m:Motion,sway:number,lean:number
+  c:Pen,name:string,colors:string[],side:number,dy:number,m:Motion,sway:number,lean:number,id=getIdentity(name,m.variant||0)
 ){
   const [cloth,trim,hair,skin]=colors
   const hero=name==='NICRIS',lina=name==='Lina',ivara=name==='Ivara',bram=name==='Bram'
@@ -276,15 +310,19 @@ function paintCompactCharacter(
   const {phase,pose}=m
   const north=dy<-.35,walk=pose==='walk'||pose==='sprint',low=pose==='dodge'||pose==='pickup'||pose==='water',stopping=pose==='stop'
   const cycle=[0,.7,1,.65,0,-.7,-1,-.65][phase]
-  const bounce=walk?Math.round(Math.abs(cycle)*1.8):phase>=4&&phase<=6?1:0
+  const bounce=walk?Math.round(Math.abs(cycle)*1.8*id.bounce):phase>=4&&phase<=6?1:0
+  const breathY=!walk&&m.breath?Math.round(m.breath*.6):0
   const prone=pose==='fall'||pose==='rise'
   const thrust=pose==='strike'?[-2,2,4,4,3,2,1,-1][phase]:0
   const kick=pose==='recoil'?[3,4,3,2,1,0,0,0][phase]:0
   const flinch=pose==='hit'?[2,4,5,4,3,2,1,0][phase]:0
   const bend=prone?4:pose==='dodge'?6:low?3.5:stopping?1.5:pose==='parry'?3:Math.max(0,thrust*.6,flinch*.45)
-  const tilt=low?4:stopping?-1.2:lean*1.5+thrust-kick-flinch
+  const stoopX=Math.round(id.stoop*9)
+  const tilt=low?4:stopping?-1.2:stoopX+lean*1.5+thrust-kick-flinch
   const wide=1-side*.42
   const capeDrag=(pose==='dodge'?7:Math.abs(thrust)+flinch)+Math.abs(sway)*4+(walk?cycle*2.1:Math.sin(phase*.78)*1.2)
+  const oStep=m.occStep||0
+  const oWave=Math.sin((oStep/8)*Math.PI*2)
   const P=(col:string,pts:Point[])=>polygon(c,col,pts)
   const shadowCol='#17122668'
 
@@ -309,7 +347,7 @@ function paintCompactCharacter(
   }
 
   c.save()
-  c.translate(Math.round(tilt),Math.round(bend-bounce))
+  c.translate(Math.round(tilt),Math.round(bend-bounce+breathY))
 
   // Billowing iconic cape tab (back layer for NICRIS, Ivara, Vey)
   if(hero||ivara||vey){
@@ -330,12 +368,12 @@ function paintCompactCharacter(
     line(c,-9-capeDrag,hem-2,-3-capeDrag,hem,cEdge)
   }
 
-  // Tapered compact torso (broader shoulders for Vey/Bram, sleek envoy coat for NICRIS)
-  const tw=bram||jan?8:vey||hero||name==='Ranger'?7:6.2
-  P(ink,[[-tw,-22],[tw-0.5,-22],[tw+1,-10],[3.5,-8],[0,-9.5],[-4,-8],[-tw-1,-11]])
-  P(cloth,[[-tw+1,-21],[tw-1.5,-21],[tw,-11],[3,-9],[0,-10.5],[-3.5,-9],[-tw,-12]])
+  // Tapered compact torso scaled distinctly by character build (shoulder/belly)!
+  const tw=Math.round((5.8+id.shoulder*1.4+id.belly*3.4)*2)/2
+  P(ink,[[-tw,-22],[tw-0.5,-22],[tw+1+id.belly*3,-10],[3.5,-8],[0,-9.5],[-4,-8],[-tw-1-id.belly*2,-11]])
+  P(cloth,[[-tw+1,-21],[tw-1.5,-21],[tw+id.belly*2,-11],[3,-9],[0,-10.5],[-3.5,-9],[-tw-id.belly*1.5,-12]])
   P('#ffffff26',[[-tw+1,-21],[-1,-21],[-1,-14],[-tw+1,-13]])
-  P(shadowCol,[[1,-21],[tw-1.5,-21],[tw,-11],[3,-9],[1,-10]])
+  P(shadowCol,[[1,-21],[tw-1.5,-21],[tw+id.belly*2,-11],[3,-9],[1,-10]])
 
   // Distinctive costume accents (readable at tiny 32-44px gameplay scale!)
   if(hero){
@@ -406,27 +444,52 @@ function paintCompactCharacter(
   for(const d of [-1,1]){
     const shX=d*(tw-.6)*wide,shY=-19.5
     let hx=d*(tw+1.1)*wide,hy=-12
-    if(walk){hx-=side*d*cycle*2.8;hy+=dy*d*cycle*1.5}
+    if(walk){hx-=side*d*cycle*2.8*id.armSwing;hy+=dy*d*cycle*1.5}
     if(stopping){hx-=side*d*1.4;hy-=1}
+    if(m.victory&&d===1){hx=9.5;hy=-31}
+    else if(m.greet&&d===1&&!walk){hx=9.5;hy=-24-Math.round(oWave*2)}
+    else if(!walk&&pose==='idle'&&m.occ&&d===1){
+      if(m.occ==='water'){hx=9.5;hy=-13+Math.round(oWave*1.5)}
+      else if(m.occ==='sweep'){hx=Math.round(6+oWave*5);hy=-12}
+      else if(m.occ==='mill'){hx=Math.round(8+oWave*2);hy=-16-Math.round(Math.abs(oWave)*3)}
+      else if(m.occ==='hammer'){hx=9;hy=-18-Math.round(oWave*5)}
+      else if(m.occ==='read'){hx=7.5;hy=-15}
+      else if(m.occ==='stall'){hx=9;hy=-17+Math.round(oWave*2)}
+      else if(m.occ==='cane'){hx=8.5;hy=-11}
+    }
     const swing=m.blade==='pike'?0:stroke[phase]*(m.reverse?-1:1)
     if(prone||flinch){hx-=prone?4:flinch;hy-=d<0?5:1}
     if((pose==='strike'||pose==='parry'||pose==='recoil')&&(d===1||m.blade==='tonfa'||pose==='parry')){
       const ang=Math.atan2(dy,side)+(pose==='strike'?swing:pose==='parry'?-.88*d:-kick*.07)
-      const reach=pose==='recoil'?11-kick:pose==='parry'?6.5:7+thrust
+      const reach=(pose==='recoil'?11-kick:pose==='parry'?6.5:7+thrust)*(m.blade==='pike'?1.18:m.blade==='sabre'?1.06:1)
       hx=Math.cos(ang)*reach+d*2;hy=-16+Math.sin(ang)*reach
-      const len=pose==='recoil'?7:m.blade==='pike'?23:m.blade==='tonfa'?9:16
+      const len=pose==='recoil'?7:m.blade==='pike'?24:m.blade==='tonfa'?9:16
       const tx=hx+Math.cos(ang)*len,ty=hy+Math.sin(ang)*len*.72
       line(c,hx,hy,tx,ty,ink,4)
       line(c,hx,hy,tx,ty,pose==='recoil'?silver:blades[m.blade].color,2)
       if(pose==='strike'||pose==='parry')line(c,hx,hy,tx,ty,ice,1)
       if(pose==='recoil'&&phase===0){disk(c,tx,ty,4.5,'#ffdfa8',.85);disk(c,tx,ty,2,ice)}
-    }else if(d===1&&(pose==='water'||pose==='interact'||pose==='pickup')){
+    }else if(d===1&&(pose==='water'||pose==='interact'||pose==='pickup'||(!walk&&pose==='idle'&&m.occ==='water'))){
       hx=9.5;hy=pose==='pickup'?-8:-14
-      if(pose==='water'){
+      if(pose==='water'||m.occ==='water'){
         P(ink,[[7,-15],[15,-15],[19,-11],[18,-8],[7,-9]])
         P('#6bbab5',[[8,-14],[14,-14],[17,-11],[15,-9],[8,-10]])
-        for(let k=0;k<3;k++)rect(c,18+k*1.2,-10+k*2.5+(phase%3),2,2,'#b8fff9')
+        for(let k=0;k<3;k++)rect(c,18+k*1.2,-10+k*2.5+((oStep+phase)%3),2,2,'#b8fff9')
       }
+    }else if(d===1&&!walk&&pose==='idle'&&m.occ==='sweep'){
+      const bx=Math.round(oWave*4)
+      line(c,hx,hy-4,hx+bx+4,-1,'#6d4c36',2)
+      P('#d4b46c',[[hx+bx+1,-4],[hx+bx+7,-4],[hx+bx+9,0],[hx+bx,0]])
+    }else if(d===1&&!walk&&pose==='idle'&&m.occ==='hammer'){
+      const hy2=Math.round(oWave*4)
+      line(c,hx,hy,hx+5,hy-5+hy2,'#6e4830',2)
+      rect(c,hx+3,hy-8+hy2,6,4,'#8f97aa')
+    }else if(d===1&&!walk&&pose==='idle'&&m.occ==='read'){
+      rect(c,5,-17,7,5,'#e9ddc5');rect(c,8,-17,1,5,'#7f624e')
+    }else if(d===1&&!walk&&pose==='idle'&&m.occ==='mill'){
+      disk(c,-5,-18+Math.round(Math.abs(oWave)*1.5),5,'#e6dac4')
+    }else if(d===1&&!walk&&pose==='idle'&&m.occ==='cane'){
+      line(c,hx,hy,hx+1,0,'#6e4934',2)
     }else if(low){hx+=2.5;hy-=1.5}
     line(c,shX-2,shY,hx-2,hy-2,ink,5)
     line(c,shX-1,shY,hx-1,hy-2,cloth,3)
@@ -444,8 +507,10 @@ function paintCompactCharacter(
     }
   }
 
-  // Expressive oversized compact head (~42% of total height for instant charm & readability!)
-  c.translate(Math.round(side+(thrust-flinch-kick)*.35),prone?2:0)
+  // Expressive compact head scaled per character identity!
+  const lookShift=m.look?Math.round(m.look*3):0
+  c.translate(Math.round(side+(thrust-flinch-kick)*.35)+lookShift,prone?2:0)
+  if(id.headScale!==1)c.scale(id.headScale,id.headScale)
   const hx=0,hy=-29
   // Back hair halo outline
   P(ink,[[hx-9,hy+1],[hx-9,hy-7],[hx-4,hy-12],[hx+4,hy-12],[hx+9,hy-7],[hx+9,hy+2],[hx+5,hy+7],[hx-5,hy+7]])
@@ -558,6 +623,8 @@ function paintCompactCharacter(
   }else if(artisan){
     rect(c,hx+1,hy-1,4,3,'#8feae688');rect(c,hx+1,hy-2,4,1,ink)
   }else if(innkeeper){
+    disk(c,hx-9,hy-2,4.2,ink);disk(c,hx-9,hy-2,3,hair)
+    disk(c,hx+9,hy-2,4.2,ink);disk(c,hx+9,hy-2,3,hair)
     rect(c,hx-4,hy-11,8,2,'#f0e5d4')
   }
   c.restore()

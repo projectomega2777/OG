@@ -8,7 +8,9 @@ export const labels:Record<Action,string>={left:'West',right:'East',up:'North',d
 export const actions=Object.keys(defaultKeys) as Action[]
 export const defaults={
   volume:40,musicVol:55,voiceVol:85,muted:false,quality:2,motion:true,type:true,large:false,assist:false,
-  guideTrail:true,cinematics:true,fractureFx:true,fracture3d:false,
+  guideTrail:true,minimap:true,minimapSize:'sm' as 'sm'|'md',minimapZoom:'near' as 'near'|'wide',
+  autoFollow3d:false,followSmooth:1,
+  cinematics:true,fractureFx:true,fracture3d:false,
   camera:'exploration' as View,lang:'en' as Lang,keys:{...defaultKeys}
 }
 export type Settings=typeof defaults
@@ -17,6 +19,12 @@ export function preferences(saved:Partial<Settings>):Settings{
   if(opts.camera!=='exploration'&&opts.camera!=='cinematic'&&opts.camera!=='retro3d')opts.camera=defaults.camera
   if(opts.lang!=='en'&&opts.lang!=='hi')opts.lang='en'
   if(typeof opts.guideTrail!=='boolean')opts.guideTrail=true
+  if(typeof opts.minimap!=='boolean')opts.minimap=true
+  if(opts.minimapSize!=='sm'&&opts.minimapSize!=='md')opts.minimapSize='sm'
+  if(opts.minimapZoom!=='near'&&opts.minimapZoom!=='wide')opts.minimapZoom='near'
+  if(typeof opts.autoFollow3d!=='boolean')opts.autoFollow3d=false
+  if(!Number.isFinite(opts.followSmooth))opts.followSmooth=1
+  opts.followSmooth=Math.max(0,Math.min(2,Math.round(opts.followSmooth)))
   if(typeof opts.cinematics!=='boolean')opts.cinematics=true
   if(typeof opts.fractureFx!=='boolean')opts.fractureFx=true
   if(typeof opts.fracture3d!=='boolean')opts.fracture3d=false

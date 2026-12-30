@@ -40,6 +40,7 @@ export const projections:Record<View,Projection>={
 }
 const ease=(x:number)=>x*x*(3-2*x)
 const approach=(x:number,on:boolean,step:number)=>clamp(x+(on?step:-step),0,1)
+const wrapAngle=(a:number)=>Math.atan2(Math.sin(a),Math.cos(a))
 
 // All axes and collisions remain in world units. Only the presentation projects the floor.
 // 3D mode uses the exact same ground contact (x, 0, y) and builds shared view/proj matrices.
@@ -53,6 +54,10 @@ export class Camera{
   targetYaw=-Math.PI/2
   pitch3d=0.24
   canvasFallback=false
+  // Optional 3D-only auto-follow settings (zero effect in 2D/2.5D)
+  autoFollow3d=false
+  followSmooth=1 // 0 smooth, 1 balanced, 2 snappy
+  manualOverride=0
   private range=1
   zoomRear(step:number){this.range=clamp(this.range+step,.72,1.42)}
   view3d?:Camera3DState
@@ -70,12 +75,28 @@ export class Camera{
   }
   orbit(deltaYaw:number){
     this.targetYaw+=deltaYaw
+    this.manualOverride=2.6
     if(!this.motion)this.yaw=this.targetYaw
   }
   resetYaw(){
     this.range=1
+    this.manualOverride=0
     this.targetYaw=-Math.PI/2+Math.round((this.yaw+Math.PI/2)/(2*Math.PI))*2*Math.PI
     if(!this.motion)this.yaw=this.targetYaw
+  }
+  // Gently align 3D rear camera behind player movement heading when auto-follow is enabled.
+  // Yields to manual orbit override, dead zone, stationary aiming, and straight-reverse walking.
+  alignRear(vx:number,vy:number,dt:number,aiming=false,reverse=false){
+    if(this.manualOverride>0)this.manualOverride=Math.max(0,this.manualOverride-dt)
+    if(!this.autoFollow3d||this.mode!=='retro3d'||!this.motion)return
+    if(this.manualOverride>0||aiming||reverse)return
+    if(Math.hypot(vx,vy)<22)return
+    const heading=Math.atan2(vy,vx)
+    const diff=wrapAngle(heading-this.targetYaw)
+    if(Math.abs(diff)<0.18)return // dead zone (~10°) prevents wobble
+    const rate=[1.15,2.05,3.2][clamp(this.followSmooth,0,2)]
+    const maxStep=rate*dt
+    this.targetYaw+=clamp(diff*.9,-maxStep,maxStep)
   }
   // Frame a conversation partner on approach. No tracking of moving enemies.
   private framing(p:Pt,actor?:Pt){

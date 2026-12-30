@@ -119,6 +119,14 @@ html[lang="hi"] .talk p{font-size:1.68cqw;line-height:1.5}
 .large .tip,.large .goal{font-size:1.52cqw}
 #game>#hotbar{inset:auto auto 3% 2%;display:flex;gap:.35cqw;pointer-events:auto;align-items:center}
 #game>#hotbar[hidden]{display:none}
+#game>#minimap-wrap{inset:15.2% 2% auto auto;width:12.8cqw;aspect-ratio:3/2;padding:0;display:block;pointer-events:auto;background:#100e24ea;border:1px solid #8c7d8a;box-shadow:0 2px 6px #18122488,inset 0 0 0 1px #e2be8433;overflow:hidden;border-radius:2px}
+#game>#minimap-wrap.md{width:16.8cqw}
+#game>#minimap-wrap[hidden]{display:none}
+#game>#minimap-wrap canvas{display:block;width:100%;height:100%;image-rendering:pixelated}
+#game>#minimap-wrap span{position:absolute;right:4px;bottom:2px;font:400 .66cqw/1 Silkscreen,monospace;color:#eac88fdd;background:#100e24bb;padding:1px 3px;pointer-events:none}
+html[lang="hi"] #game>#minimap-wrap span{font-family:var(--body);font-weight:700;font-size:.76cqw}
+#game>#minimap-wrap:hover,#game>#minimap-wrap:focus-visible{border-color:var(--ice);outline:none}
+@media(max-width:700px){#game>#minimap-wrap{top:18%;width:15cqw}#game>#minimap-wrap.md{width:19cqw}}
 #hotbar button{position:relative;width:3.25cqw;height:3.25cqw;padding:.35cqw;background:#110f23ed;border:.12cqw solid #594e74;justify-content:center;align-items:center;gap:0}
 #hotbar button svg{width:1.75cqw;height:1.75cqw;fill:currentColor}
 #hotbar button kbd{position:absolute;left:.15cqw;top:.12cqw;padding:0 .22cqw;font-size:.68cqw;line-height:1.15;border-bottom-width:.1cqw;background:#24203ad9}

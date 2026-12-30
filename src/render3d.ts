@@ -1,4 +1,6 @@
-import {enemyPose,heroPose,impacts,stroke,topple} from './combatMotion.ts'
+import {impacts,stroke,topple} from './combatMotion.ts'
+import {heroAnim,npcAnim,bossAnim} from './anim.ts'
+import {getIdentity} from './characterStyle.ts'
 // Retro pixel-textured WebGL 3D rear third-person world renderer.
 // Read-only consumer of Game & World; shares Camera.view3d matrices 1:1 with ray-to-ground aim.
 // Uses its own <canvas id="world3d"> surface so existing 2D/2.5D <canvas id="world"> stays intact.
@@ -13,6 +15,7 @@ import {blades,coats} from './equipment.ts'
 import {armored,shielding} from './enemies.ts'
 import {distance} from './physics.ts'
 import type {Camera3DState} from './math3d.ts'
+import {buildCamera3D} from './math3d.ts'
 
 // --- GLSL SHADERS (matte pixel-art lighting, crisp nearest-neighbor texels, zero bloom) ---
 
@@ -668,8 +671,9 @@ export class Render3D {
     const boot=hexRGB('#302634')
     const trousers=hexRGB('#2c2838')
     const prism=hexRGB('#5cf6f4')
-    const {pose,progress,down}=heroPose(g)
-    const moving=pose==='walk',walk=moving?Math.sin(p.run):0
+    const anim=heroAnim(g,motion)
+    const {pose,progress,down}=anim
+    const moving=pose==='walk',walk=moving?anim.walkCycle:0
     const dodge=pose==='dodge'?Math.sin(progress*Math.PI):0
     const kick=pose==='recoil'?(1-progress)**2:0
     const parry=pose==='parry'?1-progress*.5:0
@@ -681,7 +685,7 @@ export class Render3D {
     const fallYaw=down>0&&Math.abs(Math.sin(yaw-g.cam.yaw))<.7?g.cam.yaw+(Math.cos(yaw-g.cam.yaw)<0?Math.PI/2:-Math.PI/2):yaw
     const cs=Math.cos(yaw),sn=Math.sin(yaw)
     const body=d.len,gear=u.len,hem=this.cape.len
-    const bob=(moving?Math.abs(walk)*1.25:motion?Math.sin(t*2.4)*.34:0)-dodge*6-hurt*2-parry*2-down*2
+    const bob=(moving?Math.abs(walk)*1.3:anim.breath*.42)-dodge*6-hurt*2-parry*2-down*2
     const box=(x:number,y:number,z:number,w:number,h:number,depth:number,col:ReturnType<typeof hexRGB>,angle=0)=>
       d.obox(p.x,0,p.y,yaw,x,y,z,w,h,depth,col,.88,angle)
     const link=(x:number,y:number,z:number,y2:number,z2:number,w:number,col:ReturnType<typeof hexRGB>)=>
@@ -712,9 +716,10 @@ export class Render3D {
     box(-3.5,26.6+bob,4.5,2.2,2.2,1,silverHi)
     for(const side of [-1,1]){
       const x=side*7.25,right=side>0
-      const h=right?(strike?7+drive*3:pose==='recoil'?8+kick*2:0):hurt*3
+      const vic=right&&anim.victory?14:0
+      const h=right?(strike?7+drive*3*anim.armLead:pose==='recoil'?8+kick*2:vic):hurt*3
       const handY=15.3+bob+h+parry*9+dodge*2
-      const handZ=-side*walk*4+(right?(strike?6+6*drive:pose==='recoil'?10-5*kick:0):-drive*4)+parry*7-dodge*5
+      const handZ=-side*walk*4+(right?(strike?6+6*drive*anim.armLead:pose==='recoil'?10-5*kick:0):-drive*4)+parry*7-dodge*5
       const elbowY=19.8+bob+h*.28+parry*2,elbowZ=handZ*.48-1.9
       link(x,25+bob,0,elbowY,elbowZ,4.1,cloth)
       link(x,elbowY,elbowZ,handY,handZ,3.25,skin)
@@ -730,11 +735,11 @@ export class Render3D {
         box(x,handY,handZ+2,3,4,3,leather)
         box(x,handY+1.7,handZ+4,3.2,2.8,9,silver,-kick*.35)
         if(progress<.26)u.diamond(wx+cs*10,handY+2+2*kick,wz+sn*10,3,hexRGB('#ffebbd'))
-      }else if(strike||parry||(!down&&g.run.activeWeapon!=='sidearm')){
+      }else if(strike||parry||anim.victory||(!down&&anim.drawBias>.5)){
         const blade=g.run.loadout.blade
         const len=blade==='pike'?30:blade==='tonfa'?12:22
-        const turn=yaw+(parry?-.88:blade==='pike'?0:strike?cut:.25)
-        const pitch=parry?-.8:strike?-.13+drive*.24:.52
+        const turn=yaw+(parry?-.88:blade==='pike'?0:strike?cut:.25)+anim.bodyTwist
+        const pitch=parry?-.8:strike?-.13+drive*.24+anim.bladeLift:anim.victory?-.95:.52
         d.obox(wx,handY,wz,turn,0,0,1,6,2,2,silver)
         const edge=(col:ReturnType<typeof hexRGB>,r:number,dy:number,buf:DynBuf)=>
           buf.obox(wx,handY,wz,turn,0,dy-Math.sin(pitch)*len/2,Math.cos(pitch)*len/2+1,r,r,len,col,.89,pitch)
@@ -770,7 +775,7 @@ export class Render3D {
     box(3.23,38.95+bob,4.8,2.15,5.75,2.5,silverHi,-.21)
     box(3.86,40.6+bob,-.2,2.5,1.3,8.9,silver)
     box(4.88,36.6+bob,-5.1,2.3,6.2,3.15,silver,.49)
-    d.bend(head,p.x,29+bob,p.y,yaw,.14*drive+.25*dodge-.24*hurt)
+    d.bend(head,p.x,29+bob,p.y,yaw+anim.lookYaw,.14*drive+.25*dodge-.24*hurt)
     const sway=(motion?Math.sin(t*3)*1.8:0)+p.sway*4-cut*3-3
     const billow=down?2:5+(moving?8:0)+dodge*9+drive*4
     for(let i=0;i<6;i++){
@@ -781,7 +786,7 @@ export class Render3D {
     }
     const lean=(moving?.095:0)+drive*.24+dodge*.77-kick*.16-hurt*.36+parry*.12
     for(const [buf,start] of [[d,torso],[u,gear],[this.cape,hem]] as const){
-      buf.bend(start,p.x,15+bob,p.y,yaw,lean)
+      buf.bend(start,p.x,15+bob,p.y,yaw+anim.bodyTwist,lean)
       buf.bend(buf===d?body:start,p.x,0,p.y,fallYaw,-down*1.53,down*6.3)
     }
   }
@@ -795,130 +800,193 @@ export class Render3D {
     if(down)this.dynShadow.ring(x+dx*r*2.7,.42,z+dz*r*2.7,0,r,12,[.08,.07,.16])
   }
 
-  private emitNpc(name:string,x:number,y:number,yaw:number,t:number,walking:boolean){
+  private emitNpc(
+    name:string,homeX:number,homeY:number,x:number,y:number,yaw:number,t:number,
+    walking:boolean,pDist=200,motion=true
+  ){
     const d=this.dyn,u=this.dynUnlit
-    const pal=actorStyles[name]||actorStyles.Resident
+    const variant=Math.abs(Math.round(homeX*3+homeY))%4
+    const id=getIdentity(name,variant)
+    const na=npcAnim(name,homeX,homeY,x,y,t,walking,pDist,motion)
+    const pal=name==='Resident'&&variant>0?id.colors:actorStyles[name]||id.colors
     const cloth=hexRGB(pal[0]),trim=hexRGB(pal[1]),hair=hexRGB(pal[2]),skin=hexRGB(pal[3])
-    const sw=walking?Math.sin(t*9)*3.4:0
-    const bob=walking?Math.abs(Math.sin(t*9))*1.4:Math.sin(t*1.9+x*.05)*.3
-    this.shadow(x,y,8.5,yaw)
-    // Legs / skirt
-    if(name==='Florist'||name==='Scholar'||name==='Lina'||name==='Tala'){
-      d.obox(x,9+bob,y,yaw,0,0,0,10.5,16,8.0,name==='Florist'?hexRGB('#63417a'):cloth)
+    const hs=id.height,swW=id.shoulder,bl=id.belly,hdS=id.headScale
+    const sw=walking?na.walkCycle*3.5*id.armSwing:0
+    const bob=walking?Math.abs(na.walkCycle)*1.45*id.bounce:na.breath*.4
+    const oWave=Math.sin(na.actionPhase*Math.PI*2)
+    const bodyStart=d.len,uStart=u.len
+    this.shadow(x,y,8.5*swW,yaw)
+    const tw=11.2*swW+bl*4.2,td=7.2+bl*3.2
+    const legH=13*hs
+    // Legs / skirt scaled distinctly by height and build
+    if(id.skirt){
+      d.obox(x,9*hs+bob,y,yaw,0,0,0,10.5*swW+bl*2,15*hs,8.0+bl*2,name==='Florist'?hexRGB('#63417a'):cloth)
       d.obox(x,2.5,y,yaw,-2.4,0,sw*.4,3.6,5,4.2,hexRGB('#332836'))
       d.obox(x,2.5,y,yaw,2.4,0,-sw*.4,3.6,5,4.2,hexRGB('#332836'))
     }else{
-      d.obox(x,6.5,y,yaw,-2.8,0,sw,4.2,13,4.6,hexRGB('#3a3646'))
-      d.obox(x,6.5,y,yaw,2.8,0,-sw,4.2,13,4.6,hexRGB('#3a3646'))
+      d.obox(x,6.5*hs,y,yaw,-2.8*swW,0,sw,4.2,legH,4.6,hexRGB('#3a3646'))
+      d.obox(x,6.5*hs,y,yaw,2.8*swW,0,-sw,4.2,legH,4.6,hexRGB('#3a3646'))
     }
-    // Torso & distinctive accent vest/apron/pack
-    d.obox(x,19.5+bob,y,yaw,0,0,0,11.2,11.5,7.2,cloth)
+    const hipY=13*hs
+    const torY=hipY+6.5*hs+bob
+    // Torso & distinctive accent vest/apron/pack scaled per identity
+    d.obox(x,torY,y,yaw,0,0,0,tw,11.5*hs,td,cloth)
+    if(bl>.08)d.obox(x,hipY+3.8*hs+bob,y,yaw,0,0,1.4,tw*.94,6.4*hs,td*.92,cloth)
     if(name==='Bram'||name==='Florist'||name==='Miller'||name==='Gardener'||name==='Innkeeper'||name==='Carpenter'){
-      d.obox(x,18+bob,y,yaw,0,0,2.8,9.2,12,2.6,name==='Carpenter'?hexRGB('#8a5e3c'):name==='Gardener'?hexRGB('#d8c49e'):hexRGB('#efe4d4'))
-      if(name==='Miller')d.obox(x,24+bob,y,yaw,0,0,3.6,10,2.4,1.6,trim)
-      if(name==='Gardener')u.diamond(x+3.5,17+bob,y+4.2,1.6,hexRGB('#7efaf1'))
-      if(name==='Innkeeper')d.obox(x,14+bob,y,yaw,0,0,4.2,11.6,1.6,1.6,hexRGB('#f2cf94'))
+      d.obox(x,torY-1.5,y,yaw,0,0,td*.42,tw*.82,11.5*hs,2.2,name==='Carpenter'?hexRGB('#8a5e3c'):name==='Gardener'?hexRGB('#d8c49e'):hexRGB('#efe4d4'))
+      if(name==='Miller'){
+        d.obox(x,torY+4.2,y,yaw,0,0,td*.5,tw*.9,2.2,1.5,trim)
+        d.obox(x,torY+2+Math.abs(oWave)*1.2,y,yaw,-tw*.55,0,-1.8,5.6,8.2,6.2,hexRGB('#e6dac4'))
+      }
+      if(name==='Gardener')u.diamond(x+3.5,torY-2.5,y+td*.55,1.6,hexRGB('#7efaf1'))
+      if(name==='Innkeeper')d.obox(x,hipY+1.5+bob,y,yaw,0,0,td*.55,tw*1.02,1.6,1.6,hexRGB('#f2cf94'))
     }else if(name==='Porter'){
-      d.obox(x,20+bob,y,yaw,0,0,-5.8,9.8,11,5.2,hexRGB('#a2683e'))
+      d.obox(x,torY+1,y,yaw,0,0,-td*.72,10.2,11.6,5.8,hexRGB('#a2683e'))
     }else if(name==='Guard'){
-      d.obox(x,24+bob,y,yaw,0,0,0,12.8,3.6,8.2,hexRGB('#cfd2de'))
-      d.obox(x,14+bob,y,yaw,0,0,0,12.2,2.2,8.0,trim)
-      d.obox(x,22+bob,y,yaw,8.2,0,0,1.8,38,1.8,hexRGB('#604137'))
-      d.obox(x,42+bob,y,yaw,8.2,0,0,3.2,8,2.2,hexRGB('#cfd2de'))
+      d.obox(x,torY+4.5,y,yaw,0,0,0,tw+1.4,3.6,td+1,hexRGB('#cfd2de'))
+      d.obox(x,hipY+1.5+bob,y,yaw,0,0,0,tw+.8,2.2,td+.8,trim)
+      d.obox(x,22*hs+bob,y,yaw,tw*.66+1,0,0,1.8,38*hs,1.8,hexRGB('#604137'))
+      d.obox(x,41*hs+bob,y,yaw,tw*.66+1,0,0,3.2,8,2.2,hexRGB('#cfd2de'))
     }else if(name==='Artisan'){
-      d.obox(x,22+bob,y,yaw,0,0,3.8,11.6,2.2,1.8,trim)
+      d.obox(x,torY+2.5,y,yaw,0,0,td*.52,tw+.4,2.2,1.8,trim)
     }else if(name==='Jan'||name==='Ivara'||name==='Vey'){
-      d.obox(x,19.5+bob,y,yaw,0,0,0,12.2,3.0,7.8,trim)
+      d.obox(x,torY,y,yaw,0,0,0,tw+.8,3.0,td+.6,trim)
       if(name==='Ivara'){
-        d.obox(x,25.5+bob,y,yaw,-6.8,0,0,4.6,2.6,6.4,trim)
-        d.obox(x,25.5+bob,y,yaw,6.8,0,0,4.6,2.6,6.4,trim)
+        d.obox(x,torY+6,y,yaw,-tw*.56,0,0,4.8,2.6,6.6,trim)
+        d.obox(x,torY+6,y,yaw,tw*.56,0,0,4.8,2.6,6.6,trim)
       }
     }
-    // Arms
-    d.obox(x,19+bob,y,yaw,-7.2,0,-sw*.6,3.4,9,3.6,skin)
-    d.obox(x,19+bob,y,yaw,7.2,0,sw*.6,3.4,9,3.6,skin)
-    // Collar, sleeves, gloves and ankle boots connect the walking pieces.
+    // Animated occupation arms & greeting wave (single cohesive shoulder-sleeve-cuff-hand chain!)
+    const armX=tw*.5+1.7
+    let rLift=0,rFwd=sw*.6,lLift=0,lFwd=-sw*.6
+    if(na.greet>0.62&&!walking){rLift=7.5+Math.sin(t*7)*1.4;rFwd=3.2}
+    else if(!walking){
+      if(na.action==='water'){rLift=1.5+oWave*1.0;rFwd=5.2}
+      else if(na.action==='sweep'){rLift=0.5;rFwd=4.2+oWave*2.4}
+      else if(na.action==='hammer'){rLift=3.5+oWave*3.8;rFwd=4.4}
+      else if(na.action==='mill'){lLift=2.8+Math.abs(oWave)*1.5;rLift=1.5;rFwd=2.6+oWave*1.5}
+      else if(na.action==='read'){rLift=2.2;rFwd=4.2;lLift=2.2;lFwd=4.2}
+      else if(na.action==='stall'){rLift=2.8+oWave*1.6;rFwd=3.2}
+      else if(na.action==='cane'){rFwd=2.2}
+    }
     const piece=(dx:number,h:number,z:number,w:number,ht:number,depth:number,col:ReturnType<typeof hexRGB>)=>
-      d.obox(x,h+bob,y,yaw,dx,0,z,w,ht,depth,col)
+      d.obox(x,h*hs+bob,y,yaw,dx,0,z,w,ht,depth,col)
     const ink=hexRGB('#2c2031'),linen=hexRGB('#e9d4be')
     piece(0,26,0,5.4,4.5,5.4,skin)
-    piece(0,24,0,12.5,2.4,8,trim)
-    piece(0,13.4,0,11.6,2.35,7.8,hexRGB('#613f3a'))
+    piece(0,24,0,tw+1.1,2.4,td+.8,trim)
+    piece(0,13.4,0,tw+.2,2.35,td+.4,hexRGB('#613f3a'))
     for(const side of [-1,1]){
-      piece(side*7,21.7,side*sw*.6,4,6.9,4.7,cloth)
-      piece(side*7,18.6,side*sw*.6,4.2,1.4,4.9,trim)
-      piece(side*7,14,side*sw*.6,3.6,3.1,4,skin)
-      const skirt=['Florist','Scholar','Lina','Tala'].includes(name)
-      d.obox(x,2,y,yaw,side*2.7,0,-side*sw*(skirt?.4:1)+.5,4.5,4,6,ink)
-      piece(side*4,32,-1,2.1,6,6,hair)
-      piece(side*2,30.9,4.32,1.2,Math.sin(t*2+x)>.993?.5:1.85,.6,ink)
+      const lift=side>0?rLift:lLift
+      const fwd=side>0?rFwd:lFwd
+      const shY=22.4*hs+bob
+      const hY=shY-7.4*hs+lift
+      const elbowY=(shY+hY)*.5
+      const elbowZ=fwd*.5
+      d.obox(x,shY-1.2+lift*.3,y,yaw,side*armX,0,elbowZ*.4,4.0,6.8*hs,4.5,cloth)
+      d.obox(x,elbowY-.4+lift*.2,y,yaw,side*armX,0,elbowZ*.8,4.2,1.4,4.7,trim)
+      d.obox(x,hY,y,yaw,side*armX,0,fwd,3.5,3.4,3.8,skin)
+      d.obox(x,2,y,yaw,side*2.7*swW,0,-side*sw*(id.skirt?.4:1)+.5,4.5,4,6,ink)
     }
-    piece(0,29,4.28,2,.6,.5,hexRGB('#763f3b'))
-    piece(0,31.8,-4,9,7,2.7,hair)
-    piece(-1.7,33.5,4.15,5,2.8,1.6,hair)
-    if(name==='Jan'){
-      piece(0,29.6,4.7,5.7,1.4,1,linen)
-      piece(0,10,0,12.2,8,8.6,cloth)
-      piece(0,20,4.1,2,10,1,trim)
-      piece(7.5,8,1,1.4,16,1.4,hexRGB('#936646'))
-    }else if(name==='Porter'||name==='Dock operator'||name==='Ranger'){
-      piece(0,36,0,10.8,4.5,10.8,cloth)
-      piece(0,34,1,12.6,1.3,13,trim)
-      piece(0,34.8,5.5,2,2.5,2,linen)
-    }else if(name==='Sol'||name==='Scholar'||name==='Rook'||name==='Sera'){
-      const h=name==='Sera'?35:31.2
-      for(const side of [-1,1]){
-        piece(2.2*side,h,4.6,3.8,2.8,1,ink)
-        piece(2.2*side,h,5.2,2.9,1.8,.5,hexRGB('#7fb8cc'))
+    // Occupation held props in 3D!
+    if(!walking&&na.greet<=0.62){
+      if(na.action==='water'){
+        d.obox(x,torY-2,y,yaw,armX+.6,0,rFwd+3.2,4.2,4.4,5.4,hexRGB('#5cb8b2'))
+        u.diamond(x+Math.cos(yaw)*(rFwd+6),torY-4-Math.abs(oWave)*3,y+Math.sin(yaw)*(rFwd+6),1.3,hexRGB('#8ffaf6'))
+      }else if(na.action==='sweep'){
+        d.obox(x,12,y,yaw,armX+oWave*3.0,0,4.8,1.3,22,1.3,hexRGB('#704a34'))
+        d.obox(x,2.4,y,yaw,armX+oWave*3.0,0,5.4,6,3.6,2.8,hexRGB('#d6b66d'))
+      }else if(na.action==='hammer'){
+        d.obox(x,torY+2+oWave*3.6,y,yaw,armX,0,rFwd+2.2,1.4,6.5,1.4,hexRGB('#704a34'))
+        d.obox(x,torY+5.2+oWave*3.6,y,yaw,armX,0,rFwd+2.8,4.6,3.2,2.8,hexRGB('#969cb0'))
+      }else if(na.action==='read'){
+        d.obox(x,torY+1.6,y,yaw,0,0,td*.65+3.2,6.8,4.6,1.2,hexRGB('#e9ddc5'))
       }
-      piece(0,h,4.8,2,1,1,ink)
-      if(name==='Sol')piece(0,10.2,0,12,6.4,8.4,cloth)
+    }
+    // Head scaled per identity + distinctive face shapes/features!
+    const headStart=d.len
+    const headY=(26+5.2*hdS)*hs+bob
+    const headW=8.6*hdS*(id.face==='round'||id.face==='elder'?1.08:id.face==='long'?0.91:id.face==='square'?1.05:1.0)
+    const headH=8.6*hdS*(id.face==='long'?1.1:id.face==='round'?0.95:1.0)
+    const headD=8.4*hdS
+    d.obox(x,headY,y,yaw,0,0,0,headW,headH,headD,skin)
+    for(const side of [-1,1]){
+      d.obox(x,headY+.8,y,yaw,side*(headW*.48),0,-1,2.0,headH*.62,headD*.7,hair)
+      d.obox(x,headY-.2,y,yaw,side*2.0*hdS,0,headD*.5+0.2,1.25,na.blink?.5:id.eyes==='wide'?2.3:id.eyes==='narrow'||id.eyes==='squint'?1.1:1.8,.6,ink)
+    }
+    d.obox(x,headY-2.2*hdS,y,yaw,0,0,headD*.5+.1,2.1,.6,.5,hexRGB('#763f3b'))
+    if(id.mustache)d.obox(x,headY-1.85*hdS,y,yaw,0,0,headD*.52,5.6*hdS,1.25,1.0,name==='Jan'?linen:hexRGB('#66483b'))
+    if(id.stubble)d.obox(x,headY-3.1*hdS,y,yaw,0,0,headD*.46,headW*.84,1.5,.8,hexRGB('#3c2b2c'))
+    if(id.scar)d.obox(x,headY-1.0*hdS,y,yaw,-2.2*hdS,0,headD*.51,0.9,3.4,0.5,hexRGB('#914150'))
+    d.obox(x,headY+.4,y,yaw,0,0,-headD*.48,headW+0.5,headH*.82,2.7,hair)
+    d.obox(x,headY+headH*.42,y,yaw,-1.5,0,headD*.42,headW*.56,2.1,1.6,hair)
+    d.obox(x,headY+headH*.46,y,yaw,0,0,-.4,headW+1.0,4.5*hdS,headD+1.0,hair)
+    if(name==='NICRIS'){
+      // Match NICRIS's iconic silver streak & violet cape tab in QA lineup too!
+      d.obox(x,headY+headH*.42,y,yaw,2.8*hdS,0,headD*.42,2.1,4.2,2.2,hexRGB('#ece6f0'))
+      d.obox(x,torY-1,y,yaw,0,0,-td*.6,tw*.92,14,1.2,hexRGB('#7e56be'))
+      u.diamond(x-Math.sin(yaw)*armX,torY-2,y+Math.cos(yaw)*armX+1.5,1.9,hexRGB('#5cf6f4'))
+    }
+    if(id.hair==='puffs'){
+      for(const s of [-1,1])d.obox(x,headY+1.4,y,yaw,s*(headW*.62),0,-0.8,3.6,5.4,5.2,hair)
+    }
+
+    if(name==='Jan'){
+      d.obox(x,8*hs,y,yaw,armX+0.8,0,1.2,1.4,16*hs,1.4,hexRGB('#936646'))
+    }else if(name==='Porter'||name==='Dock operator'||name==='Ranger'){
+      d.obox(x,headY+headH*.52,y,yaw,0,0,0,headW+2.0,4.2,headD+2.0,cloth)
+      d.obox(x,headY+headH*.35,y,yaw,0,0,1.0,headW+3.4,1.3,headD+3.6,trim)
+      d.obox(x,headY+headH*.44,y,yaw,0,0,headD*.6,2,2.4,2,linen)
+    }else if(name==='Sol'||name==='Scholar'||name==='Rook'||name==='Sera'){
+      const gy=headY+(name==='Sera'?3.4:0)
+      for(const side of [-1,1]){
+        d.obox(x,gy,y,yaw,2.1*side*hdS,0,headD*.52,3.6,2.6,1.0,ink)
+        d.obox(x,gy,y,yaw,2.1*side*hdS,0,headD*.57,2.7,1.7,.5,hexRGB('#7fb8cc'))
+      }
+      d.obox(x,gy,y,yaw,0,0,headD*.54,2,1,1,ink)
     }else if(['Lina','Tala','Florist','Ivara'].includes(name)){
-      piece(0,35,-5,6,7,6,hair)
-      piece(-4,35,-2,3.5,3.5,4,trim)
-      piece(0,7,0,12,6,9,cloth)
-      piece(0,4,0,12.3,1.5,9.4,trim)
+      d.obox(x,headY+headH*.44,y,yaw,0,0,-headD*.56,5.8,6.8,5.8,hair)
+      d.obox(x,headY+headH*.44,y,yaw,-3.8,0,-2.0,3.2,3.2,3.8,trim)
     }
-    // Head + hair + hats/headscarves
-    d.obox(x,31.2+bob,y,yaw,0,0,0,8.6,8.6,8.4,skin)
-    d.obox(x,34.8+bob,y,yaw,0,0,-.4,9.6,4.8,9.4,hair)
     if(name==='Florist'){
-      d.obox(x,35.8+bob,y,yaw,0,0,-.6,10.4,3.4,10.0,hexRGB('#e6e2e8'))
+      d.obox(x,headY+headH*.54,y,yaw,0,0,-.6,headW+1.4,3.2,headD+1.2,hexRGB('#f2e6cf'))
     }else if(name==='Bram'){
-      d.obox(x,38.4+bob,y,yaw,0,0,0,9.8,5.6,9.4,hexRGB('#f5ebda'))
+      d.obox(x,headY+headH*.82,y,yaw,0,0,0,headW+1.2,5.8,headD+1.0,hexRGB('#f5ebda'))
     }else if(name==='Tala'){
-      d.obox(x,36.2+bob,y,yaw,0,0,0,10.4,4.2,10.0,hexRGB('#d47f5d'))
+      d.obox(x,headY+headH*.58,y,yaw,0,0,0,headW+1.6,4.0,headD+1.2,hexRGB('#d47f5d'))
     }else if(name==='Nera'||name==='Vey'){
-      d.obox(x,36.5+bob,y,yaw,0,0,1.2,10.0,3.2,10.6,name==='Nera'?hexRGB('#2b5268'):hexRGB('#343c56'))
+      d.obox(x,headY+headH*.6,y,yaw,0,0,1.2,headW+1.4,3.2,headD+2.0,name==='Nera'?hexRGB('#2b5268'):hexRGB('#343c56'))
     }else if(name==='Miller'||name==='Gardener'){
-      d.obox(x,36.2+bob,y,yaw,0,0,0,15.6,1.6,15.6,hexRGB('#e0be7c'))
-      d.obox(x,38.4+bob,y,yaw,0,0,0,9.8,4.0,9.6,hexRGB('#e0be7c'))
-      d.obox(x,37.3+bob,y,yaw,0,0,0,10.2,1.4,10.0,name==='Miller'?trim:hexRGB('#4d8e5f'))
+      d.obox(x,headY+headH*.56,y,yaw,0,0,0,16.2,1.6,16.2,hexRGB('#e0be7c'))
+      d.obox(x,headY+headH*.82,y,yaw,0,0,0,headW+1.2,4.0,headD+1.0,hexRGB('#e0be7c'))
+      d.obox(x,headY+headH*.7,y,yaw,0,0,0,headW+1.6,1.4,headD+1.4,name==='Miller'?trim:hexRGB('#4d8e5f'))
     }else if(name==='Guard'){
-      d.obox(x,36.6+bob,y,yaw,0,0,0,10.4,5.4,10.0,hexRGB('#4c5773'))
-      d.obox(x,35.2+bob,y,yaw,0,0,0,10.8,1.5,10.4,trim)
-      d.obox(x,40.4+bob,y,yaw,0,0,-.5,2.4,4.2,9.2,trim)
+      d.obox(x,headY+headH*.64,y,yaw,0,0,0,headW+1.8,5.4,headD+1.6,hexRGB('#4c5773'))
+      d.obox(x,headY+headH*.48,y,yaw,0,0,0,headW+2.2,1.5,headD+2.0,trim)
+      d.obox(x,headY+headH*1.02,y,yaw,0,0,-.5,2.4,4.2,9.2,trim)
     }else if(name==='Carpenter'){
-      d.obox(x,35.8+bob,y,yaw,0,0,0,10.2,2.2,10.0,hexRGB('#b85d40'))
+      d.obox(x,headY+headH*.54,y,yaw,0,0,0,headW+1.6,2.2,headD+1.4,hexRGB('#b85d40'))
     }else if(name==='Artisan'){
-      d.obox(x,31.2+bob,y,yaw,2.4,0,4.6,3.8,2.8,1.1,hexRGB('#2c2031'))
-      d.obox(x,31.2+bob,y,yaw,2.4,0,5.2,2.8,1.8,.5,hexRGB('#8feae6'))
+      d.obox(x,headY,y,yaw,2.4*hdS,0,headD*.54,3.8,2.8,1.1,hexRGB('#2c2031'))
+      d.obox(x,headY,y,yaw,2.4*hdS,0,headD*.6,2.8,1.8,.5,hexRGB('#8feae6'))
     }else if(name==='Lina'){
-      d.obox(x,29+bob,y,yaw,-4.8,0,-2.0,3.0,10,3.0,hair)
+      d.obox(x,headY-2,y,yaw,-headW*.56,0,-1.8,3.2,10.5,3.2,hair)
     }else if(name==='Ranger'){
-      d.obox(x,20+bob,y,yaw,7.8,0,0,1.8,36,1.8,hexRGB('#664638'))
+      d.obox(x,20*hs+bob,y,yaw,armX+0.8,0,0,1.8,36*hs,1.8,hexRGB('#664638'))
     }
+    if(na.headYaw)d.bend(headStart,x,headY-headH*.4,y,yaw+na.headYaw,0)
+    if(id.stoop>0.03)d.bend(bodyStart,x,hipY,y,yaw,id.stoop*.85)
+    void uStart
   }
 
   private emitEnemy(g:Game,t:number){
     const d=this.dyn,u=this.dynUnlit
     const draw=(e:Game['foes'][number],down=0)=>{
-      const {wind,kick,charge,lean,recoil}=enemyPose(e)
-      const boss=Boolean(e.boss),sc=boss?1.85:1
+      const {wind,kick,charge,lean,recoil,phaseFlare,phaseUrgency,breath}=bossAnim(e,t)
+      const boss=Boolean(e.boss),sc=(boss?1.85:1)+phaseFlare*.06
       const hot=hexRGB(!e.hp?'#544d64':e.warning>0?'#ffca6a':e.role==='warden'?'#66f6f6':'#ff5c66')
       const armor=hexRGB(e.flash?'#fff4ea':e.role==='warden'?'#424a6e':e.role==='sentinel'?'#593151':'#473c5c')
       const plate=hexRGB(e.flash?'#fffaf2':e.role==='warden'?'#6c7aa0':e.role==='sentinel'?'#8a4e73':'#786c8c')
-      const bob=e.role==='target'||!e.hp?0:Math.sin(t*(e.role==='scout'?6:4)+e.x*.05)*1.4-3*wind-3*recoil
+      const bob=e.role==='target'||!e.hp?0:(boss?breath*2.1:Math.sin(t*(e.role==='scout'?6:4)+e.x*.05)*1.4)-3*wind-3*recoil
       const yaw=e.role==='target'?Math.atan2(g.p.y-e.y,g.p.x-e.x):e.dir
       const eFallYaw=down>0&&Math.abs(Math.sin(yaw-g.cam.yaw))<.7?g.cam.yaw+(Math.cos(yaw-g.cam.yaw)<0?Math.PI/2:-Math.PI/2):yaw
       this.shadow(e.x,e.y,boss?18:10,eFallYaw,down)
@@ -981,15 +1049,16 @@ export class Render3D {
           d.obox(e.x,20*sc+bob,e.y,yaw,0,0,11*sc,18*sc,22*sc,3.5,hexRGB('#c95e36'))
         }
         if(boss){
-          if(e.role==='warden')u.diamond(e.x,46*sc+bob,e.y,5.5,hexRGB('#74f6f6'))
+          const flare=phaseFlare*3.5+Math.sin(t*5*phaseUrgency)*phaseFlare*1.4
+          if(e.role==='warden')u.diamond(e.x,46*sc+bob+flare*.6,e.y,5.5+phaseFlare*1.8,hexRGB('#74f6f6'))
           else{
-            u.obox(e.x,43*sc+bob,e.y,yaw,-6*sc,0,0,4*sc,12*sc,4*sc,hexRGB('#ffca75'))
-            u.obox(e.x,43*sc+bob,e.y,yaw,6*sc,0,0,4*sc,12*sc,4*sc,hexRGB('#ffca75'))
+            u.obox(e.x,43*sc+bob,e.y,yaw,-(6*sc+flare),0,0,4*sc,12*sc+flare,4*sc,hexRGB('#ffca75'))
+            u.obox(e.x,43*sc+bob,e.y,yaw,6*sc+flare,0,0,4*sc,12*sc+flare,4*sc,hexRGB('#ffca75'))
           }
         }
       }
       for(const [buf,start] of [[d,hull],[u,lights]] as const){
-        buf.bend(start,e.x,0,e.y,yaw,lean)
+        buf.bend(start,e.x,0,e.y,yaw,lean+(boss?phaseFlare*.12:0))
         buf.bend(start,e.x,0,e.y,eFallYaw,-down*1.53,down*(e.role==='target'?2.5:7)*sc)
       }
       if(!e.hp)return
@@ -1044,11 +1113,12 @@ export class Render3D {
     }
     for(const o of actors){
       const lp=liveNpcPos(o,g.t,g.p,g.foes.length>0)
-      if(distance(lp,g.p)>680)continue
+      const pDist=distance(lp,g.p)
+      if(pDist>680)continue
       const earlier=liveNpcPos(o,g.t-.15,g.p,g.foes.length>0)
       const walking=lp.x!==earlier.x||lp.y!==earlier.y
-      const yaw=walking?Math.atan2(lp.y-earlier.y,lp.x-earlier.x):distance(lp,g.p)<93?Math.atan2(g.p.y-lp.y,g.p.x-lp.x):1.4
-      this.emitNpc(o.outfit||o.label,lp.x,lp.y,yaw,a,walking)
+      const yaw=walking?Math.atan2(lp.y-earlier.y,lp.x-earlier.x):pDist<93?Math.atan2(g.p.y-lp.y,g.p.x-lp.x):1.4
+      this.emitNpc(o.outfit||o.label,o.x,o.y,lp.x,lp.y,yaw,a,walking,pDist,motion)
       if(o.line.startsWith('nb:')&&!g.run.seenScenes.includes(o.line)&&!g.foes.length){
         u.diamond(lp.x,49+Math.sin(a*3)*3,lp.y,4.5,hexRGB('#6ef0d8'))
       }
@@ -1060,7 +1130,7 @@ export class Render3D {
       if(g.stage.id==='escort'||g.stage.ambush){
         u.diamond(unit.x,14+Math.sin(a*4)*2,unit.y,7,hexRGB('#7efaf1'))
       }else{
-        this.emitNpc('Survivor',unit.x,unit.y,g.steer,a,distance(unit,g.p)>27)
+        this.emitNpc('Survivor',unit.x,unit.y,unit.x,unit.y,g.steer,a,distance(unit,g.p)>27,distance(unit,g.p),motion)
       }
       u.ring(unit.x,0.6,unit.y,11,14,14,hexRGB('#7efaf1'))
     }
@@ -1439,5 +1509,61 @@ export class Render3D {
 
     this.frameCount++
     return true
+  }
+
+  // Diagnostic QA helper: renders genuine production emitNpc() 3D voxel rigs in a clean grid
+  // so Portrait ↔ 2D Sprite ↔ 3D Voxel proportions and silhouettes can be verified side by side.
+  renderLineup(names:string[],width=1280,height=640):string{
+    if(!this.available)return ''
+    const gl=this.gl!
+    const oldW=this.canvas.width,oldH=this.canvas.height
+    this.canvas.width=width;this.canvas.height=height
+    const texs=this.getTextures('aven')
+    const pal=getPalette('aven','day',false)
+    gl.viewport(0,0,width,height)
+    gl.clearColor(0.11,0.10,0.18,1)
+    gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
+    gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.depthMask(true)
+    const cols=5,rows=Math.ceil(names.length/cols)
+    const cw=width/cols,ch=height/rows
+    gl.useProgram(this.dynProg)
+    gl.uniform3fv(gl.getUniformLocation(this.dynProg,'uSunDir'),[.35,.72,.60])
+    gl.uniform3fv(gl.getUniformLocation(this.dynProg,'uSunCol'),[1.0,0.96,0.90])
+    gl.uniform3fv(gl.getUniformLocation(this.dynProg,'uSkyAmb'),pal.skyAmb)
+    gl.uniform3fv(gl.getUniformLocation(this.dynProg,'uGroundAmb'),pal.groundAmb)
+    gl.uniform3fv(gl.getUniformLocation(this.dynProg,'uFogCol'),[0.11,0.10,0.18])
+    gl.uniform1f(gl.getUniformLocation(this.dynProg,'uFogNear'),9999)
+    gl.uniform1f(gl.getUniformLocation(this.dynProg,'uFogFar'),19999)
+    gl.uniform1f(gl.getUniformLocation(this.dynProg,'uUseCape'),0)
+    gl.uniform1f(gl.getUniformLocation(this.dynProg,'uUnlit'),0)
+    gl.uniform1f(gl.getUniformLocation(this.dynProg,'uAlpha'),1)
+    for(let i=0;i<names.length;i++){
+      const col=i%cols,row=Math.floor(i/cols)
+      const vx=col*cw,vy=height-(row+1)*ch
+      gl.viewport(Math.round(vx),Math.round(vy),Math.round(cw),Math.round(ch))
+      const cam=buildCamera3D([0,28,76],[0,21,0],Math.PI/2,0.09,76,0.68,cw/ch,4,400)
+      gl.uniformMatrix4fv(gl.getUniformLocation(this.dynProg,'uViewProj'),false,new Float32Array(cam.viewProj))
+      gl.uniform3fv(gl.getUniformLocation(this.dynProg,'uCamEye'),cam.eye)
+      this.dyn.reset();this.dynShadow.reset();this.dynGlow.reset();this.dynUnlit.reset();this.cape.reset()
+      this.emitNpc(names[i],i*37,0,0,0,Math.PI/2-0.25,0.6,false,200,false)
+      if(this.dyn.len>0){
+        gl.bindBuffer(gl.ARRAY_BUFFER,this.dynBuf)
+        gl.bufferData(gl.ARRAY_BUFFER,this.dyn.view(),gl.DYNAMIC_DRAW)
+        this.bindAttrib(this.dynProg)
+        gl.drawArrays(gl.TRIANGLES,0,this.dyn.len/VSTRIDE)
+      }
+      if(this.dynUnlit.len>0){
+        gl.bindBuffer(gl.ARRAY_BUFFER,this.dynBuf)
+        gl.bufferData(gl.ARRAY_BUFFER,this.dynUnlit.view(),gl.DYNAMIC_DRAW)
+        this.bindAttrib(this.dynProg)
+        gl.uniform1f(gl.getUniformLocation(this.dynProg,'uUnlit'),1)
+        gl.drawArrays(gl.TRIANGLES,0,this.dynUnlit.len/VSTRIDE)
+        gl.uniform1f(gl.getUniformLocation(this.dynProg,'uUnlit'),0)
+      }
+    }
+    void texs
+    const url=this.canvas.toDataURL('image/png')
+    this.canvas.width=oldW;this.canvas.height=oldH
+    return url
   }
 }

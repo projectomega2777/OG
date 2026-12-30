@@ -59,7 +59,11 @@ export function settings(o:Settings,bind?:Action){
   <label class="row"><small>${s.voice} ${o.voiceVol}%</small><input data-vol="voiceVol" type="range" min="0" max="100" value="${o.voiceVol}"></label>
   ${toggle('muted',s.mute)}${toggle('type',s.typewriter)}${toggle('motion',s.motion)}${toggle('large',s.largeText)}
   ${btn('quality',s.effects+' <b>'+s.effectsLevels[o.quality]+'</b>')}${toggle('assist',s.assist)}
-  ${toggle('guideTrail',s.guideTrail)}${toggle('cinematics',s.cinematics)}
+  ${toggle('guideTrail',s.guideTrail)}${toggle('minimap',s.minimap)}
+  ${btn('minimapSize',s.minimapSize+' <b>'+s.minimapSizes[o.minimapSize==='md'?1:0]+'</b>')}
+  ${toggle('autoFollow3d',s.autoFollow3d)}
+  ${btn('followSmooth',s.followSmooth+' <b>'+s.followSmoothLevels[o.followSmooth]+'</b>')}
+  ${toggle('cinematics',s.cinematics)}
   ${toggle('fractureFx',s.fractureFx)}${toggle('fracture3d',s.fracture3d)}${btn('camera',s.camera+' <b>'+locView(o.lang,o.camera,views[o.camera])+'</b>')}
   </div><div class="stack">${actions.map(a=>btn('key-'+a,locAction(o.lang,a,labels[a])+cap(bind===a?'…':o.keys[a]))).join('')}</div></div>
   <p>${bind?s.rebindPrompt:s.rebindHint}</p>
