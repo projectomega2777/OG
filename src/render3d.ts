@@ -1049,11 +1049,45 @@ export class Render3D {
           d.obox(e.x,20*sc+bob,e.y,yaw,0,0,11*sc,18*sc,22*sc,3.5,hexRGB('#c95e36'))
         }
         if(boss){
-          const flare=phaseFlare*3.5+Math.sin(t*5*phaseUrgency)*phaseFlare*1.4
-          if(e.role==='warden')u.diamond(e.x,46*sc+bob+flare*.6,e.y,5.5+phaseFlare*1.8,hexRGB('#74f6f6'))
-          else{
+          const ph=Math.max(1,Math.min(3,e.phase||1))
+          const flare=phaseFlare*3.2+Math.sin(t*5*phaseUrgency)*phaseFlare*1.4
+          if(e.role==='warden'){
+            // Coherent voxel evolution of the SAME cyan-crested Warden!
+            if(ph>=2){
+              for(const side of [-1,1]){
+                d.obox(e.x,24*sc+bob,e.y,yaw,side*(17.5*sc+flare*.6),0,-2*sc,3.2*sc,12*sc+flare,8*sc,plate,.84,side*.12)
+                u.obox(e.x,24*sc+bob,e.y,yaw,side*(19.2*sc+flare*.6),0,-2*sc,1.1*sc,10*sc+flare,2.4*sc,hexRGB('#6ef6f6'))
+              }
+            }
+            u.diamond(e.x,46*sc+bob+flare*.6,e.y,5.5+phaseFlare*1.8,hexRGB('#74f6f6'))
+            if(ph===3){
+              // Twin hovering cyan crown shards + chest vertical energy conduits
+              for(const side of [-1,1]){
+                const ox=side*(10.5*sc+flare*.7)
+                u.diamond(e.x-Math.sin(yaw)*ox,42*sc+bob+Math.sin(t*6+side)*1.6,e.y+Math.cos(yaw)*ox,3.4,hexRGB('#8efafa'))
+                u.obox(e.x,21*sc+bob,e.y,yaw,side*5.2*sc,0,6.6*sc,1.8*sc,14*sc,1.2*sc,hexRGB('#66f6f6'))
+              }
+            }
+          }else{
+            // Equivalent crimson-gold Sentinel evolution: swept outer wing mantle fins & chest lattice!
+            if(ph>=2){
+              for(const side of [-1,1]){
+                d.obox(e.x,26*sc+bob,e.y,yaw,side*(17*sc+flare*.6),0,-3*sc,3.2*sc,14*sc+flare,9*sc,ph===3?hexRGB('#b84c3c'):plate,.86,side*.15)
+                u.obox(e.x,26*sc+bob,e.y,yaw,side*(18.6*sc+flare*.6),0,-3*sc,1.1*sc,12*sc+flare,2.6*sc,hexRGB('#ffca75'))
+              }
+            }
             u.obox(e.x,43*sc+bob,e.y,yaw,-(6*sc+flare),0,0,4*sc,12*sc+flare,4*sc,hexRGB('#ffca75'))
             u.obox(e.x,43*sc+bob,e.y,yaw,6*sc+flare,0,0,4*sc,12*sc+flare,4*sc,hexRGB('#ffca75'))
+            if(ph===3){
+              for(const side of [-1,1])u.obox(e.x,21*sc+bob,e.y,yaw,side*5.2*sc,0,6.6*sc,1.8*sc,14*sc,1.2*sc,hexRGB('#ff7a70'))
+              u.diamond(e.x,48*sc+bob+Math.sin(t*6)*1.5,e.y,4.0,hexRGB('#ffca75'))
+            }
+          }
+          if(e.shift>0){
+            const sr=26+(1-Math.min(1,e.shift/.88))*48
+            const scol=hexRGB(e.role==='warden'?'#6ef6f6':'#ff9c6e')
+            u.ring(e.x,1.4,e.y,sr-4,sr,24,scol)
+            u.ring(e.x,20*sc,e.y,sr*.6,sr*.6+3,18,scol)
           }
         }
       }

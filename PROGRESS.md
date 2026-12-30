@@ -1,6 +1,17 @@
 # OG · Development Progress
 
-30 December 2026 (IST) · **Active branch** `development/antigravity-pass2-20261230` (tag `antigravity-pass2-20261230`, branched from `b1eb72d`) · [Handoff](HANDOFF.md) · [Expansion and renderer contract](docs/14-World-And-Rendering.md)
+30 December 2026 (IST) · **Active branch** `development/antigravity-pass3-20261230` (tag `antigravity-pass3-20261230`, branched from `eb2719b`) · [Handoff](HANDOFF.md) · [Expansion and renderer contract](docs/14-World-And-Rendering.md)
+
+## Pass 3 — Coherent Warden Phase 3 & comic impact frames · Antigravity (Gemini)
+
+Confirmed Pass 2 (`eb2719b`) was clean and verified before branching `development/antigravity-pass3-20261230`. Mixed-tool ancestry; non-ChatGPT competition eligibility remains unconfirmed. No push, deploy, purchase, or submission.
+
+- Diagnosed creator's Warden Phase 3 mismatch in `before/warden-p3-transition-3d-sheet.png`: `defaults.fractureFx = true` forced WebGL 3D off and swapped the sunlit voxel arena for the unrelated flat-vector `renderFracture` overlay.
+- Defaulted `fractureFx` to **`false`** (opt-in Settings toggle `Alt Fracture (Exp)` / `फ़्रैक्चर (प्रयोगात्मक)`; source preserved intact) and built coherent in-engine Phase `1 → 2 → 3` evolutions for **Warden** (triple-prism cyan crown, split flanking shoulder wing-plates, vertical chest conduits, cyan shock ring) and **Sentinel** (crimson-gold swept wing mantle fins, chest lattice, crest diamond, gold-crimson shock ring) in both `2D/2.5D` and `3D`, with short damage-safe `Q`-skippable `g.bossShift` transformation.
+- Added shared anti-strobe comic/ink impact-event system (`src/impact.ts`, transparent `#fx-overlay` below `#hud`): weapon/parry/relic/boss motifs, zero emission on misses, `seq` deduplication across mid-swing view switches, `MAJOR_COOLDOWN = 0.36 s` (`≤ 2.77/s`), buffered input across `24–48 ms` hit-stop, persistent **`Impact frames`** toggle, and reduced-motion safety.
+- Added `tests/pass3.test.mjs` (4 unit tests) and `tests/pass3_qa.mjs`; updated `tests/fracture_daily.test.mjs` and `tests/fracture_daily.mjs` for opt-in default.
+- Verified on final `dist/assets/index-CCE5ZsZu.js` (Chrome `159.0.8154.113`, `http://127.0.0.1:46153/`, `qa-output/pass3-20261230/`, zero browser errors): `build` (`2.89 s`, `425.89 kB`), `test` (`62/62`, `15.69 s`), `area.mjs` (`7,061,760` Aven / `10,886,272` total), `test:fracture` (`fps~52`), `retro3d.mjs` (`55` FPS opening under host load, passed after transient `1920×1080` `.tip` retry), `aven.mjs` (`12/12`, `45` FPS), `test:camera`, `test:recovery`, `test:features`, `test:media` (`141 / 148 / 2958 ms`), `polish.mjs probe` (`60.0 / 60.1 / 60.1` FPS, `p50 16.5–16.6 / p95 19.3–21.8 ms`), `test:story` (`43/43` stages, `114/114` lines, `0` deaths, **`58` mean FPS**, score `37,245`, `~8m35s` game clock). Visual clips captured on pre-timing-tweak `index-CwvU_nJM.js` (0 errors).
+- **Stopped for creator playtest.** Pass 4 (voices, footsteps, SFX, boss phase cutscenes), Living World, World Remembers, spaceship travel, multi-character gameplay, remaining world expansion, 20 enemies, and realistic voxel pack remain deferred.
 
 ## Pass 2 — Character identity, animations, minimap & 3D auto-follow · Antigravity (Gemini)
 
@@ -77,7 +88,8 @@ Started at clean `4c94ab8`, preserved locally on `checkpoint/pre-aven-district-2
 | `checkpoint/codex-voxel-uncommitted-20261230` (`codex-voxel-uncommitted-20261230`) | `b6565b5` | Codex (uncommitted `tests/polish.mjs` preserved) | Preserved uncommitted `tests/polish.mjs` + patch backup before Antigravity continuation |
 | `development/antigravity-voxel-20261230` (`antigravity-voxel-verified-20261230`) | `2d19de7` | **Antigravity (Gemini)** continuing `b6565b5` | Window cutout & 3D knockdown fixes, cinema/clip hardening, test race fixes, unified verification, DeepSeek handoff |
 | `development/antigravity-aven-expand-20261230` (`antigravity-aven-expand-20261230`) | `b1eb72d` | **Antigravity (Gemini)** continuing `2d19de7` | Aven-only expansion (`2.79×`), taller houses/trees, prop clearance, 3D chunking & spatial hash, 20-char cast & EN/HI greetings |
-| `development/antigravity-pass2-20261230` (`antigravity-pass2-20261230`) | current HEAD | **Antigravity (Gemini)** continuing `b1eb72d` | Pass 2: 20-char identity across 2D/2.5D/3D, `anim.ts` hero/NPC/boss animations, spoiler-free minimap, optional 3D auto-follow |
+| `development/antigravity-pass2-20261230` (`antigravity-pass2-20261230`) | `eb2719b` | **Antigravity (Gemini)** continuing `b1eb72d` | Pass 2: 20-char identity across 2D/2.5D/3D, `anim.ts` hero/NPC/boss animations, spoiler-free minimap, optional 3D auto-follow |
+| `development/antigravity-pass3-20261230` (`antigravity-pass3-20261230`) | current HEAD | **Antigravity (Gemini)** continuing `eb2719b` | Pass 3: coherent Warden/Sentinel Phase 3, opt-in legacy Fracture, anti-strobe comic impact frames (`#fx-overlay`) |
 
 ## Previous milestone coverage at 4c94ab8
 

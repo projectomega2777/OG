@@ -4,6 +4,7 @@ import {angle,distance,slide,visible} from './physics.ts'
 import {armored,shielding,type Enemy} from './enemies.ts'
 import {blades,relics} from './equipment.ts'
 import {inResonanceWindow,triggerFractureBreak} from './fracture.ts'
+import {emitImpact,type ImpactMotif} from './impact.ts'
 export interface Bolt {x:number;y:number;vx:number;vy:number;good:boolean;damage:number;life:number}
 const angleDiff=(a:number,b:number)=>{
   let d=(a-b)%(Math.PI*2)
@@ -15,7 +16,7 @@ const markTut=(g:Game,step:string)=>{
   g.run.tutSteps??=[]
   if(!g.run.tutSteps.includes(step))g.run.tutSteps.push(step)
 }
-function hit(g:Game,e:Enemy,dmg:number,source:'gun'|'blade'|'burst'|'return',knock=0,fromAngle=0){
+function hit(g:Game,e:Enemy,dmg:number,source:'gun'|'blade'|'burst'|'return',knock=0,fromAngle=0,step=1){
   if(e.hp<=0||e.shift>0)return
   if(g.stage.counter&&e.role==='turret'&&source!=='return'){
     g.fx(e.x,e.y-12,'#ffcc73',3);g.sound('clang')
@@ -28,16 +29,34 @@ function hit(g:Game,e:Enemy,dmg:number,source:'gun'|'blade'|'burst'|'return',kno
   if(!e.boss&&e.role!=='target'&&e.role!=='turret'&&knock>0){
     slide(g.m,e,Math.cos(fromAngle)*knock,Math.sin(fromAngle)*knock,9)
   }
+  const bladeMotif:ImpactMotif=g.run.loadout.blade in blades?g.run.loadout.blade:'pulse'
+  const motif:ImpactMotif=e.role==='warden'?'warden':e.role==='sentinel'?'sentinel'
+    :source==='burst'?'relic':source==='return'?'parry':source==='gun'?'sidearm':bladeMotif
+  let crossedBossPhase=false
   if(e.boss&&e.phase<3&&e.hp<=e.max*(3-e.phase)/3){
-    e.hp=e.max*(3-e.phase)/3;e.phase++;e.shift=.56;e.warning=e.charge=0;e.step=e.phase-1;e.wait=.3
-    g.shake=4;g.fx(e.x,e.y-20,'#bf97ff',25);g.sound('burst')
+    e.hp=e.max*(3-e.phase)/3;e.phase++;e.warning=e.charge=0;e.step=e.phase-1;e.wait=.3
+    const dur=e.phase===3?(g.cam.motion?.88:.28):(g.cam.motion?.46:.18)
+    e.shift=dur
+    g.bossShift={role:e.role as 'warden'|'sentinel',phase:e.phase,t:dur,dur,x:e.x,y:e.y}
+    g.shake=e.phase===3?4.5:3.5;g.fx(e.x,e.y-20,e.role==='warden'?'#6ef6f6':'#ff9c6e',28);g.sound('burst')
+    emitImpact(g,'bossShift',e.role as 'warden'|'sentinel',e.x,e.y,fromAngle)
+    crossedBossPhase=true
   }
   g.fx(e.x,e.y-13,e.hp<=0?'#ff9569':'#fff2cf',e.hp<=0?22:5)
   if(e.hp<=0){
     // A detached drawing snapshot cannot be targeted, block, shoot or score again.
     g.fallen.push({actor:{...e,warning:0,flash:0,release:0,charge:0,reaction:0,open:0,shift:0},age:0})
     g.sound('break');g.shake=2.5;g.points+=100;g.kills++
+    emitImpact(g,'knockdown',motif,e.x,e.y,fromAngle)
     if(e.role!=='target'&&g.kills%3===0)g.orbs.push({x:e.x,y:e.y})
+  }else if(!crossedBossPhase){
+    const kind=source==='burst'?'finisher'
+      :source==='return'?'crit'
+      :e.boss?'bossHit'
+      :source==='blade'&&step===3?'finisher'
+      :source==='blade'&&step===2?'heavy'
+      :'light'
+    emitImpact(g,kind,motif,e.x,e.y,fromAngle)
   }
 }
 export function combat(g:Game,i:Input,dt:number){
@@ -78,7 +97,7 @@ export function combat(g:Game,i:Input,dt:number){
         if(inResonanceWindow(g.fracture)&&e.role==='warden'&&(step===3||e.open>0)){
           dmg+=3;triggerFractureBreak(g,step===3?'COMBO':'STRIKE')
         }
-        hit(g,e,dmg,'blade',blade.knock*(step===3?1.45:1),angle(p,e))
+        hit(g,e,dmg,'blade',blade.knock*(step===3?1.45:1),angle(p,e),step)
       }
     }
   }
@@ -103,6 +122,7 @@ export function combat(g:Game,i:Input,dt:number){
         if(inResonanceWindow(g.fracture))triggerFractureBreak(g,'PARRY')
         g.parryFx.push({x:p.x,y:p.y-12,t:.26})
         p.squash=.45;g.fx(b.x,b.y-12,'#b8fffa',14);g.shake=2.4;g.sound('parry')
+        emitImpact(g,'parry','parry',b.x,b.y,Math.atan2(b.vy,b.vx))
       }
     }
     for(const box of g.boxes)if(box.hp&&distance(box,b)<14){

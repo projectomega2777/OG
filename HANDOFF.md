@@ -1,8 +1,69 @@
 # OG · Development Handoff
 
-30 December 2026 (IST) · **Active branch** `development/antigravity-pass2-20261230` (tag `antigravity-pass2-20261230`, branched from `b1eb72d`) · Antigravity (Gemini), local, mixed-tool ancestry. Competition eligibility of non-ChatGPT modifications remains **unconfirmed**. No push, deployment, purchase, or submission.
+30 December 2026 (IST) · **Active branch** `development/antigravity-pass3-20261230` (tag `antigravity-pass3-20261230`, branched from `eb2719b`) · Antigravity (Gemini), local, mixed-tool ancestry. Competition eligibility of non-ChatGPT modifications remains **unconfirmed**. No push, deployment, purchase, or submission.
 
-## Latest verified Pass 2 — Character Identity, Animations, Minimap & 3D Auto-follow (`development/antigravity-pass2-20261230`)
+## Latest verified Pass 3 — Coherent Warden Phase 3 & Comic Impact Frames (`development/antigravity-pass3-20261230`)
+
+**Pass 2 gate & preserved baselines**
+- Confirmed Pass 2 (`eb2719b`, tag `antigravity-pass2-20261230`) was already clean, verified (`43/43` stages, `114/114` lines, `0` deaths, `57` mean FPS), documented, and committed before starting Pass 3 on isolated branch `development/antigravity-pass3-20261230`.
+- All prior Codex/Gemini/Antigravity branches (`eb2719b`, `b1eb72d`, `2d19de7`, `b6565b5`, `1338086`, `0f02eaf`, `b6e012b`, `35eb035`, `4c94ab8`, `4ac58dd`, `7f85938`, `f5dfbae`) and QA folders (`qa-output/pass2-20261230/`, `qa-output/aven-expand-20261230/`, `qa-output/antigravity-voxel-20261230/`, `qa-output/voxel-20261230/`) remain untouched. New outputs live under `qa-output/pass3-20261230/`.
+
+**Root cause of Warden Phase 3 mismatch (verified visually in `before/warden-p3-transition-3d-sheet.png`)**
+- `defaults.fractureFx` was `true` by default, causing `src/render.ts` to intercept Warden Phase 3, force WebGL 3D **off** (`this.use3d(false)`), and replace the sunlit Aven pixel/voxel Proving Ground with the unrelated smooth-vector cartoon `renderFracture()` overlay (rainbow triangle shards, burning dark purple sky, neon glow-sticks, flat hexagon arena).
+
+**What changed**
+1. **Opt-in legacy Fracture & coherent Boss Phase `1 → 2 → 3` (`src/save.ts`, `src/game.ts`, `src/combat.ts`, `src/actors.ts`, `src/render.ts`, `src/render3d.ts`, `src/ui.ts`, `src/i18n.ts`)**
+   - Defaulted `fractureFx` to **`false`** (opt-in Settings toggle relabeled **`Alt Fracture (Exp)` / `फ़्रैक्चर (प्रयोगात्मक)`**; `src/fracture.ts` and `src/fracture3d.ts` preserved intact with zero deletions).
+   - Added short, once-only, **damage-safe, skippable (`Q`)** in-engine transformation `g.bossShift` (`0.46 s` Phase 2, `0.88 s` Phase 3; shortened under reduced motion) in `src/game.ts` / `src/combat.ts`: blocks `hurt()` and pauses enemy attacks cleanly without forcing a camera change or replacing the arena.
+   - Redesigned **Warden Phase `1 → 2 → 3`** in both `2D/2.5D` (`actors.ts`) and `3D` (`render3d.ts`) as a natural evolution of the same cyan-crested Warden: Phase 2 deploys cyan-trimmed flanking shoulder wing-plates and ribs; Phase 3 adds a **triple-prism cyan crown** (center diamond + twin hovering shards), wider split wing-plates, vertical chest energy conduits, and an expanding cyan ground shock ring during transformation.
+   - Applied equivalent evolution to **Sentinel Phase `1 → 2 → 3`**: flared crimson-gold outer wing mantle fins, split chest lattice, crest diamond, and gold-crimson transformation ring.
+2. **Original comic/anime-inspired Impact-Event & Impact-Frame system (`src/impact.ts`, `index.html`, `src/style.css`, `src/combat.ts`, `src/main.ts`, `src/save.ts`, `src/ui.ts`, `src/i18n.ts`)**
+   - Pure shared event pipeline (`ImpactKind`: `light`, `heavy`, `finisher`, `parry`, `crit`, `bossHit`, `bossShift`, `knockdown`; `ImpactMotif`: `sidearm`, `pulse`, `sabre`, `tonfa`, `pike`, `parry`, `relic`, `warden`, `sentinel`).
+   - Emitted **strictly from real combat hit outcomes** in `src/combat.ts` (never on raw presses or misses, monotonic `seq` deduplication so live mid-swing view switches never double-apply hit-stop, damage, score, or sound).
+   - **Anti-strobe safety gate**: `MAJOR_COOLDOWN = 0.36 s` (`≤ 2.77` major accents/sec — strictly `< 3` flashes/sec!), subtle dark ink radial vignette + tapered speed-lines around outer rim (zero red/white full-screen strobe, center target and HUD always readable).
+   - **Transparent `#fx-overlay` (`z-index: 1`, below `#hud`, `pointer-events: none`)**: renders razor-sharp original OG geometric bursts across `2D`, `2.5D`, AND `3D` with zero WebGL post-processing overhead. Brief hit-stop (`24–48 ms`, buffered `input.press` in `main.ts` so zero inputs drop!).
+   - Persistent localized Settings toggle **`Impact frames` / `इम्पैक्ट फ़्रेम`** (default `true`); reduced-motion / `!opts.motion` drops hit-stop, shake, and border framing down to tiny localized zero-flash sparks.
+3. **Tests & QA**
+   - Added `tests/pass3.test.mjs` (4 unit tests: opt-in defaults, miss suppression & anti-strobe `≤ 3/s` gate + reduced motion/toggle-off, identical outcome & single event across `2D/2.5D/3D`, and Warden Phase 3 staying in `retro3d` with damage protection & `Q` skip).
+   - Updated `tests/fracture_daily.test.mjs` and `tests/fracture_daily.mjs` to reflect opt-in `fractureFx: false` default (explicitly enabling it in the E2E test to verify the preserved legacy spike).
+   - Added `tests/pass3_qa.mjs` (`before`/`after`/`impacts`/`toggles` compositing `#fx-overlay` into captured frames).
+
+**Unified verification on final build `dist/assets/index-CCE5ZsZu.js` (Chrome `159.0.8154.113`, preview `http://127.0.0.1:46153/`, zero browser errors)**
+
+| Check | Result | Key evidence (`qa-output/pass3-20261230/`) |
+|---|---|---|
+| `npm.cmd run build` | **PASS** | `2.89 s`, `index-CCE5ZsZu.js` `425.89 kB` (`158.95 kB` gzip), `index-BkuFirlJ.css` `16.98 kB` (`build.log`) |
+| `npm.cmd test` | **62/62 PASS** | `15.69 s` (58 prior + 4 new Pass 3 tests; `unit.log`) |
+| `node tests/area.mjs` | **PASS** | `aven 7,061,760` (`2.79×`), `port`/`neris`/`thalos`/`veyra` unchanged, total `10,886,272` (`area.log`) |
+| `pass3_qa.mjs before` | **PASS** | Captured legacy `eb2719b` hijack in `2D/2.5D/3D` (`before/warden-p3-transition-3d-sheet.png`; `before.log`) |
+| `pass3_qa.mjs after / impacts / toggles` | **PASS** | Recorded on `index-CwvU_nJM.js` (pre-timing tweak to `bossShift` `0.34s` / `u<0.46`): `after/warden-p3-active-3d.png`, `warden-p3-active-2d.png`, `warden-p3-transition-3d-sheet.png`, `impacts/parry-impact-25d.png`, `combat-impact-switch-sheet.png`, `toggles/warden-p3-reduced-motion-3d.png` (`after.log`, `impacts.log`, `toggles.log`, `0` errors) |
+| `npm.cmd run test:fracture` | **PASS** | Opt-in legacy `Alt Fracture (Exp)` EN/HI, wheel swap, 3D spike, fallback OFF, retry reset, `fps~52`, `0` errors (`fracture.log`) |
+| `node tests/retro3d.mjs` | **PASS** | `55` FPS opening (mild host load), context-loss fallback & restore, resize `844×390`/`960×900`/`1920×1080`, all 3 biomes (`retro3d.log`). Note: initial run hit a transient `.tip === null` during `1920×1080` resize before passing cleanly on retry. |
+| `node tests/aven.mjs` | **12/12 PASS** | Bridge `45` FPS under host load, `0` errors (`aven.log`) |
+| `npm.cmd run test:camera` | **PASS** | All 4 groups, 3-view cycling, remapping, reduced motion (`camera.log`) |
+| `npm.cmd run test:recovery` | **PASS** | Collision, doors, 3 bridges, discovery, reload, defeat/retry (`recovery.log`) |
+| `npm.cmd run test:features` | **PASS** | EN/HI + Devanagari, 4-planet Star Map, armory, audio sliders (`features.log`) |
+| `npm.cmd run test:media` | **PASS** | C01 skip `141 ms`, error `148 ms`, timeout `2958 ms`, resumed at `01.3` (`media.log`) |
+| `polish.mjs probe` | **PASS** | `exploration 60.0` (`16.5 / 21.8 ms`), `cinematic 60.1` (`16.6 / 20.4 ms`), `retro3d 60.1` (`16.6 / 19.3 ms`), lag `7.9–18.8 ms`, pointer kill, zoom/wall/rear, all 3 mid-swing switches, live parry in 3 views (`probe.log`) |
+| `npm.cmd run test:story` | **PASS** | `43/43` stages, `114/114` lines, `warden1..3` + `sentinel1..3`, `174` kills, `10` rescues, `3/3` packets, `4/4` medals, all 4 blades, `upgrade: shell`, **`0` deaths**, score **`37,245`**, mean **`58` FPS**; mandatory Aven `157.218 s` wall / `153.85 s` game clock; full chapter `521.326 s` wall / `514.552 s` game clock (`story.log`) |
+
+**Changed & added files**
+- Added: `src/impact.ts`, `tests/pass3.test.mjs`, `tests/pass3_qa.mjs`.
+- Modified: `index.html`, `src/style.css`, `src/save.ts`, `src/i18n.ts`, `src/ui.ts`, `src/game.ts`, `src/combat.ts`, `src/actors.ts`, `src/render.ts`, `src/render3d.ts`, `src/main.ts`, `tests/fracture_daily.test.mjs`, `tests/fracture_daily.mjs`, `HANDOFF.md`, `PROGRESS.md`.
+
+**Honest limitations & open items**
+- `pass3_qa.mjs` visual clips (`after`/`impacts`/`toggles`) ran on `index-CwvU_nJM.js`, immediately prior to the 2-line `src/impact.ts` timing polish (`bossShift` `0.26→0.34 s`, `isPeak u<0.34→0.46`) compiled into final `index-CCE5ZsZu.js`; all 12 core checks + `test:story` ran on final `index-CCE5ZsZu.js`.
+- In `pass3_qa.mjs after`, the `2.5D` auto-fight bot stayed at Phase 1 HP `48` due to Warden armor-ring angle; `2D` and `3D` both reached Phase 3 cleanly, and `story.log` + `pass3.test.mjs` verified all 3 phases for both Warden and Sentinel.
+- Occasional external Windows host CPU load dipped `retro3d` opening (`55`) and `aven` bridge (`45`) during `task-724`, while `polish.mjs probe` held `60.0 / 60.1 / 60.1` (`p50 16.5–16.6 ms`, `p95 19.3–21.8 ms`) and `test:story` averaged `58` FPS.
+- `assets/` still contains zero supplied PNG/WebP sprites, MP4/WebM cutscenes, music tracks, or EN/HI voice lines; minor `08.10` pronoun check (`"his face"` vs Ivara), human blind playtest, low-end/mobile GPU FPS, and non-ChatGPT competition eligibility remain open.
+- **Deferred (NOT implemented):** Pass 4 (EN/HI voices, footsteps, action SFX, external boss phase cutscenes), Living World NPC jobs, World Remembers persistent consequences, controllable 3D spaceship travel, multi-character playable switching, Neris/Thalos/Veyra expansion toward 5–6× total, 20 enemy types, and optional realistic voxel texture pack.
+
+**Next step — STOP for creator playtest**
+Playtest `http://127.0.0.1:46153/` (`index-CCE5ZsZu.js`): fight **Training Warden** through Phases `1 → 2 → 3` in `2D`, `2.5D`, and `3D` (test `Q` skip on transformation), try light/combo/finisher hits, parries, Sentinel, **`Settings → Impact frames` ON/OFF**, reduced motion, and optional opt-in **`Alt Fracture (Exp)`**.
+
+---
+
+## Previous verified Pass 2 — Character Identity, Animations, Minimap & 3D Auto-follow (`development/antigravity-pass2-20261230`)
 
 **Preserved baselines & isolated QA**
 - Branched cleanly from `b1eb72d` (`development/antigravity-aven-expand-20261230`, tag `antigravity-aven-expand-20261230`). All prior Codex/Gemini/Antigravity branches and checkpoints remain untouched (`2d19de7`, `b6565b5`, `1338086`, `0f02eaf`, `b6e012b`, `35eb035`, `4c94ab8`, `4ac58dd`, `7f85938`, `f5dfbae`).

@@ -7,6 +7,7 @@ import {Game} from './game.ts'
 import {Cinema} from './cinema.ts'
 import {chart,Render} from './render.ts'
 import {MinimapRenderer} from './minimap.ts'
+import {renderImpactOverlay} from './impact.ts'
 import {Audio} from './audio.ts'
 import {portrait} from './actors.ts'
 import {lines,type Line} from './dialogue.ts'
@@ -26,6 +27,7 @@ const overlay=document.querySelector<HTMLElement>('#overlay')!,info=document.que
 const hotbarEl=document.querySelector<HTMLElement>('#hotbar')!
 const minimapWrap=document.querySelector<HTMLButtonElement>('#minimap-wrap')!
 const minimapCanvas=document.querySelector<HTMLCanvasElement>('#minimap')!
+const fxOverlay=document.querySelector<HTMLCanvasElement>('#fx-overlay')!
 const minimap=new MinimapRenderer()
 const render=new Render(),sound=new Audio(),cinema=new Cinema(),starmap=new StarMapView()
 const cameraButton=document.querySelector<HTMLButtonElement>('#camera')!
@@ -126,7 +128,7 @@ function apply(){
   cameraButton.setAttribute('aria-keyshortcuts',shortcut)
   if(g){
     g.cam.mode=opts.camera;g.cam.autoFollow3d=opts.autoFollow3d;g.cam.followSmooth=opts.followSmooth
-    g.trailOn=opts.guideTrail;g.fractureFx=opts.fractureFx;g.fracture3d=opts.fracture3d
+    g.trailOn=opts.guideTrail;g.impactFrames=opts.impactFrames;g.fractureFx=opts.fractureFx;g.fracture3d=opts.fracture3d
   }
   minimapWrap.hidden=mode!=='play'||!opts.minimap
   minimapWrap.classList.toggle('md',opts.minimapSize==='md')
@@ -189,6 +191,7 @@ function load(retry=false,camera=new Camera(opts.camera)){
   g.trailOn=opts.guideTrail
   g.cam.autoFollow3d=opts.autoFollow3d
   g.cam.followSmooth=opts.followSmooth
+  g.impactFrames=opts.impactFrames
   g.fractureFx=opts.fractureFx
   g.fracture3d=opts.fracture3d
   lastHud=""
@@ -530,7 +533,7 @@ function doAction(id:string){
     else if(id==='camera')opts.camera=otherView(opts.camera)
     else if(id==='minimapSize')opts.minimapSize=opts.minimapSize==='sm'?'md':'sm'
     else if(id==='followSmooth')opts.followSmooth=(opts.followSmooth+1)%3
-    else if(id==='type'||id==='motion'||id==='assist'||id==='large'||id==='muted'||id==='guideTrail'||id==='minimap'||id==='autoFollow3d'||id==='cinematics'||id==='fractureFx'||id==='fracture3d')opts[id]=!opts[id]
+    else if(id==='type'||id==='motion'||id==='assist'||id==='large'||id==='muted'||id==='guideTrail'||id==='minimap'||id==='autoFollow3d'||id==='impactFrames'||id==='cinematics'||id==='fractureFx'||id==='fracture3d')opts[id]=!opts[id]
     apply();show('settings',settings(opts,bind))
   }
 }
@@ -588,6 +591,7 @@ window.onkeydown=e=>{
   }
   if(mode==='play'){
     if(code==='Escape')pause()
+    else if(code==='KeyQ'&&g.bossShift)g.skipBossShift()
     else if(code==='KeyQ'&&(g.fracture.phase==='entering'||g.fracture.phase==='exiting'))skipFractureTransition(g.fracture)
     else if(code==='Enter'&&document.activeElement!==cameraButton)cameraButton.focus()
     else if((code==='Enter'||code==='Space')&&document.activeElement===cameraButton)cameraButton.click()
@@ -662,7 +666,7 @@ function tick(now:number){
     )
   }
   if(mode==='play'){
-    g.assist=opts.assist;g.trailOn=opts.guideTrail;g.fractureFx=opts.fractureFx;g.fracture3d=opts.fracture3d;acc+=dt
+    g.assist=opts.assist;g.trailOn=opts.guideTrail;g.impactFrames=opts.impactFrames;g.fractureFx=opts.fractureFx;g.fracture3d=opts.fracture3d;acc+=dt
     g.cam.motion=opts.motion&&!reducedMotion.matches
     g.cam.autoFollow3d=opts.autoFollow3d;g.cam.followSmooth=opts.followSmooth
     // Camera-relative steering when exploring in 3D (keeps WASD identical to 2D/2.5D at default north yaw!)
@@ -677,7 +681,12 @@ function tick(now:number){
     }else delete input.moveVec
     const found=run.finds.length,waterCount=run.watered.length,parcelPrev=run.parcel,inspCount=run.inspected.length
     const hadBoss=g.foes.some(e=>e.boss),hadFoes=g.foes.length>0
-    while(acc>=1/120){g.step(1/120,input);input.press.clear();acc-=1/120}
+    while(acc>=1/120){
+      const frozen=Boolean(g.impact.active?.hitstop||g.bossShift)
+      g.step(1/120,input)
+      if(!frozen)input.press.clear()
+      acc-=1/120
+    }
     if(g.cam.mode==='retro3d'&&!g.cam.canvasFallback){
       const reverse=input.held.has('down')&&!input.held.has('up')&&!input.held.has('left')&&!input.held.has('right')
       const aiming=Boolean(input.mouse)||input.held.has('fire')
@@ -727,8 +736,13 @@ function tick(now:number){
     g.downAge+=dt;g.ageRemnants(dt)
     if(g.downAge>=fallDuration)defeat()
   }else if(mode==='talk'){g?.ageRemnants(dt);sceneTime+=dt;type()}
-  if(g&&!['title','confirm','complete','starmap','cinematic','clip'].includes(mode)&&(!['settings','guide','credits','designlab','scenes'].includes(mode)||parent!=='title'))render.play(g,opts.quality,opts.motion&&!reducedMotion.matches,opts.lang)
-  else if(!['starmap','cinematic'].includes(mode))render.title(opts.motion?now/1000:0,opts.quality)
+  if(g&&!['title','confirm','complete','starmap','cinematic','clip'].includes(mode)&&(!['settings','guide','credits','designlab','scenes'].includes(mode)||parent!=='title')){
+    render.play(g,opts.quality,opts.motion&&!reducedMotion.matches,opts.lang)
+    renderImpactOverlay(fxOverlay,g,g.cam,mode==='play'&&g.fracture.phase==='off'&&opts.impactFrames,opts.motion&&!reducedMotion.matches)
+  }else{
+    if(fxOverlay.dataset.dirty==='1'){fxOverlay.getContext('2d')?.clearRect(0,0,fxOverlay.width,fxOverlay.height);fxOverlay.dataset.dirty='0'}
+    if(!['starmap','cinematic'].includes(mode))render.title(opts.motion?now/1000:0,opts.quality)
+  }
   requestAnimationFrame(tick)
 }
 // Read-only probe for browser regression drivers. No input or save shortcuts.
@@ -747,6 +761,8 @@ if(location.search.includes('qa=1')){
     tod:g?timeOfDay(g.stage.region,g.stage.id,run.board):'morning',
     daily:dailySummary(run),
     fracture:g&&{phase:g.fracture.phase,beat:g.fracture.beat,chain:g.fracture.chain,fx:g.fractureFx,d3:g.fracture3d},
+    impact:g&&{on:opts.impactFrames,active:g.impact.active?{seq:g.impact.active.seq,kind:g.impact.active.kind,motif:g.impact.active.motif,major:g.impact.active.major}:null,counts:{...g.impact.counts}},
+    bossShift:g?.bossShift?{...g.bossShift}:null,
     starmap:{zoom:starmap.zoom,selected:starmap.selected,revealed:revealedPlanets(starmap.zoom+.06),unlocked:transitUnlocked(run)},
     audio:{volume:opts.volume,musicVol:opts.musicVol,voiceVol:opts.voiceVol,muted:opts.muted,cue:sound.currentCue}
   })})

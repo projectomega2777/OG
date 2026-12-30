@@ -9,6 +9,11 @@ body{background:#060610;color:#fbf7ff;margin:0;display:grid;place-items:center;h
 #game>*{position:absolute;inset:0;font-size:1.4cqw}
 canvas,video{width:100%;height:100%;image-rendering:pixelated}
 canvas[hidden]{display:none}
+#fx-overlay{pointer-events:none;image-rendering:auto;z-index:1}
+#hud{z-index:2}
+#minimap-wrap,#hotbar,#camera{z-index:3}
+#overlay{z-index:4}
+#cinema{z-index:5}
 #overlay:empty,#hud{pointer-events:none}
 #world,#world3d{cursor:crosshair}
 #game[data-mode=talk] #world,#game[data-mode=talk] #world3d{cursor:pointer}

@@ -119,6 +119,15 @@ try{
   await page.waitForFunction(()=>window.ogRead.foes.some(f=>f.role==='warden'),{timeout:5000})
   const tStart=Date.now(),fStart=(await read()).frames
 
+  // Explicitly enable opt-in legacy Alt Fracture (Exp) before fighting Warden Phase 3
+  await key.press('Escape')
+  await page.waitForFunction(()=>window.ogRead.mode==='pause')
+  await page.locator('[data-do=settings]').click()
+  await page.locator('[data-do=fractureFx]').click()
+  await page.locator('[data-do=back]').click()
+  await page.locator('[data-do=resume]').click()
+  await page.waitForFunction(()=>window.ogRead.mode==='play')
+
   // Fight Warden naturally down into Phase 3 using mouse aim + sidearm + blade combo
   await page.locator('#hotbar [data-slot=sidearm]').click()
   let enteredFracture=false

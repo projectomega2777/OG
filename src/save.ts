@@ -10,7 +10,8 @@ export const defaults={
   volume:40,musicVol:55,voiceVol:85,muted:false,quality:2,motion:true,type:true,large:false,assist:false,
   guideTrail:true,minimap:true,minimapSize:'sm' as 'sm'|'md',minimapZoom:'near' as 'near'|'wide',
   autoFollow3d:false,followSmooth:1,
-  cinematics:true,fractureFx:true,fracture3d:false,
+  impactFrames:true,
+  cinematics:true,fractureFx:false,fracture3d:false,
   camera:'exploration' as View,lang:'en' as Lang,keys:{...defaultKeys}
 }
 export type Settings=typeof defaults
@@ -25,8 +26,9 @@ export function preferences(saved:Partial<Settings>):Settings{
   if(typeof opts.autoFollow3d!=='boolean')opts.autoFollow3d=false
   if(!Number.isFinite(opts.followSmooth))opts.followSmooth=1
   opts.followSmooth=Math.max(0,Math.min(2,Math.round(opts.followSmooth)))
+  if(typeof opts.impactFrames!=='boolean')opts.impactFrames=true
   if(typeof opts.cinematics!=='boolean')opts.cinematics=true
-  if(typeof opts.fractureFx!=='boolean')opts.fractureFx=true
+  if(typeof opts.fractureFx!=='boolean')opts.fractureFx=false
   if(typeof opts.fracture3d!=='boolean')opts.fracture3d=false
   if(!Number.isFinite(opts.volume))opts.volume=defaults.volume
   if(!Number.isFinite(opts.musicVol))opts.musicVol=defaults.musicVol

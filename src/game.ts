@@ -10,6 +10,9 @@ import {Camera} from './camera.ts'
 import {outside,interior,exterior,inside,xy,pos,surveyStops,type World} from './world.ts'
 import {gardenPlots,parcelSpot,observatoryConsole,watchtowerConsole,localInspects,liveNpcPos} from './daily.ts'
 import {createFracture,stepFracture,type FractureState} from './fracture.ts'
+import {createImpact,stepImpact,type ImpactState} from './impact.ts'
+
+export interface BossShift {role:'warden'|'sentinel';phase:number;t:number;dur:number;x:number;y:number}
 
 export interface SlashFx {x:number;y:number;a:number;r:number;t:number;max:number;blade:BladeKey;step:number}
 export interface ParryFx {x:number;y:number;t:number}
@@ -21,8 +24,11 @@ export class Game{
   points=0;kills=0;rescued=0;gate=100;wave=0;awakening=0
   begun=false;escort?:Pt;follow=0;steer=0;ambushDistance=0
   path:XY[]=[];repath=0;pending:XY[];side='';message='';until=0
-  trailOn=true;fractureFx=true;fracture3d=false;observePending=false
+  trailOn=true;fractureFx=false;fracture3d=false;impactFrames=true;observePending=false
   fracture:FractureState=createFracture()
+  impact:ImpactState=createImpact()
+  bossShift:BossShift|null=null
+  skipBossShift(){this.bossShift=null}
   survey:ReturnType<typeof surveyStops>=[]
   private guidedStop?:Pt
   status:'active'|'lost'|'won'='active';reason='';assist=false
@@ -264,7 +270,7 @@ export class Game{
     this.bolts.push({x:p.x,y:p.y,vx:v*Math.cos(a),vy:v*Math.sin(a),good,damage,life:good?.86:2.8})
   }
   hurt(amount:number){
-    if(this.p.inv)return
+    if(this.p.inv||this.bossShift)return
     this.p.hp=Math.max(0,this.p.hp-Math.ceil(amount*(this.run.hard?1.36:this.assist?.5:1)))
     this.p.inv=.82;this.p.hit=.22;this.shake=4;this.fx(this.p.x,this.p.y-14,'#ff7162',9);this.sound('hurt')
     if(!this.p.hp)this.fail('Envoy down')
@@ -280,7 +286,17 @@ export class Game{
       return
     }
     stepFracture(this,dt)
-    // Short theatrical hitstop freezes simulation physics only — player inputs remain intact!
+    // Short intentional boss phase transformation (player immune, camera steady, skippable with Q).
+    if(this.bossShift){
+      this.bossShift.t-=dt
+      this.cam.follow(p,this.m,dt,true,Math.sin(this.t*155)*this.shake*.5,this.partner)
+      stepImpact(this,dt)
+      if(this.bossShift.t<=0)this.bossShift=null
+      return
+    }
+    // Brief impact hit-stop freezes physics only (inputs remain buffered in main.ts!).
+    if(stepImpact(this,dt))return
+    // Legacy opt-in Fracture hitstop
     if(this.fracture.hitstop>0)return
     this.ageRemnants(dt)
     this.rising=i.held.size||i.press.size||i.mouse?0:Math.max(0,this.rising-dt)

@@ -63,7 +63,7 @@ export function settings(o:Settings,bind?:Action){
   ${btn('minimapSize',s.minimapSize+' <b>'+s.minimapSizes[o.minimapSize==='md'?1:0]+'</b>')}
   ${toggle('autoFollow3d',s.autoFollow3d)}
   ${btn('followSmooth',s.followSmooth+' <b>'+s.followSmoothLevels[o.followSmooth]+'</b>')}
-  ${toggle('cinematics',s.cinematics)}
+  ${toggle('impactFrames',s.impactFrames)}${toggle('cinematics',s.cinematics)}
   ${toggle('fractureFx',s.fractureFx)}${toggle('fracture3d',s.fracture3d)}${btn('camera',s.camera+' <b>'+locView(o.lang,o.camera,views[o.camera])+'</b>')}
   </div><div class="stack">${actions.map(a=>btn('key-'+a,locAction(o.lang,a,labels[a])+cap(bind===a?'…':o.keys[a]))).join('')}</div></div>
   <p>${bind?s.rebindPrompt:s.rebindHint}</p>

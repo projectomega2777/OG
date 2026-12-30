@@ -167,9 +167,9 @@ test('Reality Fracture activates on Warden phase 3, preserves controls/weapon/HP
   tick(gOff,10)
   assert.equal(gOff.fracture.phase,'off')
 
-  // Preferences default fractureFx to true and support toggling off
-  assert.equal(preferences({}).fractureFx,true)
-  assert.equal(preferences({fractureFx:false}).fractureFx,false)
+  // Preferences default experimental Reality Fracture to false (opt-in) so selected view stays consistent
+  assert.equal(preferences({}).fractureFx,false)
+  assert.equal(preferences({fractureFx:true}).fractureFx,true)
 
   // Save migration preserves daily routine fields safely
   const mockOld={version:2,stage:'promise',hard:false,elapsed:5,deaths:0,score:10,saved:0,kills:0,medals:[],packets:0,upgrade:'',relic:false,done:false,spawn:[394,287],room:'',finds:[]}

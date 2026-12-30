@@ -110,16 +110,48 @@ export function robot(c:Pen,e:Enemy,t:number,down=0){
     polygon(c,ink,[[0,-4],[4,0],[0,5],[-4,0]])
     polygon(c,hot,[[0,-2],[2.5,0],[0,3],[-2.5,0]])
     rect(c,-1,-1,2,2,ice)
-    // Distinct head/helmet visor silhouette with boss phase crest flare
+    // Distinct head/helmet visor silhouette with coherent boss Phase 1->2->3 evolution
     if(boss){
+      const ph=Math.max(1,Math.min(3,e.phase||1))
       const flare=Math.round(phaseFlare*3+Math.sin(t*5*phaseUrgency)*phaseFlare)
       if(r==='warden'){
+        // Same cyan-crested Warden evolving cleanly: Phase 2 wider shoulders + ribs, Phase 3 triple-prism crown + floating wing-plates!
+        if(ph>=2){
+          for(const d of [-1,1]){
+            rect(c,d*(wide+2)-1,-7,2,8,cyan)
+            polygon(c,ink,[[d*(wide+7),-14-flare],[d*(wide+11),-9],[d*(wide+8),-1],[d*(wide+5),-4]])
+            polygon(c,plate,[[d*(wide+7),-13-flare],[d*(wide+10),-9],[d*(wide+8),-2],[d*(wide+6),-4]])
+            if(ph===3)line(c,d*(wide+8),-12-flare,d*(wide+9),-3,cyan,2)
+          }
+        }
         polygon(c,ink,[[-6-flare,-21],[0,-26-flare],[6+flare,-21],[0,-17]])
         polygon(c,cyan,[[-4-flare,-21],[0,-24-flare],[4+flare,-21],[0,-19]])
+        if(ph===3){
+          // Twin angled flanking cyan crown shards hovering cleanly beside the core prism
+          for(const d of [-1,1]){
+            polygon(c,ink,[[d*7,-19],[d*(13+flare),-28-flare],[d*14,-18],[d*9,-15]])
+            polygon(c,cyan,[[d*8,-19],[d*(12+flare),-26-flare],[d*12,-18],[d*9,-16]])
+            rect(c,d*10-1,-22-flare,2,4,ice)
+          }
+          // Vertical chest energy conduits (same armor silhouette!)
+          for(const d of [-1,1])rect(c,d*5-1,-6,2,10,cyan)
+        }
       }else{
+        // Equivalent crimson-gold Sentinel evolution: flared horns + swept mantle fins in Phase 3
+        if(ph>=2){
+          for(const d of [-1,1]){
+            polygon(c,ink,[[d*(wide+6),-15-flare],[d*(wide+12),-20-flare],[d*(wide+10),-2],[d*(wide+5),-4]])
+            polygon(c,ph===3?'#c95e36':plate,[[d*(wide+6),-14-flare],[d*(wide+11),-19-flare],[d*(wide+9),-3],[d*(wide+6),-5]])
+            if(ph===3)line(c,d*(wide+7),-14-flare,d*(wide+10),-4,gold,2)
+          }
+        }
         for(const d of [-1,1]){
           polygon(c,ink,[[d*4,-15],[d*(12+flare),-24-flare],[d*8,-14]])
           polygon(c,gold,[[d*5,-16],[d*(10+flare),-21-flare],[d*7,-15]])
+        }
+        if(ph===3){
+          for(const d of [-1,1])rect(c,d*5-1,-6,2,10,'#ff7a70')
+          polygon(c,gold,[[-3,-20],[0,-25],[3,-20],[0,-16]])
         }
       }
     }

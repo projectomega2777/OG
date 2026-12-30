@@ -453,8 +453,13 @@ export class Render implements WorldRenderer{
           }
           if(nearby(e))add(e.y,()=>{
             disk(c,e.x,e.y,14,'#0e092588',.39)
-            if(e.shift>0)glow(c,e.x,e.y-22,47,'#be8cffcf')
-            else robot(c,e,t)
+            if(e.shift>0){
+              const col=e.role==='warden'?cyan:'#ff9c6e'
+              const sr=24+(1-Math.min(1,e.shift/.88))*42
+              ellipse(c,e.x,e.y,sr,col,.44,3)
+              glow(c,e.x,e.y-22,30,e.role==='warden'?'#66f6f666':'#ff8a5a66')
+            }
+            robot(c,e,t)
             if(armored(e)){
               ellipse(c,e.x,e.y-28,35,gold,1,2)
               if(e.boss)ellipse(c,e.x,e.y-28,41,ice,.9,1)
