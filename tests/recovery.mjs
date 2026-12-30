@@ -19,7 +19,7 @@ async function hold(...keys){
   for(const k of keys)if(k&&!held.has(k)){await key.down(k);held.add(k)}
 }
 async function walk(x,y,world=outside('aven')){
-  for(let n=0;n<460;n++){
+  for(let n=0;n<960;n++){
     const s=await read(),p=s.p
     if(distance(p,{x,y})<13){await hold();return}
     const path=s.room?[[x,y]]:route(world,p,{x,y})
@@ -36,14 +36,15 @@ try{
   await page.locator('[data-do=key-strike]').click();await tap('KeyX')
   await tap('Escape');await tap('Enter');await tap('KeyQ')
   const initial=await read()
-  await hold('ArrowUp');await wait(710);await hold()
+  await hold('ArrowUp');await page.waitForFunction(t0=>window.ogRead.t>=t0+0.8,initial.t,{timeout:5000});await hold()
   let s=await read();assert.ok(s.p.y>=240&&s.p.y<245)
   await tap('Space');assert.ok((await read()).p.y>=240)
   await tap('KeyE');assert.equal((await read()).room,'Vale Estate');await shot('estate')
   await tap('KeyE');assert.equal((await read()).room,'')
-  await hold('ArrowDown','ArrowRight');await wait(500);await hold()
+  const tOut=(await read()).t
+  await hold('ArrowDown','ArrowRight');await page.waitForFunction(t0=>window.ogRead.t>=t0+0.5,tOut,{timeout:5000});await hold()
   s=await read();assert.ok(s.cam.x>initial.cam.x+10&&s.p.y>278)
-  await tap('KeyX');assert.ok((await read()).p.swing>0)
+  await key.press('KeyX');await page.waitForFunction(()=>window.ogRead.p.swing>0,null,{timeout:3000})
   await page.mouse.move(800,245);await page.mouse.down();await wait(120)
   assert.ok((await read()).p.shot>0);await page.mouse.up()
   await tap('KeyM');assert.equal((await read()).mode,'atlas');await shot('map');await tap('KeyM')

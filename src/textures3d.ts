@@ -3,6 +3,9 @@
 // harmonised with Aven's warm limestone, slate shingle, violet banner and blossom palette.
 import {rand,pen,rect,disk,line,type Pen} from './paint.ts'
 import type {Region} from './data.ts'
+import {buildRealisticBank} from './textures3dRealistic.ts'
+
+export type TexPack3D = 'classic' | 'realistic'
 
 export type TexKey =
   | 'cobble' | 'grass' | 'ashlar' | 'slate' | 'tealRoof' | 'clayRoof'
@@ -393,7 +396,8 @@ function drawSteelPlate(c:Pen,tones:string[],seam:string,seed=223){
   }
 }
 
-export function buildTextureBank(region:Region):Record<TexKey,HTMLCanvasElement>{
+export function buildTextureBank(region:Region,pack:TexPack3D='classic',quality=2):Record<TexKey,HTMLCanvasElement>{
+  if(pack==='realistic')return buildRealisticBank(region,quality)
   const cobbleTones=region==='veyra'?['#c48e76','#b87f6d','#cf9b82','#b37868']
     :region==='thalos'?['#7b98ad','#8faec0','#6f8ca3','#a2c0cf']
     :region==='neris'?['#697282','#757f91','#5c6575','#818b9c']

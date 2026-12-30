@@ -130,6 +130,9 @@ function apply(){
     g.cam.mode=opts.camera;g.cam.autoFollow3d=opts.autoFollow3d;g.cam.followSmooth=opts.followSmooth
     g.trailOn=opts.guideTrail;g.impactFrames=opts.impactFrames;g.fractureFx=opts.fractureFx;g.fracture3d=opts.fracture3d
   }
+  render.r3d.texPack=opts.texPack3d
+  render.r3d.texQuality=opts.quality
+  render.world3d.classList.toggle('realistic',render.r3d.effectivePack==='realistic')
   minimapWrap.hidden=mode!=='play'||!opts.minimap
   minimapWrap.classList.toggle('md',opts.minimapSize==='md')
   minimapWrap.setAttribute('aria-label',s.minimapAria)
@@ -531,6 +534,7 @@ function doAction(id:string){
     else if(id==='defaults'){opts=structuredClone(defaults);bind=undefined}
     else if(id==='quality')opts.quality=(opts.quality+1)%3
     else if(id==='camera')opts.camera=otherView(opts.camera)
+    else if(id==='texPack3d')opts.texPack3d=opts.texPack3d==='classic'?'realistic':'classic'
     else if(id==='minimapSize')opts.minimapSize=opts.minimapSize==='sm'?'md':'sm'
     else if(id==='followSmooth')opts.followSmooth=(opts.followSmooth+1)%3
     else if(id==='type'||id==='motion'||id==='assist'||id==='large'||id==='muted'||id==='guideTrail'||id==='minimap'||id==='autoFollow3d'||id==='impactFrames'||id==='cinematics'||id==='fractureFx'||id==='fracture3d')opts[id]=!opts[id]
@@ -750,7 +754,8 @@ if(location.search.includes('qa=1')){
   Object.defineProperty(window,'ogRead',{get:()=>({
     mode,frames,pose:g&&heroPose(g),fallen:g?.fallen.length,strikes:g?.strikes,parries:g?.parryFx.length,id:g?.stage.id,p:g?.p&&{...g.p},
     cam:g&&{...g.cam,view3d:g.cam.view3d?{eye:[...g.cam.view3d.eye],target:[...g.cam.view3d.target],yaw:g.cam.view3d.yaw,pitch:g.cam.view3d.pitch,dist:g.cam.view3d.dist}:undefined},
-    render3d:{available:render.is3DAvailable,active:!render.world3d.hidden,w:render.world3d.width,h:render.world3d.height,frames:render.r3d.frameCount},
+    render3d:{available:render.is3DAvailable,active:!render.world3d.hidden,w:render.world3d.width,h:render.world3d.height,frames:render.r3d.frameCount,texPack:render.r3d.effectivePack,texQuality:opts.quality,texCache:render.r3d.texCacheSize},
+    texPack3d:opts.texPack3d,
     target:g&&{...g.target},
     path:g?.path.map(p=>[...p]),focus:g?.focus,zone:g?.stage.region,room:g?.m.room,bolts:g?.bolts.map(b=>({...b})),
     foes:g?.foes.map(e=>({...e})),t:g?.t,run:structuredClone(run),line:dialogue[idx]?.id,energy:g?.energy,

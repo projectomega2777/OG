@@ -7,7 +7,7 @@ import {getIdentity} from './characterStyle.ts'
 import type {Game,SlashFx} from './game.ts'
 import type {World} from './world.ts'
 import type {Region} from './data.ts'
-import {buildTextureBank,type TexKey} from './textures3d.ts'
+import {buildTextureBank,type TexKey,type TexPack3D} from './textures3d.ts'
 import {buildWorldMesh,VSTRIDE,type WorldMesh} from './mesh3d.ts'
 import {timeOfDay,type TimePhase} from './lighting.ts'
 import {liveNpcPos,gardenPlots,parcelSpot,observatoryConsole,watchtowerConsole,localInspects} from './daily.ts'
@@ -104,6 +104,9 @@ uniform float uEmissive;
 uniform float uOccludeFade;
 uniform vec2 uUvScroll;
 uniform float uTime;
+uniform float uRealism;
+uniform float uSpec;
+uniform float uTexStep;
 varying vec3 vWorld;
 varying vec3 vNorm;
 varying vec2 vUv;
@@ -148,12 +151,33 @@ void main(){
     if(uAlphaCut>0.5&&dist<(uOccludeFade>1.5?100.0:58.0))discard;
   }
   vec3 N=normalize(vNorm);
+  if(uRealism>0.5&&uEmissive<0.5){
+    // Two-tap height/luma gradient gives subtle tactile relief without WebGL derivatives or extra maps.
+    vec2 bUv=vUv+uUvScroll;
+    float h0=dot(tex.rgb,vec3(0.299,0.587,0.114));
+    float hx=dot(texture2D(uTex,bUv+vec2(uTexStep,0.0)).rgb,vec3(0.299,0.587,0.114));
+    float hy=dot(texture2D(uTex,bUv+vec2(0.0,uTexStep)).rgb,vec3(0.299,0.587,0.114));
+    float bump=(abs(uUvScroll.y)>0.001?1.15:uAlphaCut>0.5?0.6:1.35);
+    vec3 pert=vec3((h0-hx)*bump,0.0,(h0-hy)*bump);
+    if(abs(N.y)<0.6)pert=vec3((h0-hx)*bump*N.z,(h0-hy)*bump*0.8,(hx-h0)*bump*N.x);
+    N=normalize(N+pert);
+  }
   float ndl=dot(N,uSunDir);
   if(uDoubleSided>0.5)ndl=abs(ndl)*0.72+0.28;
   float diff=smoothstep(-0.15,0.85,ndl);
   // Calibrated matte sunlight + cool indigo bounce shadow (zero clipped white awnings, zero specular bloom!)
   vec3 amb=mix(uGroundAmb,uSkyAmb,N.y*0.5+0.5);
   vec3 lit=tex.rgb*vCol*(amb*.94+uSunCol*diff*.55);
+  if(uRealism>0.5&&uSpec>0.01&&uEmissive<0.5){
+    vec3 V=normalize(uCamEye-vWorld);
+    vec3 H=normalize(uSunDir+V);
+    float spec=pow(max(dot(N,H),0.0),abs(uUvScroll.y)>0.001?36.0:22.0)*uSpec;
+    lit+=uSunCol*spec*0.55;
+    if(abs(uUvScroll.y)>0.001){
+      float fres=pow(1.0-max(dot(N,V),0.0),3.0)*0.22;
+      lit=mix(lit,mix(uFogCol,uSkyAmb*1.25,0.5),fres);
+    }
+  }
   if(abs(uUvScroll.y)>.001)lit=mix(lit,tex.rgb*vCol,.29);
   if(uAlphaCut<.5&&vWorld.y>0.)lit*=.86+.14*smoothstep(.0,12.,vWorld.y);
   if(uEmissive>0.5)lit=tex.rgb*vCol*(.96-.15*smoothstep(.43,.63,uSkyAmb.g));
@@ -175,6 +199,8 @@ uniform vec3 uFogCol;
 uniform float uFogNear;
 uniform float uFogFar;
 uniform vec3 uCamEye;
+uniform float uRealism;
+uniform float uTexStep;
 varying vec3 vWorld;
 varying vec3 vNorm;
 varying vec2 vUv;
@@ -188,13 +214,28 @@ void main(){
   vec3 patch=texture2D(uGrass,tileUv.yx*.36).rgb;
   grs=mix(grs,patch,.25);
   cob=mix(cob,texture2D(uCobble,tileUv*0.61+.13).rgb,.16);
-  float road=smoothstep(.14,.79,m.r+(grs.g-patch.g)*1.18);
+  float road=uRealism>0.5
+    ?smoothstep(.26,.72,m.r+(dot(cob,vec3(0.33))-dot(grs,vec3(0.33)))*0.95+(grs.g-patch.g)*0.85)
+    :smoothstep(.14,.79,m.r+(grs.g-patch.g)*1.18);
   vec3 base=mix(grs,cob,road);
   // Soft pale trim at landmark pads (m.g)
   if(m.g>0.25)base=mix(base,vec3(0.86,0.79,0.68),0.26*m.g);
   // Grounded ambient occlusion shadow underneath buildings, walls and tree canopies (m.b)
   float daylight=.28+.38*max(uSunDir.y,0.);
-  vec3 lit=base*(uSkyAmb*.83+uSunCol*daylight*(1.-m.b*.84));
+  float microRelief=1.0;
+  if(uRealism>0.5){
+    float h0=dot(base,vec3(0.299,0.587,0.114));
+    vec3 cX=texture2D(uCobble,tileUv+vec2(uTexStep,0.0)).rgb;
+    vec3 gX=texture2D(uGrass,tileUv*1.14+vec2(uTexStep,0.0)).rgb;
+    float hX=dot(mix(gX,cX,road),vec3(0.299,0.587,0.114));
+    vec3 cY=texture2D(uCobble,tileUv+vec2(0.0,uTexStep)).rgb;
+    vec3 gY=texture2D(uGrass,tileUv*1.14+vec2(0.0,uTexStep)).rgb;
+    float hY=dot(mix(gY,cY,road),vec3(0.299,0.587,0.114));
+    vec3 nG=normalize(vec3((h0-hX)*1.4,1.0,(h0-hY)*1.4));
+    microRelief=0.86+0.26*clamp(dot(nG,uSunDir)/max(0.25,uSunDir.y),0.4,1.35);
+    base=mix(base,base*0.92+vec3(0.015,0.012,0.008),0.18);
+  }
+  vec3 lit=base*(uSkyAmb*.83+uSunCol*daylight*(1.-m.b*.84)*microRelief);
   lit*=1.-m.b*.16;
   float dist=length(vWorld-uCamEye);
   float fog=clamp((dist-uFogNear)/(uFogFar-uFogNear),0.0,0.92);
@@ -512,12 +553,23 @@ function link(gl:WebGLRenderingContext,vs:string,fs:string){
   if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p)||'link error')
   return p
 }
-function uploadTex(gl:WebGLRenderingContext,src:HTMLCanvasElement,repeat=true,nearest=true):WebGLTexture{
+function uploadTex(
+  gl:WebGLRenderingContext,src:HTMLCanvasElement,repeat=true,nearest=true,anisoExt?:{TEXTURE_MAX_ANISOTROPY_EXT:number;MAX_TEXTURE_MAX_ANISOTROPY_EXT:number}|null
+):WebGLTexture{
   const tex=gl.createTexture()!
   gl.bindTexture(gl.TEXTURE_2D,tex)
   gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,0)
-  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,repeat&&src.width>1?gl.NEAREST_MIPMAP_LINEAR:nearest?gl.NEAREST:gl.LINEAR)
-  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,nearest?gl.NEAREST:gl.LINEAR)
+  if(nearest){
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,repeat&&src.width>1?gl.NEAREST_MIPMAP_LINEAR:gl.NEAREST)
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST)
+  }else{
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,repeat&&src.width>1?gl.LINEAR_MIPMAP_LINEAR:gl.LINEAR)
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR)
+    if(repeat&&anisoExt){
+      const maxA=Math.min(4,gl.getParameter(anisoExt.MAX_TEXTURE_MAX_ANISOTROPY_EXT)||1)
+      if(maxA>1)gl.texParameterf(gl.TEXTURE_2D,anisoExt.TEXTURE_MAX_ANISOTROPY_EXT,maxA)
+    }
+  }
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,repeat?gl.REPEAT:gl.CLAMP_TO_EDGE)
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,repeat?gl.REPEAT:gl.CLAMP_TO_EDGE)
   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,src)
@@ -544,7 +596,11 @@ export class Render3D {
   private dynBuf!:WebGLBuffer
   private capeBuf!:WebGLBuffer
   private whiteTex!:WebGLTexture
-  private texBank=new Map<Region,Map<TexKey,WebGLTexture>>()
+  private texBank=new Map<string,Map<TexKey,WebGLTexture>>()
+  private anisoExt:{TEXTURE_MAX_ANISOTROPY_EXT:number;MAX_TEXTURE_MAX_ANISOTROPY_EXT:number}|null=null
+  private packFailed=false
+  texPack:TexPack3D='classic'
+  texQuality=2
   private worldCache=new WeakMap<World,CachedWorld>()
   private dyn=new DynBuf()
   private dynShadow=new DynBuf()
@@ -570,6 +626,8 @@ export class Render3D {
   }
 
   get available(){return Boolean(this.gl)&&!this.unavailable&&!this.lost}
+  get effectivePack():TexPack3D{return this.texPack==='realistic'&&!this.packFailed?'realistic':'classic'}
+  get texCacheSize(){return this.texBank.size}
 
   // Test hook helper to verify graceful context loss recovery without mutating gameplay.
   forceContextLoss(){this.lost=true}
@@ -583,6 +641,9 @@ export class Render3D {
       })
       if(!gl){this.unavailable=true;return}
       this.gl=gl
+      this.anisoExt=gl.getExtension('EXT_texture_filter_anisotropic')
+        ||gl.getExtension('WEBKIT_EXT_texture_filter_anisotropic')
+        ||gl.getExtension('MOZ_EXT_texture_filter_anisotropic')
       this.skyProg=link(gl,SKY_VS,SKY_FS)
       this.worldProg=link(gl,WORLD_VS,WORLD_FS)
       this.groundProg=link(gl,WORLD_VS,GROUND_FS)
@@ -602,16 +663,36 @@ export class Render3D {
   }
 
   private getTextures(region:Region):Map<TexKey,WebGLTexture>{
-    let map=this.texBank.get(region)
+    const pack=this.effectivePack
+    const q=pack==='realistic'?Math.max(0,Math.min(2,Math.round(this.texQuality))):2
+    const key=`${region}:${pack}:${q}`
+    let map=this.texBank.get(key)
     if(map)return map
     const gl=this.gl!
-    const bank=buildTextureBank(region)
-    map=new Map()
-    for(const [k,canvas] of Object.entries(bank) as [TexKey,HTMLCanvasElement][]){
-      map.set(k,uploadTex(gl,canvas,!CUTOUT_KEYS.has(k),true))
+    try{
+      const bank=buildTextureBank(region,pack,q)
+      const built=new Map<TexKey,WebGLTexture>()
+      const nearest=pack==='classic'
+      for(const [k,canvas] of Object.entries(bank) as [TexKey,HTMLCanvasElement][]){
+        built.set(k,uploadTex(gl,canvas,!CUTOUT_KEYS.has(k),nearest,nearest?null:this.anisoExt))
+      }
+      // Bounded GPU texture bank cache (max 6 banks); evict oldest cleanly.
+      while(this.texBank.size>=6){
+        const oldestKey=this.texBank.keys().next().value
+        if(!oldestKey)break
+        const oldest=this.texBank.get(oldestKey)
+        if(oldest)for(const tex of oldest.values())gl.deleteTexture(tex)
+        this.texBank.delete(oldestKey)
+      }
+      this.texBank.set(key,built)
+      return built
+    }catch{
+      if(pack==='realistic'){
+        this.packFailed=true
+        return this.getTextures(region)
+      }
+      throw new Error('classic texture upload failed')
     }
-    this.texBank.set(region,map)
-    return map
   }
 
   private getWorld(m:World):CachedWorld{
@@ -1314,8 +1395,12 @@ export class Render3D {
     const gl=this.gl!,cam3d:Camera3DState|undefined=g.cam.view3d
     if(!cam3d)return false
     const t=motion?g.t:0
-    // Low-res retro crisp pixel rendering buffer (scaled nearest-neighbor by CSS!)
-    const targetW=quality===0?480:quality===1?576:640
+    const pack=this.effectivePack,isReal=pack==='realistic'?1:0
+    const texStep=pack==='realistic'?(quality<=0?1/128:quality===1?1/256:1/512):1/64
+    // Crisp higher-density buffer for Realistic mipmapped pack; exact classic buffer for retro pixel mode.
+    const targetW=pack==='realistic'
+      ?(quality===0?576:quality===1?768:960)
+      :(quality===0?480:quality===1?576:640)
     const targetH=Math.round(targetW*9/16)
     if(this.canvas.width!==targetW||this.canvas.height!==targetH){
       this.canvas.width=targetW;this.canvas.height=targetH
@@ -1372,6 +1457,8 @@ export class Render3D {
       gl.uniform1f(gl.getUniformLocation(this.groundProg,'uFogNear'),pal.fogNear)
       gl.uniform1f(gl.getUniformLocation(this.groundProg,'uFogFar'),pal.fogFar)
       gl.uniform3fv(gl.getUniformLocation(this.groundProg,'uCamEye'),cam3d.eye)
+      gl.uniform1f(gl.getUniformLocation(this.groundProg,'uRealism'),isReal)
+      gl.uniform1f(gl.getUniformLocation(this.groundProg,'uTexStep'),texStep)
       gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,cw.maskTex)
       gl.uniform1i(gl.getUniformLocation(this.groundProg,'uMask'),0)
       gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,texs.get('cobble')!)
@@ -1403,14 +1490,18 @@ export class Render3D {
     gl.uniform3fv(gl.getUniformLocation(this.worldProg,'uCamEye'),cam3d.eye)
     gl.uniform3f(gl.getUniformLocation(this.worldProg,'uPlayerPos'),g.p.x,22,g.p.y)
     gl.uniform1f(gl.getUniformLocation(this.worldProg,'uTime'),t)
+    gl.uniform1f(gl.getUniformLocation(this.worldProg,'uRealism'),isReal)
+    gl.uniform1f(gl.getUniformLocation(this.worldProg,'uTexStep'),texStep)
     const uTex=gl.getUniformLocation(this.worldProg,'uTex')
     const uCut=gl.getUniformLocation(this.worldProg,'uAlphaCut')
     const uDS=gl.getUniformLocation(this.worldProg,'uDoubleSided')
     const uEm=gl.getUniformLocation(this.worldProg,'uEmissive')
     const uOcc=gl.getUniformLocation(this.worldProg,'uOccludeFade')
     const uScroll=gl.getUniformLocation(this.worldProg,'uUvScroll')
+    const uSpec=gl.getUniformLocation(this.worldProg,'uSpec')
     gl.activeTexture(gl.TEXTURE0);gl.uniform1i(uTex,0)
 
+    const specFor=(k:TexKey)=>k==='windowLit'?0.24:k==='steelPlate'||k==='floorOps'?0.22:k==='slate'||k==='tealRoof'?0.06:0.0
     const occMode=cw.isRoom?0:g.foes.length?2:1
     for(const [k,mesh] of cw.batches.entries()){
       const cut=CUTOUT_KEYS.has(k)
@@ -1421,6 +1512,7 @@ export class Render3D {
       gl.uniform1f(uDS,cut?1:0)
       gl.uniform1f(uEm,0)
       gl.uniform1f(uOcc,occMode)
+      gl.uniform1f(uSpec,isReal?specFor(k):0)
       gl.uniform2f(uScroll,0,0)
       gl.drawArrays(gl.TRIANGLES,0,mesh.count)
     }
@@ -1433,12 +1525,13 @@ export class Render3D {
       gl.uniform1f(uDS,cut?1:0)
       gl.uniform1f(uEm,0)
       gl.uniform1f(uOcc,occMode)
+      gl.uniform1f(uSpec,isReal?specFor(k):0)
       gl.uniform2f(uScroll,0,0)
       gl.drawArrays(gl.TRIANGLES,0,mesh.count)
     }
     // Emissive warm lantern glass, consoles & exit mats
     gl.bindTexture(gl.TEXTURE_2D,this.whiteTex)
-    gl.uniform1f(uCut,0);gl.uniform1f(uDS,1);gl.uniform1f(uEm,1);gl.uniform1f(uOcc,1);gl.uniform2f(uScroll,0,0)
+    gl.uniform1f(uCut,0);gl.uniform1f(uDS,1);gl.uniform1f(uEm,1);gl.uniform1f(uOcc,1);gl.uniform1f(uSpec,0);gl.uniform2f(uScroll,0,0)
     if(cw.emissive.count>0){
       gl.bindBuffer(gl.ARRAY_BUFFER,cw.emissive.buf)
       this.bindAttrib(this.worldProg)
@@ -1452,7 +1545,7 @@ export class Render3D {
     // Scrolling river water
     if(cw.water.count>0||visibleChunks.some(c=>c.water.count>0)){
       gl.bindTexture(gl.TEXTURE_2D,texs.get('water')!)
-      gl.uniform1f(uCut,0);gl.uniform1f(uDS,0);gl.uniform1f(uEm,0);gl.uniform1f(uOcc,0)
+      gl.uniform1f(uCut,0);gl.uniform1f(uDS,0);gl.uniform1f(uEm,0);gl.uniform1f(uOcc,0);gl.uniform1f(uSpec,isReal?0.34:0)
       gl.uniform2f(uScroll,Math.sin(t*.3)*.06,t*.18)
       if(cw.water.count>0){
         gl.bindBuffer(gl.ARRAY_BUFFER,cw.water.buf)
@@ -1470,7 +1563,7 @@ export class Render3D {
       gl.bindTexture(gl.TEXTURE_2D,texs.get('waterfall')!)
       gl.bindBuffer(gl.ARRAY_BUFFER,cw.waterfall.buf)
       this.bindAttrib(this.worldProg)
-      gl.uniform1f(uCut,0);gl.uniform1f(uDS,1);gl.uniform1f(uEm,0.2);gl.uniform1f(uOcc,0)
+      gl.uniform1f(uCut,0);gl.uniform1f(uDS,1);gl.uniform1f(uEm,0.2);gl.uniform1f(uOcc,0);gl.uniform1f(uSpec,isReal?0.16:0)
       gl.uniform2f(uScroll,0,-t*.92)
       gl.drawArrays(gl.TRIANGLES,0,cw.waterfall.count)
     }

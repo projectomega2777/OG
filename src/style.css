@@ -8,6 +8,7 @@ body{background:#060610;color:#fbf7ff;margin:0;display:grid;place-items:center;h
 #game{width:min(100vw,177.77778dvh);aspect-ratio:16/9;position:relative;overflow:hidden;container-type:inline-size}
 #game>*{position:absolute;inset:0;font-size:1.4cqw}
 canvas,video{width:100%;height:100%;image-rendering:pixelated}
+#world3d.realistic{image-rendering:auto}
 canvas[hidden]{display:none}
 #fx-overlay{pointer-events:none;image-rendering:auto;z-index:1}
 #hud{z-index:2}

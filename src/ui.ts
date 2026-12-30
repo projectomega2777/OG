@@ -65,6 +65,7 @@ export function settings(o:Settings,bind?:Action){
   ${btn('followSmooth',s.followSmooth+' <b>'+s.followSmoothLevels[o.followSmooth]+'</b>')}
   ${toggle('impactFrames',s.impactFrames)}${toggle('cinematics',s.cinematics)}
   ${toggle('fractureFx',s.fractureFx)}${toggle('fracture3d',s.fracture3d)}${btn('camera',s.camera+' <b>'+locView(o.lang,o.camera,views[o.camera])+'</b>')}
+  ${btn('texPack3d',s.texPack3d+' <b>'+s.texPackLevels[o.texPack3d]+(o.texPack3d==='realistic'?' · '+s.effectsLevels[o.quality]:'')+'</b>')}
   </div><div class="stack">${actions.map(a=>btn('key-'+a,locAction(o.lang,a,labels[a])+cap(bind===a?'…':o.keys[a]))).join('')}</div></div>
   <p>${bind?s.rebindPrompt:s.rebindHint}</p>
   <div class="row">${btn('back',s.back,true)}${btn('defaults',s.restoreDefaults)}</div>`,true)

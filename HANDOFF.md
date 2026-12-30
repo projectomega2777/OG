@@ -1,8 +1,94 @@
 # OG · Development Handoff
 
-30 December 2026 (IST) · **Active branch** `development/antigravity-pass3-20261230` (tag `antigravity-pass3-20261230`, branched from `eb2719b`) · Antigravity (Gemini), local, mixed-tool ancestry. Competition eligibility of non-ChatGPT modifications remains **unconfirmed**. No push, deployment, purchase, or submission.
+30 December 2026 (IST) · **Active branch** `development/antigravity-pass4-20261230` (Checkpoint 1 A/B: `89eb1d7` / tag `antigravity-pass4-ab-20261230`; Checkpoint 2 C: tag `antigravity-pass4-c-20261230`, branched from `8497755`) · Antigravity (Gemini), local, mixed-tool ancestry. Competition eligibility of non-ChatGPT modifications remains **unconfirmed**. No push, deployment, purchase, or submission.
 
-## Latest verified Pass 3 — Coherent Warden Phase 3 & Comic Impact Frames (`development/antigravity-pass3-20261230`)
+## Latest verified Pass 4 — Checkpoint 2 (Part C): Optional Realistic 3D Voxel Texture Pack (`development/antigravity-pass4-20261230`)
+
+**Preserved baselines & isolated QA**
+- Checkpoint 1 (`89eb1d7`, tag `antigravity-pass4-ab-20261230`) completed Parts A & B cleanly before starting Part C. All prior Codex/Gemini/Antigravity branches (`89eb1d7`, `8497755`, `eb2719b`, `b1eb72d`, `2d19de7`, `b6565b5`, `1338086`, `0f02eaf`, `b6e012b`, `35eb035`, `4c94ab8`, `4ac58dd`, `7f85938`, `f5dfbae`) and prior QA folders (`qa-output/pass4-20261230/ab/`, `qa-output/pass3-20261230/`, `qa-output/pass2-20261230/`, `qa-output/aven-expand-20261230/`, `qa-output/antigravity-voxel-20261230/`, `qa-output/voxel-20261230/`) remain untouched. Part C evidence lives under `qa-output/pass4-20261230/c/`.
+- `git diff 89eb1d7` confirmed zero changes to combat, physics, NPCs, story dialogue, camera, or 2D/2.5D rendering.
+
+**What changed**
+1. **Settings & bilingual UI (`src/save.ts`, `src/i18n.ts`, `src/ui.ts`, `src/main.ts`, `src/style.css`)**
+   - Added `texPack3d: 'classic' | 'realistic'` (default `'classic'`, safe migration/fallback in `preferences()`).
+   - Added Settings button **`3D texture pack` / `3D टेक्सचर पैक`** cycling **`Classic` / `Realistic · {Low|Medium|High}`** tied to the existing `Effects` (`quality`) tier.
+   - Toggling `#world3d.realistic` sets `image-rendering: auto` only for the mipmapped Realistic pack; Classic keeps `image-rendering: pixelated` and exact legacy rendering unchanged.
+   - Exposed `texPack3d`, `render3d.texPack`, `render3d.texQuality`, and `render3d.texCache` on read-only `window.ogRead`.
+2. **Original procedural HD voxel texture bank (`src/textures3dRealistic.ts`, `src/textures3d.ts`)**
+   - Preserved `buildTextureBank(region, 'classic')` 100% unchanged. Added `buildRealisticBank(region, quality)` synthesizing all **40 `TexKey`s** strictly in-memory with zero external URLs, paid packs, or copied IP.
+   - Power-of-two WebGL 1 mipmap-safe resolutions: Low (`128px` hero / `64px` prop), Medium (`256px` / `128px`), High (`512px` hero terrain/stone/timber/water, `256px` mid/prop).
+   - Seamless periodic fBm noise (`phash`/`pNoise`/`pFbm`) and tactile detail: 14-row beveled weathered cobblestones with mossy mortar, 6-course rain-weathered dressed ashlar masonry, overlapping scalloped roof shingles with subtle lichen, organic wood-grain planks with knots & recessed nails, fractured stratified cliffs with mossy turf overhang, layered grass blades/wildflowers, caustic rippled water & silky waterfall streaks, brushed riveted steel plates, woven linen awnings/banners/capeBack with stitched hems, paneled iron-strapped door with brass knocker, leaded diamond arched windows with diagonal sky glint, and crisp alpha-cutout 245–340 leaf/petal foliage clusters across **Aven**, **Neris**, **Thalos**, **Veyra**, and **Port**.
+3. **Lightweight shading & instant zero-rebuild switching (`src/render3d.ts`)**
+   - Keyed GPU texture cache by `${region}:${pack}:${quality}` with bounded LRU eviction (`max 6` banks, `gl.deleteTexture` on eviction) and safe `try/catch` fallback to `'classic'` on upload failure.
+   - Repeating Realistic textures use `gl.LINEAR_MIPMAP_LINEAR` / `gl.LINEAR` + `EXT_texture_filter_anisotropic` (capped `4×`); cutouts use `CLAMP_TO_EDGE` + `gl.LINEAR` to avoid dark edge bleed.
+   - `WORLD_FS` & `GROUND_FS` leave `uRealism === 0` (`Classic`) 100% untouched. In `Realistic` (`uRealism === 1`), added 2-tap finite-difference luma micro-relief normal perturbation (no WebGL derivatives required), height-interlocked cobble/grass road edges, and restrained Blinn-Phong sheen strictly on `water` (`0.34` + subtle Fresnel), `waterfall` (`0.16`), `windowLit` (`0.24`), and metal (`0.22`) — zero excessive gloss, bloom, glare, or heavy post-processing.
+   - Internal buffer sizes: Classic `480 / 576 / 640`, Realistic `576 / 768 / 960` (`× 16:9`). Shared `WorldMesh` chunks are never rebuilt on pack toggle, preserving player position, camera yaw/pitch/dist, HP, combat state, quests, and saves.
+4. **Tests & QA**
+   - Added `tests/pass4_c.test.mjs` (2 unit tests: `texPack3d` default/persistence/fallback + EN/HI strings, and all 40 `TexKey`s at power-of-two sizes across Low/Med/High and all 5 regions).
+   - Added `tests/pass4_c_qa.mjs` capturing matched full-exposure Classic vs Realistic pairs (`pair-estate.png`, `pair-market.png`, `pair-bridge-river.png`, `pair-night.png`), biome smoke shots (`neris`, `thalos`, `veyra`), runtime Settings UI toggle preservation, `realistic-aven-3d.mp4` + contact sheet, and `bench.json`.
+   - Hardened `tests/recovery.mjs` timing waits (`ogRead.t` sim-time for wall-clamp check + `waitForFunction` for `KeyX` swing + `walk()` poll cap `460 → 960`) without weakening assertions.
+
+**Matched Classic vs Realistic FPS benchmark (`qa-output/pass4-20261230/c/bench.json`, Aven market, Chrome `159.0.8154.113`, `index-BbuViL2Z.js`)**
+
+| Preset | Buffer | FPS | `p50` | `p95` | Worst |
+|---|---:|---:|---:|---:|---:|
+| Classic · High (`quality=2`) | `640×360` | **60.3** | `16.7 ms` | `16.8 ms` | `17.0 ms` |
+| Realistic · High (`quality=2`) | `960×540` | **60.3** | `16.7 ms` | `17.0 ms` | `17.4 ms` |
+| Realistic · Medium (`quality=1`) | `768×432` | **59.6** | `16.7 ms` | `16.8 ms` | `43.7 ms` |
+| Realistic · Low (`quality=0`) | `576×324` | **60.3** | `16.7 ms` | `17.1 ms` | `17.6 ms` |
+
+**Unified verification on final build `dist/assets/index-BbuViL2Z.js` (Chrome `159.0.8154.113`, preview `http://127.0.0.1:46153/`, zero browser errors)**
+
+| Check | Result | Key evidence (`qa-output/pass4-20261230/c/`) |
+|---|---|---|
+| `npm.cmd run build` | **PASS** | `3.40 s`, `index-BbuViL2Z.js` `455.42 kB` (`169.30 kB` gzip), `index-BFulOtB0.css` `17.02 kB` (`build.log`) |
+| `npm.cmd test` | **68/68 PASS** | `33.41 s` (66 prior + 2 new Part C tests; `unit.log`) |
+| `tests/pass4_c_qa.mjs` | **PASS** | Matched `pair-estate.png` (morning), `pair-market.png` (morning), `pair-bridge-river.png` (day), `pair-night.png` (night), biome reuse (`neris`/`thalos`/`veyra`), runtime `Classic→Realistic→Classic` state preservation, `realistic-aven-3d.mp4` (`46` frames) + sheet, `bench.json`, `0` errors (`c-qa.log`) |
+| `node tests/area.mjs` | **PASS** | `aven 7,061,760` (`2.79×`), `port 926,016`, `neris 904,000`, `thalos 1,025,792`, `veyra 968,704`, total `10,886,272` (`area.log`) |
+| `polish.mjs probe` | **PASS** | Solo pass: `exploration 55.3` (`16.6/20.4 ms`), `cinematic 60.0` (`16.7/19.3 ms`), `retro3d 59.2` (`16.7/19.5 ms`), pointer kill, zoom/wall/rear, all 3 mid-swing switches, live parry in 3 views (`probe.log`; two earlier retries hit transient CDP timing misses under ~57% host CPU load) |
+| `node tests/retro3d.mjs` | **PASS** | `59` FPS opening, context-loss fallback & restore, resize `844×390`/`960×900`/`1920×1080`, all 3 biomes, `0` errors (`retro3d.log`) |
+| `node tests/aven.mjs` | **12/12 PASS** | Bridge `61` FPS, `0` errors (`aven.log`) |
+| `npm.cmd run test:camera` | **PASS** | All 4 groups, 3-view cycling, remapping, reduced motion, `0` errors (`camera.log`) |
+| `npm.cmd run test:media` | **PASS** | C01 skip `68 ms`, error `367 ms`, timeout `3150 ms`, resumed at `01.3` (`media.log`) |
+| `npm.cmd run test:fracture` | **PASS** | Morning routine `3/3`, lighting, parcel, observatory, contextual NPC, opt-in Fracture EN/HI, wheel swap, FX fallback, retry reset, `fps~54`, `0` errors (`fracture.log`) |
+| `node tests/recovery.mjs` | **PASS** | Collision, doors, 3 bridges, discovery, reload, defeat/retry, resize, reset, `0` errors (`recovery.log`) |
+| `npm.cmd run test:features` | **PASS** | EN/HI + Devanagari, 4-planet Star Map, armory, design lab, audio sliders, responsive layouts, `0` errors (`features.log`) |
+| `npm.cmd run test:story` | **PASS** | `43/43` stages, `114/114` lines, `warden1..3` + `sentinel1..3`, `174` kills, `10` rescues, `3/3` packets, `4/4` medals, all 4 blades, `upgrade: shell`, **`0` deaths**, score **`37,025`**, mean **`56` FPS**, `promise` genuinely completed `estate-seal`, `parcel:'tala'`, `supplies:['market-ledger']`, and all 3 `watered` plots (`52.03 s`); mandatory Aven `196.458 s` wall / `190.56 s` game clock; full chapter `581.362 s` wall / `566.886 s` game clock (`story.log`) |
+
+**Part C changed & added files**
+- Added: `src/textures3dRealistic.ts`, `tests/pass4_c.test.mjs`, `tests/pass4_c_qa.mjs`.
+- Modified: `src/textures3d.ts`, `src/render3d.ts`, `src/save.ts`, `src/i18n.ts`, `src/ui.ts`, `src/main.ts`, `src/style.css`, `tests/recovery.mjs`, `HANDOFF.md`, `PROGRESS.md`.
+
+---
+
+## Pass 4 — Checkpoint 1 (Parts A & B): Combat Depth, Pike Rebalance, Boss Chains & Mandatory Promise Prereqs (`89eb1d7`, tag `antigravity-pass4-ab-20261230`)
+
+**What changed (`17` files, `+555 / -45`)**
+- **Part A — Combat depth (`src/equipment.ts`, `src/save.ts`, `src/player.ts`, `src/combat.ts`, `src/enemies.ts`, `src/i18n.ts`, `src/ui.ts`)**:
+  - Rebalanced **`pike` ("Lumen Pike" / Vine Spear)**: reach `80→74`, damage `5→4`, cooldown `0.62→0.68`, arc `1.05→0.92`, knock `22→20`, reflect `0.18→0.14`, plus `tipBonus: 1` at `d >= 46`. Added `heavyMult`, `heavyCost`, `specialCost` to all 4 blades.
+  - Added **Stamina (`100`, regen `38/s` moving / `52/s` idle)** rendered as thin 3rd HUD bar; **`Heavy strike [L]`** (guard-break/armor-crack); **`Dodge-Counter [Space→K]`** (`+1` dmg, `+10` reach, lunge step `12`); close-range **`Parry Riposte [K]`** (halts rusher/guard `<44`, `e.open = 1.75`, `+30` stamina, emits `'parry'`); **4 unique `Weapon Specials [U]`** (`pulse` Arc Wave bolt `dmg 6`, `sabre` 360° Whirl Cut `r=68 dmg 5`, `tonfa` Shock Slam `r=74 knock 36` breaks shields, `pike` Skewer Dash measured from pre-lunge `(sx, sy)` `r=96 dmg 7`).
+  - Improved enemy AI: rusher wall-hit stagger (`open=1.2`), scout close-swing sidestep evade, soft pack-pressure cap (`activeWindups < 2` non-bosses), strict `visible(g.m, e, p, 4)`.
+  - Escalated **Warden & Sentinel Phase `1→2→3` chains** (HP unchanged at `66` / `93`): Phase 2/3 double-beats, Phase 3 cross-grid 5-strike arrays, dash follow-up volley, Sentinel 9-bolt fan.
+- **Part B — Mandatory opening prerequisites (`src/daily.ts`, `src/game.ts`, `src/ui.ts`, `src/main.ts`)**:
+  - Added pure `stagePrereqs(stageId, run, lang)` requiring 3 tasks on `'promise'`: `estate-seal` (Vale Estate interior), `parcel` delivered to Tala/Bram, and all 3 `gardenPlots` watered. Never blocks saves past `'promise'`, never blocks exploration, shows checklist + Lina refusal hint + smart guidance arrow.
+- **Tests & evidence (`qa-output/pass4-20261230/ab/`, bundle `index-DBcjOfAD.js` `433.39 kB`, Chrome `159.0.8154.113`, `0` errors)**:
+  - `build` (`1.89 s`), `unit` (`66/66`, `13.85 s`, incl. `tests/pass4_ab.test.mjs`), `pass4_ab_qa.mjs` (`promise-prereq-gate.png`, **`warden-p3-25d.png` + `.mp4` fixing prior incomplete 2.5D Warden Phase 3 evidence**, `sentinel-p3-3d.png`, `weapons-heavy-special-25d-sheet.png`), `polish.mjs probe` (`59.2 / 57.9 / 59.2` FPS), `camera`, `recovery`, `features`, `media` (`144 / 362 / 2912 ms`), `fracture` (`fps~58`), `retro3d` (`60` FPS), `aven` (`12/12`, `60` FPS), `area` (`7,061,760` / `10,886,272`), `test:story` (`43/43` stages, `114/114` lines, `warden1..3` + `sentinel1..3`, `174` kills, `0` deaths, score `36,825`, mean `56` FPS, `promise` `57.3 s`, mandatory Aven `229.119 s` wall / `221.88 s` game clock, full `612.214 s` wall / `598.041 s` game clock).
+
+**Honest limitations & open items (Pass 4 end)**
+- Procedural `512×512` Realistic High textures take ~2.5–3.5 s to synthesize on the very first switch per region (`tests/pass4_c.test.mjs` took `26.9 s` in Node synthesizing `q=0,1,2` + 4 other regions), though cached banks swap instantaneously afterward with `60.3 FPS` rendering. Note: Realistic mode modifies procedural textures, bump gradients, and subtle sheen — not photorealistic ray-tracing or remodeled voxel geometry.
+- Under ~57% external Windows host CPU load (2 GB free RAM on 8 GB total), earlier `polish.mjs probe` and `recovery.mjs` runs hit transient CDP/wall-time misses before passing cleanly once retried/sim-timed; `realistic-med` recorded a single `43.7 ms` GC/OS spike (`p50 16.7 / p95 16.8 ms`).
+- `assets/` still contains zero supplied PNG/WebP sprites, MP4/WebM cutscenes, music tracks, or EN/HI voice lines; minor `08.10` pronoun check (`"his face"` vs Ivara), human blind playtest, low-end/mobile GPU FPS, and non-ChatGPT competition eligibility remain open.
+- **Deferred future roadmap (NOT implemented):** separate 3D FPP camera (preserving 2D/2.5D/3D), Neris (`904k → ~4.52M`) and Thalos (`1.03M → ~5.13M`) + Veyra expansion, 20 distinct enemy types, EN/HI voice recordings/action SFX/external boss phase cutscenes, Living World NPC jobs, World Remembers consequences, seamless controllable 3D spaceship travel, and multi-character playable gameplay.
+
+**Next step — STOP for creator playtest**
+Playtest `http://127.0.0.1:46153/` (`index-BbuViL2Z.js`):
+1. Opening Aven (`promise`): confirm mandatory `0/3` checklist (`estate-seal`, `parcel`, 3 plants watered) + Lina refusal hint.
+2. Combat: test all 4 blades (`1–5`), stamina bar, **`Heavy [L]`**, **`Dodge-Counter [Space→K]`**, **`Parry Riposte [K]`**, **`Weapon Specials [U]`**, rebalanced Lumen Pike, and Warden/Sentinel Phase `1 → 2 → 3` chains in `2D`, `2.5D`, and `3D`.
+3. Visual pack: toggle **`Settings → 3D texture pack: Classic / Realistic`** (and `Effects: Low/Medium/High`) while standing in Aven estate, market, bridge/river, and night.
+
+---
+
+## Previous verified Pass 3 — Coherent Warden Phase 3 & Comic Impact Frames (`development/antigravity-pass3-20261230`)
 
 **Pass 2 gate & preserved baselines**
 - Confirmed Pass 2 (`eb2719b`, tag `antigravity-pass2-20261230`) was already clean, verified (`43/43` stages, `114/114` lines, `0` deaths, `57` mean FPS), documented, and committed before starting Pass 3 on isolated branch `development/antigravity-pass3-20261230`.

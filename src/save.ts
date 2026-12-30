@@ -12,6 +12,7 @@ export const defaults={
   autoFollow3d:false,followSmooth:1,
   impactFrames:true,
   cinematics:true,fractureFx:false,fracture3d:false,
+  texPack3d:'classic' as 'classic'|'realistic',
   camera:'exploration' as View,lang:'en' as Lang,keys:{...defaultKeys}
 }
 export type Settings=typeof defaults
@@ -30,6 +31,7 @@ export function preferences(saved:Partial<Settings>):Settings{
   if(typeof opts.cinematics!=='boolean')opts.cinematics=true
   if(typeof opts.fractureFx!=='boolean')opts.fractureFx=false
   if(typeof opts.fracture3d!=='boolean')opts.fracture3d=false
+  if(opts.texPack3d!=='classic'&&opts.texPack3d!=='realistic')opts.texPack3d='classic'
   if(!Number.isFinite(opts.volume))opts.volume=defaults.volume
   if(!Number.isFinite(opts.musicVol))opts.musicVol=defaults.musicVol
   if(!Number.isFinite(opts.voiceVol))opts.voiceVol=defaults.voiceVol

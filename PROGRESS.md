@@ -1,6 +1,24 @@
 # OG · Development Progress
 
-30 December 2026 (IST) · **Active branch** `development/antigravity-pass3-20261230` (tag `antigravity-pass3-20261230`, branched from `eb2719b`) · [Handoff](HANDOFF.md) · [Expansion and renderer contract](docs/14-World-And-Rendering.md)
+30 December 2026 (IST) · **Active branch** `development/antigravity-pass4-20261230` (Checkpoint 1 A/B: `89eb1d7` / tag `antigravity-pass4-ab-20261230`; Checkpoint 2 C: tag `antigravity-pass4-c-20261230`, branched from `8497755`) · [Handoff](HANDOFF.md) · [Expansion and renderer contract](docs/14-World-And-Rendering.md)
+
+## Pass 4 Checkpoint 2 (Part C) — Optional Realistic 3D voxel texture pack · Antigravity (Gemini)
+
+Branched cleanly from Checkpoint 1 (`89eb1d7`). Mixed-tool ancestry; non-ChatGPT competition eligibility remains unconfirmed. No push, deploy, purchase, or submission.
+
+- Added Settings toggle **`3D texture pack` / `3D टेक्सचर पैक`** (`Classic` default / `Realistic · Low|Medium|High` tied to `Effects`), safe `preferences()` fallback, `#world3d.realistic` CSS `image-rendering: auto`, and read-only `ogRead` telemetry.
+- Added `src/textures3dRealistic.ts` generating all 40 `TexKey`s procedurally (zero external/paid assets) with periodic fBm noise: 14-row mossy cobblestones, 6-course rain-weathered ashlar masonry, scalloped shingles, wood grain w/ knots & nails, fractured cliffs, layered grass/wildflowers, caustic water/waterfall, riveted steel, woven awnings/banners/cape, leaded windows, paneled iron door, and 245–340 leaf/petal foliage clusters across all 5 regions. Classic bank untouched.
+- Updated `src/render3d.ts` with `${region}:${pack}:${quality}` bounded LRU texture cache (`max 6`), `4×` anisotropic filtering, 2-tap micro-relief normal perturbation, height-interlocked cobble/grass edges, and restrained Blinn-Phong sheen on water/metal/glass only (zero bloom/glare; zero `WorldMesh` rebuilds on toggle; safe fallback to Classic).
+- Verified on `dist/assets/index-BbuViL2Z.js` (Chrome `159.0.8154.113`, `http://127.0.0.1:46153/`, `qa-output/pass4-20261230/c/`, zero browser errors): `build` (`3.40 s`, `455.42 kB`), `test` (`68/68`, `33.41 s`), `pass4_c_qa.mjs` (4 full-exposure pairs, 3 biome smoke shots, runtime toggle state preservation, `realistic-aven-3d.mp4`, **`60.3 / 60.3 / 59.6 / 60.3` FPS** across Classic High `640×360` & Realistic High/Med/Low `960×540` / `768×432` / `576×324`), `area.mjs` (`7,061,760` / `10,886,272`), `polish.mjs probe` (`55.3 / 60.0 / 59.2` FPS solo), `retro3d.mjs` (`59` FPS), `aven.mjs` (`12/12`, `61` FPS), `test:camera`, `test:media` (`68 / 367 / 3150 ms`), `test:fracture` (`fps~54`), `recovery.mjs` (sim-timed waits), `test:features`, and `test:story` (`43/43` stages, `114/114` lines, `warden1..3` + `sentinel1..3`, `174` kills, `0` deaths, score `37,025`, mean `56` FPS, `~9m27s` game clock).
+- **Stopped for creator playtest.** Future roadmap (3D FPP camera, Neris/Thalos/Veyra expansion, 20 enemies, EN/HI voice/SFX/cutscenes, Living World, World Remembers, spaceship travel, multi-character gameplay) remains deferred.
+
+## Pass 4 Checkpoint 1 (Parts A & B) — Combat depth & mandatory promise prereqs · Antigravity (Gemini)
+
+Committed cleanly as `89eb1d7` (tag `antigravity-pass4-ab-20261230`, branched from `8497755`).
+
+- Part A: rebalanced `pike` ("Lumen Pike", reach `74`, dmg `4`, cd `0.68`, arc `0.92`, `tipBonus: 1` at `d >= 46`), added Stamina (`100`, thin 3rd HUD bar), **`Heavy [L]`**, **`Dodge-Counter [Space→K]`**, close **`Parry Riposte [K]`**, 4 unique **`Weapon Specials [U]`**, smarter rusher/scout/pack AI, and escalating Warden/Sentinel Phase `1→2→3` chains (HP unchanged).
+- Part B: `stagePrereqs()` enforces `estate-seal`, `parcel` (Tala/Bram), and 3 watered garden plots on `'promise'` with checklist, Lina refusal hint, smart guidance, zero softlocks, and old-save safety.
+- Verified on `dist/assets/index-DBcjOfAD.js` (`qa-output/pass4-20261230/ab/`, zero errors): `build` (`1.89 s`, `433.39 kB`), `66/66` unit tests, `pass4_ab_qa.mjs` (incl. **fixed 2.5D Warden Phase 3 capture** `warden-p3-25d.png/.mp4`), `probe` (`59.2 / 57.9 / 59.2`), `camera`, `recovery`, `features`, `media`, `fracture`, `retro3d`, `aven`, `area`, and `test:story` (`43/43`, `114/114`, `0` deaths, score `36,825`, `56` mean FPS).
 
 ## Pass 3 — Coherent Warden Phase 3 & comic impact frames · Antigravity (Gemini)
 
@@ -89,7 +107,9 @@ Started at clean `4c94ab8`, preserved locally on `checkpoint/pre-aven-district-2
 | `development/antigravity-voxel-20261230` (`antigravity-voxel-verified-20261230`) | `2d19de7` | **Antigravity (Gemini)** continuing `b6565b5` | Window cutout & 3D knockdown fixes, cinema/clip hardening, test race fixes, unified verification, DeepSeek handoff |
 | `development/antigravity-aven-expand-20261230` (`antigravity-aven-expand-20261230`) | `b1eb72d` | **Antigravity (Gemini)** continuing `2d19de7` | Aven-only expansion (`2.79×`), taller houses/trees, prop clearance, 3D chunking & spatial hash, 20-char cast & EN/HI greetings |
 | `development/antigravity-pass2-20261230` (`antigravity-pass2-20261230`) | `eb2719b` | **Antigravity (Gemini)** continuing `b1eb72d` | Pass 2: 20-char identity across 2D/2.5D/3D, `anim.ts` hero/NPC/boss animations, spoiler-free minimap, optional 3D auto-follow |
-| `development/antigravity-pass3-20261230` (`antigravity-pass3-20261230`) | current HEAD | **Antigravity (Gemini)** continuing `eb2719b` | Pass 3: coherent Warden/Sentinel Phase 3, opt-in legacy Fracture, anti-strobe comic impact frames (`#fx-overlay`) |
+| `development/antigravity-pass3-20261230` (`antigravity-pass3-20261230`) | `8497755` | **Antigravity (Gemini)** continuing `eb2719b` | Pass 3: coherent Warden/Sentinel Phase 3, opt-in legacy Fracture, anti-strobe comic impact frames (`#fx-overlay`) |
+| `development/antigravity-pass4-20261230` (`antigravity-pass4-ab-20261230`) | `89eb1d7` | **Antigravity (Gemini)** continuing `8497755` | Pass 4 A/B: combat depth, Lumen Pike rebalance, boss Phase 3 chains, mandatory `promise` prereqs |
+| `development/antigravity-pass4-20261230` (`antigravity-pass4-c-20261230`) | current HEAD | **Antigravity (Gemini)** continuing `89eb1d7` | Pass 4 C: optional procedural Realistic 3D voxel texture pack (`Classic` default) |
 
 ## Previous milestone coverage at 4c94ab8
 
