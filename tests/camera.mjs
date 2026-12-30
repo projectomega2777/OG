@@ -110,7 +110,15 @@ try{
   await change('exploration');await shot('foliage-wide')
   console.log('PASS switching while walking against the estate, indoors, behind roof and tree')
 
-  await walk(660,313);await key.press('KeyE');await skip()
+  // Satisfy opening morning prerequisites in staged save before testing promise -> rook progression
+  await page.evaluate(()=>{
+    const r=JSON.parse(localStorage.getItem('og.district.2.run')||'{}')
+    r.inspected=['estate-seal'];r.parcel='tala';r.watered=['plot-west','plot-south','plot-seedling']
+    r.spawn=[660,313];r.room=''
+    localStorage.setItem('og.district.2.run',JSON.stringify(r))
+  })
+  await page.reload();await page.locator('[data-do=start]').click()
+  await skip();await key.press('KeyE');await skip()
   assert.equal((await read()).id,'rook')
   await page.reload();await page.locator('[data-do=start]').click()
   await mode('play');await check('exploration');assert.equal((await read()).id,'rook')

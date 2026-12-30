@@ -28,6 +28,8 @@ export function spawn(g:Game,pattern:string,center:Pt){
   }
 }
 export function enemies(g:Game,dt:number){
+  // Soft pack-pressure limiter prevents simultaneous unavoidable melee/bolt spam
+  const activeWindups=g.foes.filter(f=>!f.boss&&(f.warning>0||f.charge>0)).length
   for(const e of g.foes){
     const p=g.p,d=distance(e,p),boss=e.boss
     e.release=Math.max(0,e.release-dt);e.reaction=Math.max(0,e.reaction-dt)
@@ -36,31 +38,62 @@ export function enemies(g:Game,dt:number){
     if(e.shift>0){e.shift-=dt;continue}
     if(e.charge>0){
       e.charge-=dt;e.stride+=dt*24
-      slide(g.m,e,Math.cos(e.dir)*dt*300,Math.sin(e.dir)*dt*300)
+      const prevX=e.x,prevY=e.y
+      slide(g.m,e,Math.cos(e.dir)*dt*(boss?315:300),Math.sin(e.dir)*dt*(boss?315:300))
       if(d<(boss?26:17))g.hurt(boss?22:15)
-      if(e.charge<=0)e.open=1.12
+      // Rusher hitting a wall staggers briefly for a fair counter window
+      if(!boss&&Math.hypot(e.x-prevX,e.y-prevY)<dt*80){e.charge=0;e.open=1.2;e.reaction=.26;continue}
+      if(e.charge<=0){
+        if(boss&&e.phase===3){
+          // Signature Phase 3 follow-up volley right out of the dash!
+          const fan=e.role==='sentinel'?4:3
+          for(let a=-fan;a<=fan;a++)g.fire(e,angle(e,p)+a*.21,e.role==='sentinel'?174:166,false,15)
+          e.open=.95
+        }else{
+          e.open=boss?1.08:1.05
+        }
+      }
       continue
     }
     if(e.warning>0){
       e.warning-=dt
       if(e.warning<=0){
-        if(e.role==='rusher'||boss&&e.step%3===0)e.charge=boss?.62:.43
-        else if(boss&&e.step%3===2){
-          for(let k=1-e.phase;k<e.phase;k++)g.strikes.push({x:e.aim.x+k*45,y:e.aim.y,t:.56})
+        if(e.role==='rusher'||(boss&&e.step%3===0)){
+          e.charge=boss?.64:.43
+        }else if(boss&&e.step%3===2){
+          // Escalating Phase 2/3 strike patterns (no HP inflation!)
+          const spread=e.role==='sentinel'&&e.phase===3?2:e.phase
+          for(let k=1-spread;k<spread;k++)g.strikes.push({x:e.aim.x+k*45,y:e.aim.y,t:.58})
+          if(e.phase===3){
+            // Cross-ring flanking strikes on Warden/Sentinel Phase 3
+            g.strikes.push({x:e.aim.x,y:e.aim.y-46,t:.68},{x:e.aim.x,y:e.aim.y+46,t:.68})
+          }
         }else{
-          const fan=boss?e.phase+1:e.role==='turret'?1:0
-          for(let a=-fan;a<=fan;a++)g.fire(e,e.dir+a*.245,boss?164:130,false,boss?15:11)
-          if(e.role==='guard')e.open=1.4
+          const fan=boss?(e.role==='sentinel'&&e.phase===3?4:e.phase+1):e.role==='turret'?(e.step%2===0?1:0):0
+          const spd=boss?164+e.phase*10:e.role==='turret'?145:130
+          for(let a=-fan;a<=fan;a++)g.fire(e,e.dir+a*.24,spd,false,boss?15:11)
+          if(e.role==='guard')e.open=1.35
+          if(boss&&e.phase>=2&&e.step%2===1){
+            // Quick double-beat rhythm in Phase 2/3
+            g.fire(e,e.dir-.14,spd+24,false,13)
+            g.fire(e,e.dir+.14,spd+24,false,13)
+          }
         }
         e.release=.26
-        e.step++;e.wait=boss?1.38-e.phase*.13:e.role==='guard'?2.25:1.7
+        e.step++
+        e.wait=boss?(1.32-e.phase*.15)*(g.run.hard?.86:1):e.role==='guard'?2.15:e.role==='scout'?1.55:1.65
       }
       continue
     }
     e.wait-=dt*(g.run.hard?1.25:1);e.reroute-=dt
     e.dir=angle(e,p)
     const rush=e.role==='rusher',canSee=visible(g.m,e,p,4)
-    let v=boss?40:rush?64:e.role==='guard'?35:50,a=e.dir
+    let v=boss?42+e.phase*4:rush?66:e.role==='guard'?36:52,a=e.dir
+    // Scout reactive sidestep when player swings dangerously close!
+    if(e.role==='scout'&&canSee&&d<72&&g.p.swing>0&&e.reaction<=0&&e.wait<1.1){
+      const side=e.step%2?Math.PI/2:-Math.PI/2
+      slide(g.m,e,Math.cos(e.dir+side)*dt*195,Math.sin(e.dir+side)*dt*195)
+    }
     if(!canSee){
       if(e.reroute<=0){
         const [x,y]=route(g.m,e,p)[0]||[p.x,p.y]
@@ -76,9 +109,13 @@ export function enemies(g:Game,dt:number){
       e.stride+=dt*v*.18
       slide(g.m,e,Math.cos(a)*dt*v,Math.sin(a)*dt*v)
     }
-    if(e.wait<=0&&canSee&&d<(rush?114:boss?233:202)){
-      e.warning=boss?.95-e.phase*.09:rush?.46:.71
+    // Strict visibility check (never attack through walls!) + soft pack-pressure throttle
+    const packReady=boss||activeWindups<2
+    if(e.wait<=0&&canSee&&packReady&&d<(rush?118:boss?240:202)){
+      e.warning=boss?.92-e.phase*.1:rush?.46:.71
       e.aim={x:p.x,y:p.y}
+    }else if(e.wait<=0&&!packReady){
+      e.wait=0.22
     }
     if(g.stage.guard&&distance(e,g.center)<46)g.gate-=7*dt
   }

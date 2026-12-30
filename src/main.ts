@@ -16,7 +16,7 @@ import {read,write,defaults,checkpoint,fresh,actions,clock,preferences,type Acti
 import {btn,guide,panel,title,settings,hud,journal,cap,key,armory,designLab,starMapUI,hotbar,scenesPanel,observePanel} from './ui.ts'
 import {Camera,views,otherView} from './camera.ts'
 import {StarMapView,currentPlanet,targetStageForPlanet,transitUnlocked,revealedPlanets,planetIds,type PlanetId} from './starmap.ts'
-import {contextualNpcReply,dailySummary,npcGreetings} from './daily.ts'
+import {contextualNpcReply,dailySummary,npcGreetings,stagePrereqs} from './daily.ts'
 import {timeOfDay} from './lighting.ts'
 import {skipFractureTransition} from './fracture.ts'
 import {t,locSpeaker,locMedal,locStage,locReason,locView,locRoom,bladeNames,planetNames,planetStatusLabel,weaponSlotNames,weaponLockHint} from './i18n.ts'
@@ -760,6 +760,7 @@ if(location.search.includes('qa=1')){
     seenScenes:[...run.seenScenes],tasks:[...run.tasks],
     tod:g?timeOfDay(g.stage.region,g.stage.id,run.board):'morning',
     daily:dailySummary(run),
+    prereq:g&&stagePrereqs(g.stage.id,run,opts.lang),
     fracture:g&&{phase:g.fracture.phase,beat:g.fracture.beat,chain:g.fracture.chain,fx:g.fractureFx,d3:g.fracture3d},
     impact:g&&{on:opts.impactFrames,active:g.impact.active?{seq:g.impact.active.seq,kind:g.impact.active.kind,motif:g.impact.active.motif,major:g.impact.active.major}:null,counts:{...g.impact.counts}},
     bossShift:g?.bossShift?{...g.bossShift}:null,

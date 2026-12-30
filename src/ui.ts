@@ -4,7 +4,7 @@ import {blades,bladeKeys,weaponSlots,type WeaponSlot} from './equipment.ts'
 import type {Game} from './game.ts'
 import {views} from './camera.ts'
 import {cinematicReplayList} from './cinematics.ts'
-import {dailySummary,skyReadings,localInspects} from './daily.ts'
+import {dailySummary,skyReadings,localInspects,stagePrereqs} from './daily.ts'
 import {timeOfDay} from './lighting.ts'
 import {planetIds,planetStatus,targetStageForPlanet,transitUnlocked,type PlanetId} from './starmap.ts'
 import {t,locAction,locFocus,locMedal,locNotice,locRecord,locRegion,locRoom,locStage,locView,bladeNames,bladeDesc,planetNames,planetDesc,planetStatusLabel,creativeOptions,weaponSlotNames,weaponLockHint} from './i18n.ts'
@@ -197,7 +197,9 @@ export function hud(g:Game,o:Settings,notice:string){
   const boss=g.foes.find(e=>e.boss),focus=g.focus
   const stats=[s.seconds?clock(Math.ceil(g.timeLeft)):'',g.escort||s.guard?ui.protect+' '+Math.ceil(g.gate)+'%':''].filter(Boolean).join(' · ')
   let goal=st.goal
-  if(!g.here)goal=g.m.room?ui.returnOutside:(ui.enter+' '+locRoom(o.lang,s.room!))
+  const pre=stagePrereqs(s.id,r,o.lang)
+  if(pre&&!pre.complete)goal=pre.nextLabel+' · '+pre.done+'/'+pre.total
+  else if(!g.here)goal=g.m.room?ui.returnOutside:(ui.enter+' '+locRoom(o.lang,s.room!))
   if(s.survey)goal=g.m.room?(g.m.finds.some(f=>!r.finds.includes(f.label))?ui.scanArchive:ui.returnOutside):
     g.remaining.length?ui.discoveries+' · '+(g.survey.length-g.remaining.length)+' / '+g.survey.length:ui.returnCommand
   else if(g.foes.length)goal=s.counter?ui.reflectFire+' · '+g.foes.length:boss?ui.defeat+' '+(boss.role==='warden'?ui.warden:ui.sentinel):ui.clearHostiles+' · '+g.foes.length
@@ -208,7 +210,7 @@ export function hud(g:Game,o:Settings,notice:string){
   const tod=s.region==='aven'&&!g.m.room?' · '+ui.tod[timeOfDay(s.region,s.id,r.board)]:''
   const tip=st.tip&&g.t<11?hint(st.tip,o):g.foes.length&&!r.tutSteps?.includes('combo')?ui.tutCombo:g.stage.id==='range'&&!r.tutSteps?.includes('melee')?ui.tutScroll:cap(o.keys.map)+' '+ui.mapTip+' &nbsp; '+cap(o.keys.starmap)+' '+ui.starMap+' &nbsp; '+cap('Esc')+' '+ui.pauseTip+' &nbsp; '+cap('Tab')+' '+ui.journalTip+' &nbsp; • &nbsp; '+String(r.score+g.points).padStart(6,'0')
   return `<div class="health"><div class="row"><small>${o.lang==='hi'?'निक्रिस':'NICRIS'}</small><small>${p.hp} / ${p.max}</small></div>
-  ${bar(p.hp/p.max)}${bar(1-p.cool/(r.upgrade==='flux'?.47:.88),true)}
+  ${bar(p.hp/p.max)}${bar(1-p.cool/(r.upgrade==='flux'?.47:.88),true)}${bar((p.stamina??100)/100)}
   <small>${weaponSlotNames[o.lang][r.activeWeapon||'sidearm']}${r.parcel==='carried'?' · <b class="gold">'+ui.parcelTag+'</b>':''}${r.relic?' · '+ui.relic+' ['+key(o.keys.burst)+'] '+Math.floor(g.energy)+'%':''}</small></div>
   <div class="goal"><small>${loc}${tod} / ${st.title}</small>${goal}</div>
   ${boss?'<div class="meter">'+(boss.role==='warden'?ui.warden:ui.sentinel)+' / '+ui.phase+' '+boss.phase+bar(boss.hp/boss.max,true)+'</div>':stats?'<div class="meter">'+stats+'</div>':''}

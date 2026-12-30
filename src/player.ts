@@ -6,13 +6,18 @@ export type Input={held:Set<Action>,press:Set<Action>,mouse?:{x:number,y:number}
 export function player(x:number,y:number,max:number){
   return {
     x,y,vx:0,vy:0,max,hp:max,dir:Math.PI/2,dodge:0,cool:0,inv:0,swing:0,swingSpan:1,shot:0,
-    run:0,hit:0,roll:0,combo:0,comboTimer:0,stopT:0,sway:0,squash:0,lean:0
+    run:0,hit:0,roll:0,combo:0,comboTimer:0,stopT:0,sway:0,squash:0,lean:0,
+    stamina:100,staminaDelay:0,dodgeCounterT:0,heavyCd:0,specialCd:0
   }
 }
 export function move(g:Game,i:Input,dt:number){
   const p=g.p
-  for(const key of ['dodge','cool','inv','swing','shot','hit','comboTimer','stopT'] as const){
+  for(const key of ['dodge','cool','inv','swing','shot','hit','comboTimer','stopT','staminaDelay','dodgeCounterT','heavyCd','specialCd'] as const){
     p[key]=Math.max(0,p[key]-dt)
+  }
+  if(p.staminaDelay<=0){
+    const idleRegen=Math.hypot(p.vx,p.vy)<12?52:38
+    p.stamina=Math.min(100,p.stamina+dt*idleRegen)
   }
   p.squash*=Math.exp(-dt*14)
   if(p.comboTimer<=0)p.combo=0
@@ -27,6 +32,7 @@ export function move(g:Game,i:Input,dt:number){
   if(moving&&!p.dodge&&p.shot<.06&&!p.swing)p.dir=a
   if(i.press.has('dash')&&!p.cool){
     p.roll=a;p.dodge=.17;p.inv=Math.max(p.inv,.29)
+    p.dodgeCounterT=.48 // grants a crisp Dodge-Counter window on next Light (K)!
     p.cool=g.run.upgrade==='flux'?.47:.88
     p.squash=0.72 // crisp forward stretch feel on dash launch
     p.vx=Math.cos(a)*350;p.vy=Math.sin(a)*350

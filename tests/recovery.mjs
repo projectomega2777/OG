@@ -61,7 +61,17 @@ try{
     assert.ok(state.cam.y>initial.cam.y)
     if(y===735)await shot('middle-bridge')
   }
-  await walk(660,313);await tap('KeyE');await tap('KeyQ')
+  await walk(660,313);await tap('KeyE')
+  assert.equal((await read()).id,'promise','cannot skip morning prerequisites')
+  // Complete morning prerequisites in staged save to test promise -> rook reload & combat recovery
+  await page.evaluate(()=>{
+    const r=JSON.parse(localStorage.getItem('og.district.2.run')||'{}')
+    r.inspected=['estate-seal'];r.parcel='tala';r.watered=['plot-west','plot-south','plot-seedling']
+    r.spawn=[660,313];r.room=''
+    localStorage.setItem('og.district.2.run',JSON.stringify(r))
+  })
+  await page.reload();await page.locator('[data-do=start]').click();await tap('KeyQ')
+  await tap('KeyE');await tap('KeyQ')
   await page.reload();await page.locator('[data-do=start]').click()
   s=await read();assert.equal(s.id,'rook');assert.equal(s.run.finds.length,1)
   await tap('Escape');assert.equal((await read()).mode,'pause')

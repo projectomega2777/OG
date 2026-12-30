@@ -39,7 +39,7 @@ export const recordHi:Record<string,string>={
 
 export const actionHi:Record<Action,string>={
   left:'पश्चिम',right:'पूर्व',up:'उत्तर',down:'दक्षिण',dash:'डॉज',fire:'फ़ायर',
-  strike:'ब्लेड / पैरी',act:'बात / उपयोग',burst:'नल रेलिक',map:'नक़्शा',camera:'कैमरा बदलें',starmap:'स्टार मैप'
+  strike:'हल्का वार / पैरी',heavy:'भारी वार',special:'विशेष हमला',act:'बात / उपयोग',burst:'नल रेलिक',map:'नक़्शा',camera:'कैमरा बदलें',starmap:'स्टार मैप'
 }
 
 export const viewHi:Record<View,string>={
@@ -56,13 +56,13 @@ export const bladeDesc:Record<Lang,Record<BladeKey,string>>={
     pulse:'Balanced arc & parry',
     sabre:'Fast wide sweeping arc',
     tonfa:'Wide parry, breaks shields',
-    pike:'Long precision thrust'
+    pike:'Long reach, tip bonus, narrow & slow'
   },
   hi:{
     pulse:'संतुलित वार और पैरी',
     sabre:'तेज़ चौड़ा स्विपिंग वार',
     tonfa:'मज़बूत पैरी, ढाल तोड़ता है',
-    pike:'लंबा सटीक प्रहार'
+    pike:'लंबी पहुँच, नोक बोनस, धीमा वार'
   }
 }
 
@@ -126,7 +126,7 @@ export const uiStrings={
     back:'Back',restoreDefaults:'Restore defaults',
     envoyTraining:'Envoy training',
     guideP1:'Use the view button (or C) to cycle 2D Top-down, 2.5D Angled, and 3D Third-Person. In 3D, drag right-click or press [ / ] to orbit camera (R resets north). Press G for the interactive Star Map. Gold marks your objective. Blue doors lead indoors. Violet discoveries raise maximum health. Shoot crates to heal.',
-    guideP2:'Hold fire to track nearby enemies, or aim and shoot with the mouse. Strike (K) chains 3-hit combos, breaks shields and reflects fire. Use 1–4 to swap unlocked blades.',
+    guideP2:'Hold fire to track nearby enemies, or aim and shoot with the mouse. Light (K) chains 3-hit combos, dodge-counters right after Space, and parries bolts/charges. Heavy (L) breaks shields with stamina. Special (U) unleashes your weapon’s unique technique. Use 1–5 to swap weapons.',
     credits:'Credits',
     creditsBody:'Original story, world and characters by the creator of OG.<br>Temporary pixel scenery, characters, procedural star map and Web Audio effects are project-authored. Optional music and voice assets load cleanly when supplied.',
     creditsFonts:'Silkscreen and Space Grotesk • SIL Open Font License 1.1. Devanagari uses system fallback (Nirmala UI / Noto Sans Devanagari).',
@@ -228,7 +228,7 @@ export const uiStrings={
     back:'वापस',restoreDefaults:'डिफ़ॉल्ट लौटाएँ',
     envoyTraining:'दूत प्रशिक्षण',
     guideP1:'व्यू बटन (या C) से 2D ऊपर से, 2.5D तिरछा और 3D तीसरा व्यक्ति दृश्य बदलें। 3D में कैमरा घुमाने के लिए राइट-क्लिक ड्रैग या [ / ] दबाएँ (R से उत्तर दिशा)। इंटरैक्टिव स्टार मैप के लिए G दबाएँ। सोना लक्ष्य दिखाता है। नीले दरवाज़े अंदर ले जाते हैं। बैंगनी खोजें अधिकतम स्वास्थ्य बढ़ाती हैं।',
-    guideP2:'गोली चलाने के लिए फ़ायर दबाए रखें या माउस से निशाना लगाएँ। K से 3-वार कॉम्बो, ढाल तोड़ना और शॉट पैरी करें। अनलॉक ब्लेड बदलने के लिए 1–4 दबाएँ।',
+    guideP2:'गोली चलाने के लिए फ़ायर दबाए रखें या माउस से निशाना लगाएँ। हल्का वार (K) 3-वार कॉम्बो, डॉज-काउंटर और पैरी करता है। भारी वार (L) ढाल तोड़ता है और विशेष (U) हथियार की अनोखी तकनीक चलाता है। 1–5 से हथियार बदलें।',
     credits:'श्रेय',
     creditsBody:'मूल कहानी, दुनिया और पात्र OG के रचनाकार द्वारा बनाए गए हैं।<br>अस्थायी पिक्सेल दृश्य, पात्र, प्रोसीजरल स्टार मैप और Web Audio प्रभाव प्रोजेक्ट-निर्मित हैं। संगीत व वॉइस फ़ाइलें जोड़ने पर स्वतः चलेंगी।',
     creditsFonts:'Silkscreen और Space Grotesk • SIL Open Font License 1.1। देवनागरी के लिए सिस्टम फ़ॉन्ट (Nirmala UI / Noto Sans Devanagari)।',

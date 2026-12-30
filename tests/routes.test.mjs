@@ -10,12 +10,12 @@ import {pos,xy} from '../src/world.ts'
 function traverse(s,run){
   const g=new Game(s,run,()=>{}),phases=new Set()
   let held=new Set(),press=new Set()
-  for(let frame=0;frame<120*90&&g.status==='active';frame++){
+  for(let frame=0;frame<120*(s.id==='promise'?160:90)&&g.status==='active';frame++){
     if(frame%5===0){
       held.clear()
       const {p,foes,target,focus}=g
       const d=distance(p,target)
-      if(focus&&(['door','exit','use'].includes(focus.action)||s.survey&&focus.action==='find')&&distance(focus,target)<30)press.add('act')
+      if(focus&&(['door','exit','use','inspect','parcel-pick','parcel-deliver','water'].includes(focus.action)||s.survey&&focus.action==='find')&&distance(focus,target)<45)press.add('act')
       if(s.relic&&d<73||run.relic&&g.energy>=100&&foes.length&&d<135)press.add('burst')
       if(foes.length){
         held.add('fire')

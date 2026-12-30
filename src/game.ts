@@ -8,7 +8,7 @@ import {enemies,spawn,type Enemy} from './enemies.ts'
 import {distance,route,angle,slide,visible} from './physics.ts'
 import {Camera} from './camera.ts'
 import {outside,interior,exterior,inside,xy,pos,surveyStops,type World} from './world.ts'
-import {gardenPlots,parcelSpot,observatoryConsole,watchtowerConsole,localInspects,liveNpcPos} from './daily.ts'
+import {gardenPlots,parcelSpot,observatoryConsole,watchtowerConsole,localInspects,liveNpcPos,stagePrereqs} from './daily.ts'
 import {createFracture,stepFracture,type FractureState} from './fracture.ts'
 import {createImpact,stepImpact,type ImpactState} from './impact.ts'
 
@@ -70,6 +70,12 @@ export class Game{
   get remaining(){return this.survey.filter(stop=>!this.run.finds.includes(stop.label))}
   get targets():Pt[]{
     const s=this.stage
+    const pre=stagePrereqs(s.id,this.run)
+    if(pre&&!pre.complete){
+      if(this.m.room&&this.m.room!==pre.nextRoom)return [xy(inside)]
+      if(!this.m.room&&pre.nextRoom)return [xy(exterior(this.m.door(pre.nextRoom)))]
+      return [pre.nextPoint]
+    }
     if(s.survey){
       const stops=this.m.room?this.m.finds.filter(o=>!this.run.finds.includes(o.label)):this.remaining
       if(stops.length)return stops
@@ -98,8 +104,12 @@ export class Game{
         }
       }
     }
-    if(this.here&&!s.relic&&!this.foes.length&&!this.escort&&(!s.survey||!this.remaining.length)&&(!s.fight||s.escort||s.pins||s.verb)&&near(this.target)){
+    const pre=stagePrereqs(s.id,this.run)
+    if(this.here&&!s.relic&&!this.foes.length&&!this.escort&&(!pre||pre.complete)&&(!s.survey||!this.remaining.length)&&(!s.fight||s.escort||s.pins||s.verb)&&near(this.target)){
       return {...this.target,label:s.verb||(s.pins?'Scan':s.escort?'Lead group':s.actor?'Talk to '+s.actor:'Interact'),action:'use',id:s.id}
+    }
+    if(pre&&!pre.complete&&!this.m.room&&!this.foes.length&&near(xy(s.at),33)){
+      return {...xy(s.at),label:'Talk to '+s.actor,action:'use',id:s.id}
     }
     if(m.room&&near(xy(inside)))return {...xy(inside),label:'Go outside',action:'exit',id:m.room}
     if(!this.foes.length&&!this.escort){
@@ -237,6 +247,10 @@ export class Game{
       return
     }
     this.sound('get')
+    if(a.action==='use'&&a.id==='promise'){
+      const pre=stagePrereqs(s.id,this.run)
+      if(pre&&!pre.complete){this.info(pre.hint);return}
+    }
     if(a.action==='door'||a.action==='exit'){
       this.guidedStop=undefined
       this.m=a.action==='door'?interior(s.region,a.id):outside(s.region)

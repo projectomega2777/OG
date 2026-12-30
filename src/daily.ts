@@ -98,6 +98,59 @@ export interface DailyProgress {
   completed:number; total:number
 }
 
+export interface StagePrereq {
+  done:number; total:number; complete:boolean
+  nextRoom:string; nextPoint:Pt; nextLabel:string; hint:string
+}
+
+// Explicit mandatory prerequisites for opening Aven story progression ('promise').
+// Never locks saves already past 'promise', never blocks free exploration, zero duplicate rewards.
+export function stagePrereqs(stageId:string,run:Run,lang:'en'|'hi'='en'):StagePrereq|null{
+  if(stageId!=='promise')return null
+  const watered=Array.isArray(run.watered)?run.watered:[]
+  const inspected=Array.isArray(run.inspected)?run.inspected:[]
+  const parcel=run.parcel||'none'
+  const sealDone=inspected.includes('estate-seal')
+  const parcelDone=parcel==='bram'||parcel==='tala'
+  const gardenDone=watered.length>=gardenPlots.length
+  const done=Number(sealDone)+Number(parcelDone)+Number(gardenDone)
+  const total=3
+  if(done===total)return {done,total,complete:true,nextRoom:'',nextPoint:{x:660,y:313},nextLabel:'',hint:''}
+  if(!sealDone){
+    const seal=localInspects.find(x=>x.id==='estate-seal')!
+    return {
+      done,total,complete:false,nextRoom:'Vale Estate',nextPoint:{x:seal.x,y:seal.y},
+      nextLabel:lang==='hi'?'वेल एस्टेट में मुहर देखें':'Inspect envoy seal in Vale Estate',
+      hint:lang==='hi'?'लीना से पहले: वेल एस्टेट में मुहर देखें, पार्सल पहुँचाएँ और पौधों को पानी दें।'
+        :'Before meeting Lina: check Vale Estate seal, deliver the parcel & water all 3 plants.'
+    }
+  }
+  if(!parcelDone){
+    if(parcel==='carried'){
+      return {
+        done,total,complete:false,nextRoom:'',nextPoint:{x:1960,y:595},
+        nextLabel:lang==='hi'?'पार्सल ताला या ब्राम को दें':'Deliver parcel to Tala or Bram',
+        hint:lang==='hi'?'पार्सल पूर्व में ताला (बाज़ार हॉल) या ब्राम (बेकरी) को दें।'
+          :'Deliver the parcel east to Tala (Market Hall) or Bram (Cliff Bakery).'
+      }
+    }
+    return {
+      done,total,complete:false,nextRoom:'',nextPoint:{...parcelSpot},
+      nextLabel:lang==='hi'?'एस्टेट से पार्सल उठाएँ':'Pick up estate parcel',
+      hint:lang==='hi'?'वेल एस्टेट के बाहर से पार्सल उठाकर ताला या ब्राम को दें।'
+        :'Pick up the parcel outside Vale Estate and deliver it to Tala or Bram.'
+    }
+  }
+  const plot=gardenPlots.find(p=>!watered.includes(p.id))||gardenPlots[0]
+  const left=gardenPlots.length-watered.length
+  return {
+    done,total,complete:false,nextRoom:'',nextPoint:{x:plot.x,y:plot.y},
+    nextLabel:lang==='hi'?`पौधों को पानी दें (${left} शेष)`:`Water garden plants (${left} left)`,
+    hint:lang==='hi'?`बगीचे के ${left} पौधों को पानी देकर लीना से मिलें।`
+      :`Water ${left} remaining garden plant${left===1?'':'s'} before meeting Lina.`
+  }
+}
+
 export function dailySummary(run:Run):DailyProgress{
   const watered=Array.isArray(run.watered)?run.watered:[]
   const parcel=run.parcel||'none'

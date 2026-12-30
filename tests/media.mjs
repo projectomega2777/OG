@@ -45,6 +45,17 @@ try{
       await route.abort().catch(()=>{})
     })
     await page.goto(server.resolvedUrls.local[0]+'?qa=1')
+    // Satisfy opening morning prerequisites in staged save so C01 outro fallback can trigger at Lina.
+    await page.evaluate(()=>{
+      const run={version:2,stage:'promise',hard:false,elapsed:0,deaths:0,score:0,saved:0,kills:0,medals:[],
+        packets:0,upgrade:'',relic:false,done:false,spawn:[620,313],room:'',finds:[],
+        loadout:{blade:'pulse',power:'null',look:'envoy'},board:false,orders:[],unlockedBlades:['pulse'],
+        visited:['aven'],activeWeapon:'sidearm',seenScenes:[],tasks:[],tutSteps:[],
+        watered:['plot-west','plot-south','plot-seedling'],parcel:'tala',observed:false,
+        watchtowerChecked:false,supplies:[],inspected:['estate-seal']}
+      localStorage.setItem('og.district.2.run',JSON.stringify(run))
+    })
+    await page.reload()
     await page.locator('[data-do=start]').click()
     await page.waitForFunction(()=>window.ogRead?.mode==='talk')
     await page.keyboard.press('KeyQ')

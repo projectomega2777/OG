@@ -88,8 +88,8 @@ try{
       }else throw Error('unexpected '+s.mode)
       continue
     }
-    if(Date.now()-changed>(s.id==='walk'?150000:85000))throw Error('timeout '+JSON.stringify(s))
-    if(s.focus&&(['door','exit','use'].includes(s.focus.action)||s.id==='walk'&&s.focus.action==='find')&&Math.hypot(s.focus.x-s.target.x,s.focus.y-s.target.y)<30){
+    if(Date.now()-changed>(['walk','promise'].includes(s.id)?180000:95000))throw Error('timeout '+JSON.stringify(s))
+    if(s.focus&&(['door','exit','use','inspect','parcel-pick','parcel-deliver','water'].includes(s.focus.action)||s.id==='walk'&&s.focus.action==='find')&&Math.hypot(s.focus.x-s.target.x,s.focus.y-s.target.y)<45){
       await keys();await tap('KeyE');continue
     }
     const {p,foes,target}=s
@@ -103,7 +103,11 @@ try{
     const dx=x-p.x,dy=y-p.y,move=!foes.length||dist>42
     await keys(foes.length&&'KeyJ',move&&Math.abs(dx)>3&&(dx>0?'KeyD':'KeyA'),move&&Math.abs(dy)>3&&(dy>0?'KeyS':'KeyW'))
     if(foes.length){
-      if(!p.swing&&(s.id==='mirror'?s.bolts.some(b=>!b.good&&Math.hypot(b.x-p.x,b.y-p.y)<47):dist<47))await key.press('KeyK')
+      if(!p.swing&&(s.id==='mirror'?s.bolts.some(b=>!b.good&&Math.hypot(b.x-p.x,b.y-p.y)<47):dist<47)){
+        if(boss&&p.stamina>=44&&!p.specialCd)await key.press('KeyU')
+        else if(p.stamina>=26&&!p.heavyCd&&foes.some(f=>f.role==='guard'&&!f.open))await key.press('KeyL')
+        else await key.press('KeyK')
+      }
       if(s.run.relic&&s.energy>=100&&dist<135)await key.press('KeyF')
       if(s.id!=='mirror'&&!p.cool&&foes.some(f=>f.warning>0&&f.warning<.14))await key.press('Space')
     }
