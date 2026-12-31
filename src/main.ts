@@ -16,7 +16,7 @@ import {neighborScenes,beatText,sceneTitle,type CinScene} from './cinematics.ts'
 import {read,write,defaults,checkpoint,fresh,actions,clock,preferences,type Action,type Run} from './save.ts'
 import {btn,guide,panel,title,settings,hud,journal,cap,key,armory,designLab,starMapUI,hotbar,scenesPanel,observePanel} from './ui.ts'
 import {Camera,views} from './camera.ts'
-import {hasTier,unlockedViews,nextUnlockedView,nextLockedViewHint,viewTier,syncRealityUnlocks,migrateReality,tierLabel,tierDesc,tierHint,type RealityTier} from './reality.ts'
+import {hasTier,isFppLocked,unlockedViews,nextUnlockedView,nextLockedViewHint,viewTier,syncRealityUnlocks,migrateReality,tierLabel,tierDesc,tierHint,type RealityTier} from './reality.ts'
 import {StarMapView,currentPlanet,targetStageForPlanet,transitUnlocked,revealedPlanets,planetIds,type PlanetId} from './starmap.ts'
 import {contextualNpcReply,dailySummary,npcGreetings,stagePrereqs} from './daily.ts'
 import {timeOfDay} from './lighting.ts'
@@ -45,10 +45,15 @@ let activeCin:CinScene|null=null,cinTime=0,cinBeatIdx=-1,cinReturn='play',cinCam
 let obsStep=0
 let toastTimer=0,toastTier:RealityTier|null=null
 function effectiveView(){
+  if(isFppLocked(run?.reality))return 'retro3d'
   const want=opts.camera
   if(hasTier(run?.reality,viewTier(want)))return want
   const list=unlockedViews(run?.reality)
   return list[list.length-1]||'exploration'
+}
+function effectivePersp():'third'|'first'{
+  if(isFppLocked(run?.reality))return 'first'
+  return hasTier(run?.reality,'voxel3d')?opts.persp3d:'third'
 }
 function effectivePack():'classic'|'realistic'{
   return hasTier(run?.reality,'realistic3d')?opts.texPack3d:'classic'
@@ -164,7 +169,7 @@ function apply(){
   }
   cameraButton.setAttribute('aria-label',s.cameraAria+', '+locView(opts.lang,curV,views[curV]))
   cameraButton.setAttribute('aria-keyshortcuts',shortcut)
-  const effPersp=hasTier(run?.reality,'voxel3d')?opts.persp3d:'third'
+  const effPersp=effectivePersp()
   if(g){
     g.cam.mode=curV;g.cam.autoFollow3d=opts.autoFollow3d;g.cam.followSmooth=opts.followSmooth
     g.cam.persp3d=effPersp;g.cam.fov3d=opts.fov3d;g.cam.comfort3d=opts.comfort3d
@@ -183,6 +188,10 @@ function apply(){
   updateHotbar()
 }
 function switchCamera(){
+  if(isFppLocked(run?.reality)){
+    if(g)g.info(t(opts.lang).fppLockedMsg)
+    sound.play('clang');return
+  }
   const curV=effectiveView()
   const list=unlockedViews(run?.reality)
   if(list.length<=1){
@@ -198,6 +207,10 @@ function switchCamera(){
   }
 }
 function toggleFpp(){
+  if(isFppLocked(run?.reality)){
+    if(g)g.info(t(opts.lang).fppLockedMsg)
+    sound.play('clang');return
+  }
   if(!hasTier(run?.reality,'voxel3d')){
     if(g)g.info(tierLabel('voxel3d',opts.lang)+' · '+tierHint('voxel3d',opts.lang))
     sound.play('clang');return
@@ -236,7 +249,7 @@ function show(state:string,html=''){
   document.querySelector<HTMLElement>('#game')!.dataset.mode=state
   cameraButton.hidden=state!=='play'
   hotbarEl.hidden=state!=='play'
-  fppReticle.hidden=!(state==='play'&&effectiveView()==='retro3d'&&hasTier(run?.reality,'voxel3d')&&opts.persp3d==='first')
+  fppReticle.hidden=!(state==='play'&&effectiveView()==='retro3d'&&effectivePersp()==='first')
   minimapWrap.hidden=state!=='play'||!opts.minimap
   if(state!=='play')realityToast.hidden=true
   else if(toastTier)realityToast.hidden=false
@@ -270,7 +283,7 @@ function load(retry=false,camera=new Camera(effectiveView())){
   g.trailOn=opts.guideTrail
   g.cam.autoFollow3d=opts.autoFollow3d
   g.cam.followSmooth=opts.followSmooth
-  g.cam.persp3d=hasTier(run.reality,'voxel3d')?opts.persp3d:'third'
+  g.cam.persp3d=effectivePersp()
   g.cam.fov3d=opts.fov3d;g.cam.comfort3d=opts.comfort3d
   g.impactFrames=opts.impactFrames
   g.fractureFx=opts.fractureFx
@@ -458,7 +471,8 @@ function travelToPlanet(dest:PlanetId){
   const s=allStages.find(x=>x.id===stageId)!
   run.board=false;run.stage=s.id;run.spawn=s.spawn||[782,953];run.room=''
   if(!run.visited.includes(dest))run.visited.push(dest)
-  notice='';store();sound.play('arrive');load()
+  syncRealityUnlocks(run.reality,s.id,run.done)
+  notice=isFppLocked(run.reality)&&dest==='thalos'?t(opts.lang).fppLockedMsg:'';store();sound.play('arrive');load()
 }
 function won(){
   const s=g.stage
@@ -509,9 +523,10 @@ function progress(){
     if(!run.visited.includes(destPlanet))run.visited.push(destPlanet)
     const gained=syncRealityUnlocks(run.reality,next.id,run.done)
     store();load(false,next.spawn?undefined:g.cam)
+    if(next.id==='relay'&&isFppLocked(run.reality))g.info(ui.fppLockedMsg)
     if(gained.length)showRealityToast(gained[gained.length-1])
   }else{
-    run.done=true;store()
+    run.done=true;run.reality.fppLocked=false;store()
     const k=run.hard?'best-hard':'best'
     const best=Math.max(read<number>(k,0),run.score);write(k,best)
     show('complete',panel(ui.evacComplete,ui.chapterComplete,
@@ -623,8 +638,8 @@ function doAction(id:string){
     if(id.startsWith('key-'))bind=id.slice(4) as Action
     else if(id==='defaults'){opts=structuredClone(defaults);bind=undefined}
     else if(id==='quality')opts.quality=(opts.quality+1)%3
-    else if(id==='camera')opts.camera=nextUnlockedView(effectiveView(),run?.reality)
-    else if(id==='persp3d'){if(hasTier(run?.reality,'voxel3d'))opts.persp3d=opts.persp3d==='first'?'third':'first'}
+    else if(id==='camera'){if(!isFppLocked(run?.reality))opts.camera=nextUnlockedView(effectiveView(),run?.reality)}
+    else if(id==='persp3d'){if(hasTier(run?.reality,'voxel3d')&&!isFppLocked(run?.reality))opts.persp3d=opts.persp3d==='first'?'third':'first'}
     else if(id==='texPack3d'){if(hasTier(run?.reality,'realistic3d'))opts.texPack3d=opts.texPack3d==='classic'?'realistic':'classic'}
     else if(id==='minimapSize')opts.minimapSize=opts.minimapSize==='sm'?'md':'sm'
     else if(id==='followSmooth')opts.followSmooth=(opts.followSmooth+1)%3
@@ -860,7 +875,7 @@ if(location.search.includes('qa=1')){
     cam:g&&{...g.cam,view3d:g.cam.view3d?{eye:[...g.cam.view3d.eye],target:[...g.cam.view3d.target],yaw:g.cam.view3d.yaw,pitch:g.cam.view3d.pitch,dist:g.cam.view3d.dist}:undefined},
     render3d:{available:render.is3DAvailable,active:!render.world3d.hidden,w:render.world3d.width,h:render.world3d.height,frames:render.r3d.frameCount,texPack:render.r3d.effectivePack,texQuality:opts.quality,texCache:render.r3d.texCacheSize},
     texPack3d:opts.texPack3d,
-    reality:{unlocked:[...run.reality.unlocked],persp3d:g?.cam.persp3d||'third',fov3d:opts.fov3d,sens3d:opts.sens3d,comfort3d:opts.comfort3d},
+    reality:{unlocked:[...run.reality.unlocked],fppLocked:isFppLocked(run.reality),persp3d:g?.cam.persp3d||'third',fov3d:opts.fov3d,sens3d:opts.sens3d,comfort3d:opts.comfort3d},
     target:g&&{...g.target},
     path:g?.path.map(p=>[...p]),focus:g?.focus,zone:g?.stage.region,room:g?.m.room,bolts:g?.bolts.map(b=>({...b})),
     foes:g?.foes.map(e=>({...e})),t:g?.t,run:structuredClone(run),line:dialogue[idx]?.id,energy:g?.energy,

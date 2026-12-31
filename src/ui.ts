@@ -3,7 +3,7 @@ import {chapter,medals,records,names} from './data.ts'
 import {blades,bladeKeys,weaponSlots,weaponUnlocked,type WeaponSlot} from './equipment.ts'
 import type {Game} from './game.ts'
 import {views} from './camera.ts'
-import {realityOrder,hasTier,tierLabel,tierHint} from './reality.ts'
+import {realityOrder,hasTier,isFppLocked,tierLabel,tierHint} from './reality.ts'
 import {cinematicReplayList} from './cinematics.ts'
 import {dailySummary,skyReadings,localInspects,stagePrereqs} from './daily.ts'
 import {timeOfDay} from './lighting.ts'
@@ -54,9 +54,10 @@ export function settings(o:Settings,bind?:Action,run?:Run){
   const toggle=(id:keyof Settings,label:string)=>btn(id,label+'<b>'+(o[id]?s.on:s.off)+'</b>')
   const rs=run?.reality
   const can3d=hasTier(rs,'voxel3d')
+  const fppLock=isFppLocked(rs)
   const canReal=hasTier(rs,'realistic3d')
   const realLabel=canReal?(s.texPackLevels[o.texPack3d]+(o.texPack3d==='realistic'?' · '+s.effectsLevels[o.quality]:'')):s.lockedTag
-  const perspLabel=can3d?s.perspLevels[o.persp3d]:s.lockedTag
+  const perspLabel=fppLock?(s.perspLevels.first+' 🔒'):can3d?s.perspLevels[o.persp3d]:s.lockedTag
   const realityRows=realityOrder.map(id=>{
     const ok=hasTier(rs,id)
     return `<div class="reality-item ${ok?'unlocked':''}"><span>${tierLabel(id,o.lang)}</span><small>${ok?s.unlockedTag:tierHint(id,o.lang)}</small></div>`
@@ -75,8 +76,8 @@ export function settings(o:Settings,bind?:Action,run?:Run){
   ${btn('followSmooth',s.followSmooth+' <b>'+s.followSmoothLevels[o.followSmooth]+'</b>')}
   ${toggle('impactFrames',s.impactFrames)}${toggle('cinematics',s.cinematics)}
   ${toggle('fractureFx',s.fractureFx)}${toggle('fracture3d',s.fracture3d)}
-  ${btn('camera',s.camera+' <b>'+locView(o.lang,o.camera,views[o.camera])+'</b>')}
-  ${btn('persp3d',s.persp3d+' <b>'+perspLabel+'</b>',false,!can3d)}
+  ${btn('camera',s.camera+' <b>'+locView(o.lang,fppLock?'retro3d':o.camera,views[fppLock?'retro3d':o.camera])+(fppLock?' 🔒':'')+'</b>',false,fppLock)}
+  ${btn('persp3d',s.persp3d+' <b>'+perspLabel+'</b>',false,!can3d||fppLock)}
   <label class="row"><small>${s.fov3d} ${o.fov3d}°</small><input data-vol="fov3d" type="range" min="62" max="98" value="${o.fov3d}"></label>
   <label class="row"><small>${s.sens3d} ${o.sens3d.toFixed(1)}×</small><input data-vol="sens3d" type="range" min="4" max="20" value="${Math.round(o.sens3d*10)}"></label>
   ${toggle('comfort3d',s.comfort3d)}

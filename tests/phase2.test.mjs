@@ -79,5 +79,5 @@ test('FPP camera settings validate, preserve near-plane clearance, pitch clamp, 
   cam.togglePersp3d()
   assert.equal(cam.persp3d,'third')
   // Confirm freshReality() never exposes locked tiers
-  assert.deepEqual(freshReality(),{version:1,unlocked:['classic2d']})
+  assert.deepEqual(freshReality(),{version:1,unlocked:['classic2d'],fppLocked:false})
 })

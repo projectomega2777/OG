@@ -5,16 +5,19 @@ import {chapter} from './data.ts'
 import type {Lang} from './save.ts'
 import type {View} from './camera.ts'
 
-export type RealityTier = 'classic2d' | 'cinematic25d' | 'voxel3d' | 'realistic3d' | 'ultra3d'
+export type RealityTier = 'classic2d' | 'cinematic25d' | 'voxel3d' | 'realistic3d' | 'cosmic3d' | 'neon3d' | 'ultra3d'
 
 export interface RealityState {
   version: 1
   unlocked: RealityTier[]
+  fppLocked?: boolean
 }
 
 export interface RealitySpec {
   id: RealityTier
-  stageGate: string | null // null = unlocked at start; '__dev__' = prototype pending
+  stageGate: string | null // null = unlocked at start; '__dev__' = prototype pending creator approval
+  fppOnly?: boolean
+  world?: 'thalos' | 'veyra'
   nameEn: string
   nameHi: string
   descEn: string
@@ -23,7 +26,8 @@ export interface RealitySpec {
   hintHi: string
 }
 
-export const realityOrder: RealityTier[] = ['classic2d', 'cinematic25d', 'voxel3d', 'realistic3d', 'ultra3d']
+export const FPP_LOCK_STAGE = 'relay' // World 3 (Thalos) entry locks FPP through chapter end.
+export const realityOrder: RealityTier[] = ['classic2d', 'cinematic25d', 'voxel3d', 'realistic3d', 'cosmic3d', 'neon3d', 'ultra3d']
 
 export const realitySpecs: Record<RealityTier, RealitySpec> = {
   classic2d: {
@@ -66,6 +70,30 @@ export const realitySpecs: Record<RealityTier, RealitySpec> = {
     descHi: 'उन्नत टेक्सचर, फ़िल्टर की गई छायाएँ और पानी की गहराई वाला 3D पैक।',
     hintHi: 'कमांडर इवारा की ब्रीफ़िंग पूरी करें और एवेन से प्रस्थान करें।'
   },
+  cosmic3d: {
+    id: 'cosmic3d',
+    stageGate: '__dev__',
+    fppOnly: true,
+    world: 'thalos',
+    nameEn: 'Thalos · Cosmic Anime FPP (In Development)',
+    nameHi: 'थालोस · कॉस्मिक एनीमे FPP (विकास में)',
+    descEn: 'Planned FPP-only Cosmic Anime visual identity for World 3 (separate approval pending; playable FPP fallback active).',
+    hintEn: 'In development — awaiting creator approval of isolated visual pack.',
+    descHi: 'विश्व 3 के लिए प्रस्तावित FPP-ओनली कॉस्मिक एनीमे शैली (अनुमोदन प्रतीक्षित; FPP फ़ॉलबैक सक्रिय)।',
+    hintHi: 'विकास में — अलग विज़ुअल पैक अनुमोदन प्रतीक्षित।'
+  },
+  neon3d: {
+    id: 'neon3d',
+    stageGate: '__dev__',
+    fppOnly: true,
+    world: 'veyra',
+    nameEn: 'Veyra · Neon Anime FPP (In Development)',
+    nameHi: 'वेरा · नियॉन एनीमे FPP (विकास में)',
+    descEn: 'Planned FPP-only Neon Anime visual identity for World 4 (separate approval pending; playable FPP fallback active).',
+    hintEn: 'In development — awaiting creator approval of isolated visual pack.',
+    descHi: 'विश्व 4 के लिए प्रस्तावित FPP-ओनली नियॉन एनीमे शैली (अनुमोदन प्रतीक्षित; FPP फ़ॉलबैक सक्रिय)।',
+    hintHi: 'विकास में — अलग विज़ुअल पैक अनुमोदन प्रतीक्षित।'
+  },
   ultra3d: {
     id: 'ultra3d',
     stageGate: '__dev__',
@@ -79,14 +107,26 @@ export const realitySpecs: Record<RealityTier, RealitySpec> = {
 }
 
 export function freshReality(): RealityState {
-  return { version: 1, unlocked: ['classic2d'] }
+  return { version: 1, unlocked: ['classic2d'], fppLocked: false }
 }
 
 export function allPlayableReality(): RealityState {
-  return { version: 1, unlocked: ['classic2d', 'cinematic25d', 'voxel3d', 'realistic3d'] }
+  return { version: 1, unlocked: ['classic2d', 'cinematic25d', 'voxel3d', 'realistic3d'], fppLocked: false }
 }
 
 const stageIndex = (id: string) => chapter.findIndex(s => s.id === id)
+const devOnly = (t: RealityTier) => realitySpecs[t].stageGate === '__dev__'
+
+export function shouldLockFpp(stageId: string, done = false): boolean {
+  if (done) return false
+  const idx = stageIndex(stageId)
+  const lockIdx = stageIndex(FPP_LOCK_STAGE)
+  return idx >= 0 && lockIdx >= 0 && idx >= lockIdx
+}
+
+export function isFppLocked(state: RealityState | undefined): boolean {
+  return Boolean(state?.fppLocked)
+}
 
 export function earnedTiersForStage(stageId: string, done = false): RealityTier[] {
   const out: RealityTier[] = ['classic2d']
@@ -103,10 +143,11 @@ export function earnedTiersForStage(stageId: string, done = false): RealityTier[
 
 export function migrateReality(raw: Partial<RealityState> | undefined, stageId: string, done = false): RealityState {
   const valid = Array.isArray(raw?.unlocked)
-    ? raw.unlocked.filter((t): t is RealityTier => realityOrder.includes(t) && t !== 'ultra3d')
+    ? raw.unlocked.filter((t): t is RealityTier => realityOrder.includes(t) && !devOnly(t))
     : []
   const set = new Set<RealityTier>(['classic2d', ...valid, ...earnedTiersForStage(stageId, done)])
-  return { version: 1, unlocked: realityOrder.filter(t => set.has(t)) }
+  const fppLocked = done ? false : Boolean(raw?.fppLocked || shouldLockFpp(stageId, done))
+  return { version: 1, unlocked: realityOrder.filter(t => set.has(t)), fppLocked }
 }
 
 // Advances unlock list strictly by canonical quest progress. Returns newly unlocked tiers (for toast/banner).
@@ -119,13 +160,14 @@ export function syncRealityUnlocks(state: RealityState, stageId: string, done = 
       fresh.push(t)
     }
   }
+  state.fppLocked = done ? false : Boolean(state.fppLocked || shouldLockFpp(stageId, done))
   state.unlocked.sort((a, b) => realityOrder.indexOf(a) - realityOrder.indexOf(b))
   return fresh
 }
 
 export function hasTier(state: RealityState | undefined, tier: RealityTier): boolean {
   if (tier === 'classic2d') return true
-  if (tier === 'ultra3d') return false
+  if (devOnly(tier)) return false
   return Boolean(state?.unlocked?.includes(tier))
 }
 
@@ -134,6 +176,7 @@ export function viewTier(view: View): RealityTier {
 }
 
 export function unlockedViews(state: RealityState | undefined): View[] {
+  if (isFppLocked(state)) return ['retro3d']
   const list: View[] = ['exploration']
   if (hasTier(state, 'cinematic25d')) list.push('cinematic')
   if (hasTier(state, 'voxel3d')) list.push('retro3d')
@@ -141,6 +184,7 @@ export function unlockedViews(state: RealityState | undefined): View[] {
 }
 
 export function nextUnlockedView(current: View, state: RealityState | undefined): View {
+  if (isFppLocked(state)) return 'retro3d'
   const list = unlockedViews(state)
   if (list.length <= 1) return 'exploration'
   const i = list.indexOf(current)
