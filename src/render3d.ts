@@ -14,7 +14,7 @@ import {buildTextureBank,type TexKey,type TexPack3D} from './textures3d.ts'
 import {buildWorldMesh,VSTRIDE,type WorldMesh} from './mesh3d.ts'
 import {timeOfDay,type TimePhase} from './lighting.ts'
 import {liveNpcPos,gardenPlots,parcelSpot,observatoryConsole,watchtowerConsole,localInspects} from './daily.ts'
-import {blades,coats} from './equipment.ts'
+import {blades,fists,coats,activeMeleeKey} from './equipment.ts'
 import {armored,shielding} from './enemies.ts'
 import {distance} from './physics.ts'
 import type {Camera3DState} from './math3d.ts'
@@ -879,9 +879,26 @@ export class Render3D {
       const yaw=g.cam.yaw,swing=anim.pose==='strike'?Math.sin(anim.progress*Math.PI):0
       const bob=motion&&!g.cam.comfort3d?Math.sin(p.run||0)*(p.sprinting?1.2:0.55):0
       const fwdX=Math.cos(yaw),fwdZ=Math.sin(yaw),rgtX=-fwdZ,rgtZ=fwdX
-      const hx=p.x+fwdX*(10+swing*6)+rgtX*(6-swing*3)
-      const hy=23+bob-swing*2.2
-      const hz=p.y+fwdZ*(10+swing*6)+rgtZ*(6-swing*3)
+      const melee=activeMeleeKey(g.run)
+      const isFists=melee==='fists'&&g.run.activeWeapon!=='sidearm'
+      const hx=p.x+fwdX*(10+swing*6.5)+rgtX*(6-swing*3.2)
+      const hy=23+bob-swing*1.8
+      const hz=p.y+fwdZ*(10+swing*6.5)+rgtZ*(6-swing*3.2)
+      if(isFists){
+        // First-person unarmed gloved fists (zero floating sword or gun!)
+        const alt=g.p.combo===2?-1:1
+        const rx=p.x+fwdX*(8.8+(alt>0?swing*7.5:0))+rgtX*(5.2-(alt>0?swing*2.2:0))
+        const ry=22.4+bob*.8+(alt>0?swing*.8:0)
+        const rz=p.y+fwdZ*(8.8+(alt>0?swing*7.5:0))+rgtZ*(5.2-(alt>0?swing*2.2:0))
+        const lx=p.x+fwdX*(8.8+(alt<0?swing*7.5:0))-rgtX*(5.2-(alt<0?swing*2.2:0))
+        const ly=22.4+bob*.8+(alt<0?swing*.8:0)
+        const lz=p.y+fwdZ*(8.8+(alt<0?swing*7.5:0))-rgtZ*(5.2-(alt<0?swing*2.2:0))
+        d.obox(rx,ry,rz,yaw,0,0,0,2.8,2.6,3.4,hexRGB('#694534'))
+        d.obox(lx,ly,lz,yaw,0,0,0,2.8,2.6,3.4,hexRGB('#694534'))
+        if(swing>0.2)u.diamond(alt>0?rx+fwdX*2.4:lx+fwdX*2.4,(alt>0?ry:ly)+.4,alt>0?rz+fwdZ*2.4:lz+fwdZ*2.4,1.3,hexRGB('#fff3d6'))
+        u.diamond(lx-rgtX*1.3,ly+1.2+Math.sin(t*3)*.3,lz-rgtZ*1.3,1.0,hexRGB('#5cf6f4'))
+        return
+      }
       const bladeHex=blades[g.run.loadout?.blade||'pulse'].color
       d.obox(hx,hy,hz,yaw-swing*.65,0,0,0,1.6,1.6,g.run.activeWeapon==='sidearm'?5.5:11,hexRGB('#302634'))
       u.obox(hx+fwdX*4,hy+.8,hz+fwdZ*4,yaw-swing*.65,0,0,0,1.1,1.1,g.run.activeWeapon==='sidearm'?2.5:8.5,hexRGB(bladeHex))
@@ -983,12 +1000,13 @@ export class Render3D {
       if(!right)continue
       const wx=p.x-sn*x+cs*handZ,wz=p.y+cs*x+sn*handZ
       u.diamond(wx-sn*2,handY+1,wz+cs*2,1.95,prism)
-      if(pose==='recoil'){
+      if(pose==='recoil'&&g.run.sidearmUnlocked){
         box(x,handY,handZ+2,3,4,3,leather)
         box(x,handY+1.7,handZ+4,3.2,2.8,9,silver,-kick*.35)
         if(progress<.26)u.diamond(wx+cs*10,handY+2+2*kick,wz+sn*10,3,hexRGB('#ffebbd'))
-      }else if(strike||parry||anim.victory||(!down&&anim.drawBias>.5)){
-        const blade=g.run.loadout.blade
+      }else if((strike||parry||anim.victory||(!down&&anim.drawBias>.5))&&activeMeleeKey(g.run)!=='fists'){
+        const blade=activeMeleeKey(g.run)
+        if(blade==='fists')continue
         const len=blade==='pike'?30:blade==='tonfa'?12:22
         const turn=yaw+(parry?-.88:blade==='pike'?0:strike?cut:.25)+anim.bodyTwist
         const pitch=parry?-.8:strike?-.13+drive*.24+anim.bladeLift:anim.victory?-.95:.52
@@ -1494,9 +1512,15 @@ export class Render3D {
   }
 
   private emitSlash(s:SlashFx){
-    const spec=blades[s.blade],p=1-s.t/s.max
+    const spec=s.blade==='fists'?fists:blades[s.blade],p=1-s.t/s.max
     const col=hexRGB(s.step===3?'#ffcb79':spec.color)
     const u=this.dynUnlit
+    if(s.blade==='fists'){
+      // Kinetic 3D punch shockwave ring / impact diamond (clearly unarmed!)
+      const r=s.r*(.35+.55*p),ex=s.x+Math.cos(s.a)*r,ez=s.y+Math.sin(s.a)*r
+      u.diamond(ex,19,ez,s.step===3?6.5+p*3.5:3.8+p*2.2,col)
+      return
+    }
     const sweep=spec.arc*(s.step===3?1.15:1)
     const flip=s.step===2?-1:1
     const start=s.a-sweep*.5*flip,end=start+sweep*(.35+.65*p)*flip

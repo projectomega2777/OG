@@ -104,10 +104,11 @@ try{
     }
     if(s.id==='awakening'&&dist<72){await tap('KeyF');continue}
     const [x,y]=s.path.find(([x,y])=>Math.hypot(p.x-x,p.y-y)>13)||[target.x,target.y]
-    const dx=x-p.x,dy=y-p.y,move=!foes.length||dist>42
-    await keys(foes.length&&'KeyJ',move&&Math.abs(dx)>3&&(dx>0?'KeyD':'KeyA'),move&&Math.abs(dy)>3&&(dy>0?'KeyS':'KeyW'))
+    const meleeDist=s.activeWeapon==='fists'?36:47
+    const dx=x-p.x,dy=y-p.y,move=!foes.length||dist>(s.activeWeapon==='fists'?28:42)
+    await keys(foes.length&&s.sidearmUnlocked&&'KeyJ',move&&Math.abs(dx)>3&&(dx>0?'KeyD':'KeyA'),move&&Math.abs(dy)>3&&(dy>0?'KeyS':'KeyW'))
     if(foes.length){
-      if(!p.swing&&(s.id==='mirror'?s.bolts.some(b=>!b.good&&Math.hypot(b.x-p.x,b.y-p.y)<47):dist<47)){
+      if(!p.swing&&(s.id==='mirror'?s.bolts.some(b=>!b.good&&Math.hypot(b.x-p.x,b.y-p.y)<47):dist<meleeDist)){
         if(boss&&p.stamina>=44&&!p.specialCd)await key.press('KeyU')
         else if(p.stamina>=26&&!p.heavyCd&&foes.some(f=>f.role==='guard'&&!f.open))await key.press('KeyL')
         else await key.press('KeyK')

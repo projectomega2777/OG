@@ -2,7 +2,7 @@ import type {Game} from './game.ts'
 import type {Input} from './player.ts'
 import {angle,distance,slide,visible} from './physics.ts'
 import {armored,shielding,type Enemy} from './enemies.ts'
-import {blades,relics} from './equipment.ts'
+import {blades,fists,relics,activeMeleeKey,activeMeleeSpec} from './equipment.ts'
 import {inResonanceWindow,triggerFractureBreak} from './fracture.ts'
 import {emitImpact,type ImpactMotif} from './impact.ts'
 export interface Bolt {x:number;y:number;vx:number;vy:number;good:boolean;damage:number;life:number}
@@ -29,9 +29,9 @@ function hit(g:Game,e:Enemy,dmg:number,source:'gun'|'blade'|'burst'|'return',kno
   if(!e.boss&&e.role!=='target'&&e.role!=='turret'&&knock>0){
     slide(g.m,e,Math.cos(fromAngle)*knock,Math.sin(fromAngle)*knock,9)
   }
-  const bladeMotif:ImpactMotif=g.run.loadout.blade in blades?g.run.loadout.blade:'pulse'
+  const meleeKey=activeMeleeKey(g.run)
   const motif:ImpactMotif=e.role==='warden'?'warden':e.role==='sentinel'?'sentinel'
-    :source==='burst'?'relic':source==='return'?'parry':source==='gun'?'sidearm':bladeMotif
+    :source==='burst'?'relic':source==='return'?'parry':source==='gun'?'sidearm':meleeKey
   let crossedBossPhase=false
   if(e.boss&&e.phase<3&&e.hp<=e.max*(3-e.phase)/3){
     e.hp=e.max*(3-e.phase)/3;e.phase++;e.warning=e.charge=0;e.step=e.phase-1;e.wait=.3
@@ -60,10 +60,11 @@ function hit(g:Game,e:Enemy,dmg:number,source:'gun'|'blade'|'burst'|'return',kno
   }
 }
 export function combat(g:Game,i:Input,dt:number){
-  const p=g.p,bladeKey=g.run.loadout.blade in blades?g.run.loadout.blade:'pulse'
-  const blade=blades[bladeKey],power=relics[g.run.loadout.power]
-  const mouseMelee=Boolean(i.mouse)&&g.run.activeWeapon&&g.run.activeWeapon!=='sidearm'
-  const mouseFire=Boolean(i.mouse)&&!mouseMelee
+  const p=g.p,bladeKey=activeMeleeKey(g.run),blade=activeMeleeSpec(g.run)
+  const power=relics[g.run.loadout.power]
+  const sidearmReady=Boolean(g.run.sidearmUnlocked)
+  const mouseFire=Boolean(i.mouse)&&sidearmReady&&g.run.activeWeapon==='sidearm'
+  const mouseMelee=Boolean(i.mouse)&&!mouseFire
   g.energy=Math.min(100,g.energy+dt*power.charge)
   if(i.press.has('burst')&&g.run.relic&&g.energy>=100){
     g.energy=0;g.pulse=.52;p.inv=1.15;g.sound('burst');g.shake=5
@@ -71,7 +72,7 @@ export function combat(g:Game,i:Input,dt:number){
     g.bolts=[];g.strikes=[]
   }
   if((i.press.has('special')&&!p.swing&&!p.specialCd&&p.stamina>=blade.specialCost)){
-    // Unique weapon-specific Stamina Special move!
+    // Unique weapon-specific (or unarmed Palm Breaker) Stamina Special move!
     p.stamina-=blade.specialCost;p.staminaDelay=.35;p.specialCd=.85
     p.swing=blade.cooldown*1.12;p.swingSpan=p.swing;p.combo=3;p.comboTimer=.8;p.squash=.62
     if(i.mouse)p.dir=angle(p,g.cam.aim(i.mouse))
@@ -80,7 +81,17 @@ export function combat(g:Game,i:Input,dt:number){
       if(near)p.dir=angle(p,near)
     }
     g.sound('bladeHeavy');markTut(g,'combo')
-    if(bladeKey==='pulse'){
+    if(bladeKey==='fists'){
+      // Palm Breaker: kinetic close-range shockwave that breaks shields & sends foes flying!
+      slide(g.m,p,Math.cos(p.dir)*18,Math.sin(p.dir)*18)
+      g.shake=3.5;g.parryFx.push({x:p.x+Math.cos(p.dir)*12,y:p.y+Math.sin(p.dir)*12-10,t:.24})
+      g.slashFx.push({x:p.x,y:p.y,a:p.dir,r:62,t:.24,max:.24,blade:'fists',step:3})
+      g.fx(p.x+Math.cos(p.dir)*14,p.y+Math.sin(p.dir)*14-10,'#fff3d6',14)
+      for(const e of g.foes)if(distance(e,p)<62&&visible(g.m,p,e)){
+        if(!e.boss)e.charge=0;e.open=2.0
+        hit(g,e,5,'blade',34,angle(p,e),3)
+      }
+    }else if(bladeKey==='pulse'){
       // Arc Wave: piercing short-range crescent projectile!
       g.fire(p,p.dir,290,true,6)
       g.slashFx.push({x:p.x,y:p.y,a:p.dir,r:blade.reach+14,t:.26,max:.26,blade:bladeKey,step:3})
@@ -122,17 +133,17 @@ export function combat(g:Game,i:Input,dt:number){
       const near=g.foes.filter(e=>distance(p,e)<blade.reach+30&&visible(g.m,p,e)).sort((a,b)=>distance(a,p)-distance(b,p))[0]
       if(near)p.dir=angle(p,near)
     }
-    if(bladeKey==='sabre')slide(g.m,p,Math.cos(p.dir)*18,Math.sin(p.dir)*18)
-    const reach=bladeKey==='pike'?86:blade.reach+14
+    if(bladeKey==='sabre'||bladeKey==='fists')slide(g.m,p,Math.cos(p.dir)*(bladeKey==='fists'?14:18),Math.sin(p.dir)*(bladeKey==='fists'?14:18))
+    const reach=bladeKey==='pike'?86:bladeKey==='fists'?50:blade.reach+14
     const dmg=Math.round(blade.damage*blade.heavyMult)
-    const knock=bladeKey==='tonfa'?38:Math.round(blade.knock*1.65)
+    const knock=bladeKey==='tonfa'?38:bladeKey==='fists'?32:Math.round(blade.knock*1.65)
     g.slashFx.push({x:p.x,y:p.y,a:p.dir,r:reach,t:.26,max:.26,blade:bladeKey,step:3})
     g.sound('bladeHeavy');markTut(g,'melee');markTut(g,'combo')
     for(const e of g.foes){
       const d=distance(e,p),inArc=blade.arc>=Math.PI||angleDiff(angle(p,e),p.dir)<=blade.arc/2+.4||d<26
       if(d<reach&&inArc&&visible(g.m,p,e)){
         if(!e.boss)e.charge=0
-        e.open=Math.max(e.open,bladeKey==='tonfa'?2.4:1.9)
+        e.open=Math.max(e.open,bladeKey==='tonfa'?2.4:bladeKey==='fists'?2.1:1.9)
         const tip=('tipBonus' in blade&&blade.tipBonus&&d>=46)?blade.tipBonus:0
         hit(g,e,dmg+tip,'blade',knock,angle(p,e),2)
       }
@@ -177,7 +188,8 @@ export function combat(g:Game,i:Input,dt:number){
       }
     }
   }
-  if((i.held.has('fire')||i.press.has('fire')||mouseFire)&&!p.shot&&!p.dodge&&p.swing<.34){
+  // Strict progression gate: Envoy Sidearm / ranged fire cannot be bypassed before unlock!
+  if(sidearmReady&&(i.held.has('fire')||i.press.has('fire')||mouseFire)&&!p.shot&&!p.dodge&&p.swing<.34){
     if(i.mouse)p.dir=angle(p,g.cam.aim(i.mouse))
     else{
       const aim=g.foes.filter(e=>distance(p,e)<235&&visible(g.m,p,e)).sort((a,b)=>distance(a,p)-distance(b,p))[0]
@@ -193,7 +205,7 @@ export function combat(g:Game,i:Input,dt:number){
     if(!b.good&&p.swing>0&&distance(b,p)<(bladeKey==='tonfa'?58:49)){
       const elapsed=Math.max(0,(p.combo===3?blade.cooldown*.92:blade.cooldown)-p.swing)
       if(elapsed<blade.reflect+.05){
-        b.vx*=-2;b.vy*=-2;b.good=true;b.damage=bladeKey==='tonfa'?7:5;g.points+=35
+        b.vx*=-2;b.vy*=-2;b.good=true;b.damage=bladeKey==='tonfa'?7:bladeKey==='fists'?6:5;g.points+=35
         markTut(g,'parry')
         if(inResonanceWindow(g.fracture))triggerFractureBreak(g,'PARRY')
         g.parryFx.push({x:p.x,y:p.y-12,t:.26})

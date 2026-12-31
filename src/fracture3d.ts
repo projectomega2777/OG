@@ -4,7 +4,7 @@
 import type {Game} from './game.ts'
 import type {Camera} from './camera.ts'
 import type {Lang} from './save.ts'
-import {blades} from './equipment.ts'
+import {blades,fists} from './equipment.ts'
 import {
   FRACTURE_ENTER_DUR,FRACTURE_EXIT_DUR,FRACTURE_WINDOW,
   inResonanceWindow,renderFracture,type AssetLookup
@@ -241,7 +241,7 @@ export function renderFracture3D(
   // 3D NICRIS (coat, cape, head, weapon)
   const p=g.p
   const active=g.run.activeWeapon
-  const bladeCol=active&&active!=='sidearm'?blades[active].color:'#7efaf1'
+  const bladeCol=active&&active!=='sidearm'?(active==='fists'?fists.color:blades[active].color):'#7efaf1'
   draw(ctx.box,p.x,p.y,16,18,14,24,'#303049','#8e66fe',0.05,p.dir)
   draw(ctx.box,p.x-Math.cos(p.dir)*11,p.y-Math.sin(p.dir)*11,16,16,6,22,'#8e66fe','#c394ff',0.15,p.dir)
   draw(ctx.box,p.x,p.y,34,13,13,13,'#c88163','#f2f6ff',0.05,p.dir)

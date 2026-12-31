@@ -20,7 +20,8 @@ test('a strike hits immediately and switching mid-swing neither cancels nor repe
   const foe=enemy('r',739,528,0)
   g.foes.push(foe)
   g.step(dt,input('strike'))
-  assert.equal(foe.hp,2)
+  // Unarmed starting strike deals 3 dmg (rusher hp 6 -> 3)
+  assert.equal(foe.hp,3)
   assert.equal(foe.reaction,.24)
   assert.ok(foe.x>739)
   let prev=heroPose(g)
@@ -33,7 +34,7 @@ test('a strike hits immediately and switching mid-swing neither cancels nor repe
     assert.ok(next.progress>prev.progress)
     prev=next
   }
-  assert.equal(foe.hp,2)
+  assert.equal(foe.hp,3)
   assert.equal(g.slashFx.length,1)
 })
 test('defeated actors have no agency and stand only after a live retry',()=>{
@@ -70,6 +71,7 @@ test('parry, recoil and post-hit recovery sample the real timers',()=>{
   assert.equal(heroPose(g).pose,'parry')
   assert.ok(g.bolts[0].good)
   for(let i=0;i<72;i++)g.step(dt,input())
+  g.run.sidearmUnlocked=true;g.run.activeWeapon='sidearm'
   g.step(dt,input('fire'))
   assert.equal(heroPose(g).pose,'recoil')
   g.hurt(11)

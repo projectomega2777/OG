@@ -2,7 +2,7 @@ import {fallDuration,riseDuration,heroPose} from './combatMotion.ts'
 import './style.css'
 import {pos} from './world.ts'
 import {chapter,allStages,commissions,type Beat} from './data.ts'
-import {blades,weaponSlots,type WeaponSlot} from './equipment.ts'
+import {blades,sidearmUnlockStage,weaponSlots,weaponUnlocked,type WeaponSlot} from './equipment.ts'
 import {Game} from './game.ts'
 import {Cinema} from './cinema.ts'
 import {chart,Render} from './render.ts'
@@ -74,16 +74,16 @@ realityToast.onclick=e=>{
 }
 
 function unlockedSlots():WeaponSlot[]{
-  return weaponSlots.filter(s=>s==='sidearm'||run.unlockedBlades.includes(s))
+  return weaponSlots.filter(s=>weaponUnlocked(run,s))
 }
 function selectWeapon(slot:WeaponSlot,announce=true){
-  if(slot!=='sidearm'&&!run.unlockedBlades.includes(slot)){
+  if(!weaponUnlocked(run,slot)){
     if(announce&&g)g.info(weaponSlotNames[opts.lang][slot]+' · '+weaponLockHint[opts.lang][slot])
     sound.play('clang')
     return false
   }
   run.activeWeapon=slot
-  if(slot!=='sidearm')run.loadout.blade=slot
+  if(slot!=='sidearm'&&slot!=='fists')run.loadout.blade=slot
   run.tutSteps??=[]
   if(!run.tutSteps.includes('swap'))run.tutSteps.push('swap')
   store();updateHotbar()
@@ -94,7 +94,7 @@ function selectWeapon(slot:WeaponSlot,announce=true){
 function cycleWeapon(dir:1|-1){
   const list=unlockedSlots()
   if(list.length<2)return
-  const cur=Math.max(0,list.indexOf(run.activeWeapon||'sidearm'))
+  const cur=Math.max(0,list.indexOf(run.activeWeapon||'fists'))
   selectWeapon(list[(cur+dir+list.length)%list.length])
 }
 function updateHotbar(){
@@ -286,9 +286,10 @@ function load(retry=false,camera=new Camera(effectiveView())){
 function start(r:Run){
   run=structuredClone(r)
   run.orders??=[]
-  run.unlockedBlades??=['pulse']
+  run.unlockedBlades??=[]
+  run.sidearmUnlocked??=false
   run.visited??=['aven']
-  run.activeWeapon??='sidearm'
+  run.activeWeapon=run.activeWeapon&&weaponUnlocked(run,run.activeWeapon)?run.activeWeapon:'fists'
   run.seenScenes??=[]
   run.tasks??=[]
   run.tutSteps??=[]
@@ -474,8 +475,13 @@ function unlockBladesFor(stageId:string){
   for(const k of ['pulse','sabre','tonfa','pike'] as const){
     if(blades[k].unlockStage===stageId&&!run.unlockedBlades.includes(k)){
       run.unlockedBlades.push(k)
+      if(k==='pulse'&&run.activeWeapon==='fists'){run.activeWeapon='pulse';run.loadout.blade='pulse'}
       unlocked=bladeNames[opts.lang][k]
     }
+  }
+  if(stageId===sidearmUnlockStage&&!run.sidearmUnlocked){
+    run.sidearmUnlocked=true
+    unlocked=weaponSlotNames[opts.lang].sidearm
   }
   return unlocked
 }
@@ -696,7 +702,7 @@ window.onkeydown=e=>{
     else if(code==='KeyR'&&g.cam.mode==='retro3d')g.cam.resetYaw()
     else if(!a&&g.cam.mode==='retro3d'&&(code==='Equal'||code==='NumpadAdd'))g.cam.zoomRear(-.12)
     else if(!a&&g.cam.mode==='retro3d'&&(code==='Minus'||code==='NumpadSubtract'))g.cam.zoomRear(.12)
-    else if(/^Digit[1-5]$/.test(code)){
+    else if(/^Digit[1-6]$/.test(code)){
       const slot=weaponSlots[Number(code.slice(5))-1]
       if(slot)selectWeapon(slot)
     }
@@ -858,7 +864,7 @@ if(location.search.includes('qa=1')){
     target:g&&{...g.target},
     path:g?.path.map(p=>[...p]),focus:g?.focus,zone:g?.stage.region,room:g?.m.room,bolts:g?.bolts.map(b=>({...b})),
     foes:g?.foes.map(e=>({...e})),t:g?.t,run:structuredClone(run),line:dialogue[idx]?.id,energy:g?.energy,
-    lang:opts.lang,blade:run.loadout.blade,activeWeapon:run.activeWeapon,unlockedBlades:[...run.unlockedBlades],
+    lang:opts.lang,blade:run.loadout.blade,activeWeapon:run.activeWeapon,unlockedBlades:[...run.unlockedBlades],sidearmUnlocked:Boolean(run.sidearmUnlocked),
     trailOn:g?.trailOn,minimap:{visible:!minimapWrap.hidden,on:opts.minimap,size:opts.minimapSize,zoom:opts.minimapZoom},
     autoFollow:{on:opts.autoFollow3d,smooth:opts.followSmooth,override:g?.cam.manualOverride||0},
     seenScenes:[...run.seenScenes],tasks:[...run.tasks],

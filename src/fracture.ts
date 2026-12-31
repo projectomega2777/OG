@@ -5,7 +5,7 @@
 import type {Game} from './game.ts'
 import type {Camera} from './camera.ts'
 import type {Enemy} from './enemies.ts'
-import {blades} from './equipment.ts'
+import {blades,fists} from './equipment.ts'
 import {distance} from './physics.ts'
 import type {Lang} from './save.ts'
 
@@ -355,7 +355,7 @@ export function renderFracture(
 
   // Weapon-specific illustrated slash ribbons & shockcones
   for(const s of g.slashFx){
-    const spec=blades[s.blade],p=1-s.t/s.max
+    const spec=s.blade==='fists'?fists:blades[s.blade],p=1-s.t/s.max
     const sx=cx(s.x),sy=cy(s.y)-24
     const flip=s.step===2?-1:1
     const arc=spec.arc*(s.step===3?1.22:1)
@@ -621,7 +621,7 @@ function drawCelNicris(c:CanvasRenderingContext2D,g:Game,x:number,y:number,t:num
     }
     c.restore()
   }else{
-    const spec=blades[active]
+    const spec=active==='fists'?fists:blades[active]
     c.save();c.translate(handX,handY);c.rotate(armAng+(p.swing>0?0.35:-0.2))
     c.fillStyle=spec.color;c.strokeStyle='#100c20';c.lineWidth=3
     c.beginPath();c.moveTo(0,-3);c.lineTo(34,-5);c.lineTo(42,0);c.lineTo(34,4);c.lineTo(0,3);c.closePath()

@@ -41,6 +41,7 @@ test('heroAnim covers all states and all 4 melee blades cleanly across view swit
   // Verify every unlocked blade produces distinct feel parameters while keeping pose 'strike'
   const twists=new Set()
   for(const b of bladeKeys){
+    g.run.unlockedBlades=[...bladeKeys]
     g.run.loadout.blade=b
     g.run.activeWeapon=b
     g.p.swing=0.2;g.p.swingSpan=0.35

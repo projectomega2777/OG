@@ -41,7 +41,7 @@ test('distinct fictional melee weapons have unique stats, 3-hit combos and wider
   assert.ok(blades.tonfa.reflect>blades.pulse.reflect)
 
   // Verify 3-step combo progression & finisher damage bonus
-  const run=fresh();run.loadout.blade='pulse';run.unlockedBlades=[...bladeKeys]
+  const run=fresh();run.loadout.blade='pulse';run.unlockedBlades=[...bladeKeys];run.activeWeapon='pulse'
   const g=new Game(allStages.find(s=>s.id==='trial'),run,()=>{})
   const dummy=enemy('g',g.p.x+24,g.p.y,0);dummy.hp=dummy.max=100;dummy.open=5
   g.foes=[dummy]
@@ -61,7 +61,7 @@ test('distinct fictional melee weapons have unique stats, 3-hit combos and wider
   assert.equal(91-dummy.hp,6,'3rd combo finisher deals bonus damage')
 
   // Verify Rift Tonfas reflect enemy bolt from farther away than Pulse Blade
-  const rt=fresh();rt.loadout.blade='tonfa';rt.unlockedBlades=[...bladeKeys]
+  const rt=fresh();rt.loadout.blade='tonfa';rt.unlockedBlades=[...bladeKeys];rt.activeWeapon='tonfa'
   const gt=new Game(allStages.find(s=>s.id==='trial'),rt,()=>{})
   gt.fire({x:gt.p.x-53,y:gt.p.y},0,20,false,10)
   tick(gt,2,[],['strike'])
@@ -160,7 +160,7 @@ test('expanded Aven neighborhood connects new districts, 6 bridges, neighbors an
 })
 
 test('left-click attacks with selected hotbar weapon (ranged sidearm vs directional melee blade)',()=>{
-  const r=fresh();r.activeWeapon='pulse';r.loadout.blade='pulse'
+  const r=fresh();r.activeWeapon='pulse';r.loadout.blade='pulse';r.unlockedBlades=['pulse']
   const g=new Game(allStages.find(s=>s.id==='trial'),r,()=>{})
   const foe=enemy('r',g.p.x+28,g.p.y,0);foe.hp=foe.max=20
   g.foes=[foe]
@@ -169,10 +169,10 @@ test('left-click attacks with selected hotbar weapon (ranged sidearm vs directio
   assert.ok(foe.hp<20,'Melee click damages foe')
   assert.equal(g.p.shot,0,'Melee click does not fire sidearm')
 
-  const r2=fresh();r2.activeWeapon='sidearm'
+  const r2=fresh();r2.sidearmUnlocked=true;r2.activeWeapon='sidearm'
   const g2=new Game(allStages.find(s=>s.id==='trial'),r2,()=>{})
   g2.step(1/120,{held:new Set(),press:new Set(),mouse:{x:.7,y:.5}})
-  assert.ok(g2.p.shot>0,'Clicking with sidearm fires ranged bolt')
+  assert.ok(g2.p.shot>0,'Clicking with unlocked sidearm fires ranged bolt')
   assert.equal(g2.p.swing,0,'Sidearm click does not trigger melee')
 })
 

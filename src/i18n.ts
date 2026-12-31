@@ -118,8 +118,8 @@ export const uiStrings={
     cinematics:'Cinematics',fractureFx:'Alt Fracture (Exp)',fracture3d:'Fracture 3D (Beta)',
     scenesReplay:'Replay scenes',scenesTag:'In-Engine Fallback · Video slot pending',
     neighborDone:'Neighbor update noted',
-    tutScroll:'Scroll / 1–5 to switch weapons · Left-click attacks',
-    tutCombo:'Tap melee rapidly for a 3-hit combo · Parry orange bolts',
+    tutScroll:'Scroll / 1–6 to switch unlocked weapons · Left-click attacks',
+    tutCombo:'Tap K rapidly for a 3-hit combo · L heavy breaks shields · Parry orange attacks',
     tod:{morning:'Morning',day:'Day',evening:'Evening',night:'Night'},
     dailyTitle:'Morning & neighborhood',
     dailyGarden:'Water garden plants',dailyParcel:'Deliver estate parcel',dailyObserve:'Observatory sky sweep',dailyWatch:'Watchtower beacon check',dailyNotes:'Local notes',
@@ -133,7 +133,7 @@ export const uiStrings={
     back:'Back',restoreDefaults:'Restore defaults',
     envoyTraining:'Envoy training',
     guideP1:'Use the view button (or C) to cycle 2D Top-down, 2.5D Angled, and 3D Third-Person. In 3D, drag right-click or press [ / ] to orbit camera (R resets north). Press G for the interactive Star Map. Gold marks your objective. Blue doors lead indoors. Violet discoveries raise maximum health. Shoot crates to heal.',
-    guideP2:'Hold fire to track nearby enemies, or aim and shoot with the mouse. Light (K) chains 3-hit combos, dodge-counters right after Space, and parries bolts/charges. Heavy (L) breaks shields with stamina. Special (U) unleashes your weapon’s unique technique. Use 1–5 to swap weapons.',
+    guideP2:'Start unarmed with Fists [1]: Light (K) chains a 3-punch combo, Dodge-Counter right after Space, and timed Parry. Heavy (L) breaks shields with stamina; Special (U) triggers each style’s unique move. Blades and the Envoy Sidearm unlock through story milestones (use 1–6 to swap).',
     credits:'Credits',
     creditsBody:'Original story, world and characters by the creator of OG.<br>Temporary pixel scenery, characters, procedural star map and Web Audio effects are project-authored. Optional music and voice assets load cleanly when supplied.',
     creditsFonts:'Silkscreen and Space Grotesk • SIL Open Font License 1.1. Devanagari uses system fallback (Nirmala UI / Noto Sans Devanagari).',
@@ -191,7 +191,7 @@ export const uiStrings={
     relic:'Relic',warden:'Warden',sentinel:'Sentinel',phase:'Phase',
     savingOff:'Saving unavailable',
     armoryTitle:'Field armory',armoryTag:'NICRIS   /   Loadout',
-    armoryTip:'Unlock new fictional blades through story progress. Swap anytime with keys 1–4.',
+    armoryTip:'Unlock fictional weapons through story progress. Swap anytime with keys 1–6 (1=Fists, 6=Envoy Sidearm).',
     mapTip:'Map',pauseTip:'Pause',journalTip:'Journal',
     cameraAria:'Camera',switchTo:'Switch to',
     boardTip:'Board',
@@ -226,8 +226,8 @@ export const uiStrings={
     cinematics:'सिनेमैटिक्स',fractureFx:'फ़्रैक्चर (प्रयोगात्मक)',fracture3d:'फ़्रैक्चर 3D (बीटा)',
     scenesReplay:'दृश्य फिर देखें',scenesTag:'इन-इंजन दृश्य · वीडियो फ़ाइल लंबित',
     neighborDone:'पड़ोसी संदेश दर्ज हुआ',
-    tutScroll:'हथियार बदलने के लिए स्क्रॉल / 1–5 · बाएँ क्लिक से हमला',
-    tutCombo:'3-वार कॉम्बो के लिए तेज़ी से प्रहार करें · नारंगी शॉट पैरी करें',
+    tutScroll:'अनलॉक हथियार बदलने के लिए स्क्रॉल / 1–6 · बाएँ क्लिक से हमला',
+    tutCombo:'3-वार कॉम्बो के लिए तेज़ी से K दबाएँ · L भारी वार ढाल तोड़ता है · नारंगी वार पैरी करें',
     tod:{morning:'सुबह',day:'दिन',evening:'शाम',night:'रात'},
     dailyTitle:'सुबह के कार्य और पड़ोस',
     dailyGarden:'बगीचे के पौधों को पानी दें',dailyParcel:'एस्टेट पार्सल पहुँचाएँ',dailyObserve:'वेधशाला आकाश निरीक्षण',dailyWatch:'वॉचटावर बीकन जाँच',dailyNotes:'स्थानीय टिप्पणियाँ',
@@ -241,7 +241,7 @@ export const uiStrings={
     back:'वापस',restoreDefaults:'डिफ़ॉल्ट लौटाएँ',
     envoyTraining:'दूत प्रशिक्षण',
     guideP1:'व्यू बटन (या C) से 2D ऊपर से, 2.5D तिरछा और 3D तीसरा व्यक्ति दृश्य बदलें। 3D में कैमरा घुमाने के लिए राइट-क्लिक ड्रैग या [ / ] दबाएँ (R से उत्तर दिशा)। इंटरैक्टिव स्टार मैप के लिए G दबाएँ। सोना लक्ष्य दिखाता है। नीले दरवाज़े अंदर ले जाते हैं। बैंगनी खोजें अधिकतम स्वास्थ्य बढ़ाती हैं।',
-    guideP2:'गोली चलाने के लिए फ़ायर दबाए रखें या माउस से निशाना लगाएँ। हल्का वार (K) 3-वार कॉम्बो, डॉज-काउंटर और पैरी करता है। भारी वार (L) ढाल तोड़ता है और विशेष (U) हथियार की अनोखी तकनीक चलाता है। 1–5 से हथियार बदलें।',
+    guideP2:'मुक्कों [1] से शुरुआत करें: हल्का वार (K) 3-पंच कॉम्बो, डॉज-काउंटर और पैरी करता है। भारी वार (L) ढाल तोड़ता है और विशेष (U) अनोखी तकनीक चलाता है। कहानी में आगे बढ़ने पर तलवारें और साइडआर्म अनलॉक होते हैं (1–6 से बदलें)।',
     credits:'श्रेय',
     creditsBody:'मूल कहानी, दुनिया और पात्र OG के रचनाकार द्वारा बनाए गए हैं।<br>अस्थायी पिक्सेल दृश्य, पात्र, प्रोसीजरल स्टार मैप और Web Audio प्रभाव प्रोजेक्ट-निर्मित हैं। संगीत व वॉइस फ़ाइलें जोड़ने पर स्वतः चलेंगी।',
     creditsFonts:'Silkscreen और Space Grotesk • SIL Open Font License 1.1। देवनागरी के लिए सिस्टम फ़ॉन्ट (Nirmala UI / Noto Sans Devanagari)।',
@@ -299,7 +299,7 @@ export const uiStrings={
     relic:'रेलिक',warden:'वार्डन',sentinel:'सेंटिनल',phase:'चरण',
     savingOff:'सेव उपलब्ध नहीं',
     armoryTitle:'फ़ील्ड शस्त्रागार',armoryTag:'निक्रिस   /   उपकरण',
-    armoryTip:'कहानी आगे बढ़ने पर नए ब्लेड अनलॉक होते हैं। 1–4 कुंजियों से तुरंत बदलें।',
+    armoryTip:'कहानी आगे बढ़ने पर हथियार अनलॉक होते हैं। 1–6 कुंजियों से तुरंत बदलें (1=मुक्के, 6=साइडआर्म)।',
     mapTip:'नक़्शा',pauseTip:'रोकें',journalTip:'लॉग',
     cameraAria:'कैमरा',switchTo:'बदलें:',
     boardTip:'बोर्ड',
@@ -314,8 +314,8 @@ export const uiStrings={
 export const stageHi:Record<string,{title:string;goal:string;verb?:string;tip?:string}>={
   promise:{title:'एक और दिन',goal:'बगीचे में लीना से मिलें',tip:'[up] [left] [down] [right] चलें   [act] बात/प्रवेश   [dash] डॉज   [map] नक़्शा'},
   rook:{title:'दो रिपोर्टें',goal:'चौक पर रूक से मिलें',tip:'सुनहरे चिह्न का पालन करें। नीले दरवाज़े और बैंगनी खोजें वैकल्पिक हैं।'},
-  range:{title:'फ़ील्ड प्रशिक्षण',goal:'प्रैक्टिस रेंज साफ़ करें',tip:'लक्ष्य पर निशाना लगाने के लिए [fire] दबाए रखें या माउस से फ़ायर करें। [dash] बचें'},
-  trial:{title:'निकट रक्षा',goal:'प्रशिक्षण ड्रोन रोकें',tip:'[strike] पल्स ब्लेड · शॉट लौटाएँ और ढाल तोड़ें। नारंगी निशान हमले दर्शाते हैं।'},
+  range:{title:'फ़ील्ड प्रशिक्षण',goal:'प्रैक्टिस रेंज साफ़ करें',tip:'मुक्कों से अभ्यास करें: [strike] 3-पंच कॉम्बो · [heavy] भारी वार · [dash] बचें'},
+  trial:{title:'निकट रक्षा',goal:'प्रशिक्षण ड्रोन रोकें',tip:'गैर-घातक अभ्यास ड्रोन: [strike] से पैरी करें और [heavy] से ढाल तोड़ें।'},
   dispatch:{title:'फ़ील्ड किट',goal:'आइरिस रो के अंदर किट लें',verb:'किट लें',tip:'चौक से पश्चिम जाएँ। नीले दरवाज़े से अंदर जाकर नागरिक से बात करें।'},
   circuit:{title:'बचाव अभ्यास',goal:'तीनों डिस्ट्रेस सिग्नल तक पहुँचें',tip:'[act] से हर सिग्नल टैग करें। नक़्शे पर अपना रास्ता चुनें।'},
   hold:{title:'पुल निगरानी',goal:'क्रॉसिंग की रक्षा करें',tip:'नीले घेरे की रक्षा करें। ब्लेड से हमलावरों को पीछे धकेलें।'},
@@ -323,7 +323,7 @@ export const stageHi:Record<string,{title:string;goal:string;verb?:string;tip?:s
   ridge:{title:'ऊँची ज़मीन',goal:'चट्टानी पहरेदारों को हटाएँ',tip:'परावर्तन का अभ्यास करें। नारंगी शॉट से ठीक पहले [strike] दबाएँ।'},
   trail:{title:'नदी दौड़',goal:'अभ्यास बीकन ट्रैक करें',tip:'सुनहरे घेरे ट्रैकिंग स्टेशन हैं। लाल प्रभाव क्षेत्रों से दूर रहें।'},
   escort:{title:'फ़ील्ड अभ्यास',goal:'प्रशिक्षण इकाई को सुरक्षित ले जाएँ',tip:'इकाई के पास [act] दबाएँ। ड्रोन से बचाते हुए घेरे तक ले जाएँ।'},
-  arena:{title:'परीक्षण मैदान',goal:'प्रशिक्षण वार्डन को हराएँ',tip:'नारंगी लेन से डॉज करें। हमलों के बीच वार्डन पर वार करें।'},
+  arena:{title:'परीक्षण मैदान',goal:'प्रशिक्षण वार्डन के साथ अभ्यास',tip:'नियंत्रित अभ्यास मुकाबला: नारंगी लेन से [dash] बचें और वार के बीच प्रहार करें।'},
   brief:{title:'चार दुनियाएँ',goal:'कमांड हॉल में रिपोर्ट करें',tip:'पश्चिम लौटें। चमकते दरवाज़े से [act] द्वारा कमांड हॉल में जाएँ।'},
   walk:{title:'खुली गश्त',goal:'छह स्थल और चार घर संग्रह खोजें',verb:'गश्त समाप्त करें',tip:'किसी भी क्रम में खोजें। हर खोज +3 अधिकतम स्वास्थ्य देती है।'},
   express:{title:'एक्सप्रेस मार्ग',goal:'कूरियर स्टॉप टैग करें',tip:'समय से पहले सभी आठ स्टॉप टैग करने के लिए तेज़ रास्ता चुनें।'},
@@ -377,13 +377,13 @@ export const landmarkHi:Record<string,string>={
 }
 
 export const weaponSlotNames={
-  en:{sidearm:'Sidearm',pulse:'Pulse Blade',sabre:'Vane Sabre',tonfa:'Rift Tonfas',pike:'Lumen Pike'},
-  hi:{sidearm:'साइडआर्म',pulse:'पल्स ब्लेड',sabre:'वेन सेबर',tonfa:'रिफ़्ट टॉन्फ़ास',pike:'ल्यूमेन पाइक'}
+  en:{fists:'Fists',sidearm:'Envoy Sidearm',pulse:'Pulse Blade',sabre:'Vane Sabre',tonfa:'Rift Tonfas',pike:'Lumen Pike'},
+  hi:{fists:'मुक्के',sidearm:'दूत साइडआर्म',pulse:'पल्स ब्लेड',sabre:'वेन सेबर',tonfa:'रिफ़्ट टॉन्फ़ास',pike:'ल्यूमेन पाइक'}
 }
 
 export const weaponLockHint={
-  en:{pulse:'',sabre:'Unlocks after Close defense',tonfa:'Unlocks after Training Warden',pike:'Unlocks after Neris rescue'},
-  hi:{pulse:'',sabre:'निकट रक्षा पूरी होने पर अनलॉक',tonfa:'प्रशिक्षण वार्डन हराने पर अनलॉक',pike:'नेरिस बचाव पूरा होने पर अनलॉक'}
+  en:{fists:'',pulse:'Unlocks with Field Kit (Iris Row)',sabre:'Unlocks after Training Warden sparring',tonfa:'Unlocks during Neris defense',sidearm:'Unlocks after Neris witness rescue',pike:'Unlocks after Thalos recording'},
+  hi:{fists:'',pulse:'फ़ील्ड किट (आइरिस रो) मिलने पर अनलॉक',sabre:'प्रशिक्षण वार्डन अभ्यास के बाद अनलॉक',tonfa:'नेरिस रक्षा के दौरान अनलॉक',sidearm:'नेरिस गवाह बचाव के बाद अनलॉक',pike:'थालोस रिकॉर्डिंग के बाद अनलॉक'}
 }
 
 // CORRECTED per creator confirmation (29 Dec 2026):

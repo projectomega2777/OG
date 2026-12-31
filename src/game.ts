@@ -1,7 +1,7 @@
 import {cycleTime,fallDuration,type Remnant} from './combatMotion.ts'
 import type {Stage,Pt,XY} from './data.ts'
 import type {Run} from './save.ts'
-import type {BladeKey} from './equipment.ts'
+import type {MeleeKey} from './equipment.ts'
 import {move,player,type Input} from './player.ts'
 import {combat,type Bolt} from './combat.ts'
 import {enemies,spawn,type Enemy} from './enemies.ts'
@@ -14,7 +14,7 @@ import {createImpact,stepImpact,type ImpactState} from './impact.ts'
 
 export interface BossShift {role:'warden'|'sentinel';phase:number;t:number;dur:number;x:number;y:number}
 
-export interface SlashFx {x:number;y:number;a:number;r:number;t:number;max:number;blade:BladeKey;step:number}
+export interface SlashFx {x:number;y:number;a:number;r:number;t:number;max:number;blade:MeleeKey;step:number}
 export interface ParryFx {x:number;y:number;t:number}
 export type FocusAction='door'|'exit'|'stair'|'use'|'find'|'npc'|'water'|'parcel-pick'|'parcel-deliver'|'observe'|'watchtower'|'inspect'|'browse'
 type Focus=Pt&{label:string,action:FocusAction,id:string}

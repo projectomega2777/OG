@@ -3,7 +3,7 @@
 
 import type {Game} from './game.ts'
 import type {Enemy} from './enemies.ts'
-import type {BladeKey} from './equipment.ts'
+import {activeMeleeKey,type MeleeKey} from './equipment.ts'
 import type {Pose} from './costume.ts'
 import {clamp} from './physics.ts'
 import {heroPose,enemyPose,stroke} from './combatMotion.ts'
@@ -60,7 +60,8 @@ export function actorSeed(name:string,x:number,y:number){
 }
 
 // Per-weapon expressive swing geometry while preserving shared stroke timing!
-const bladeFeel:Record<BladeKey,{twist:number;lift:number;reach:number}>={
+const bladeFeel:Record<MeleeKey,{twist:number;lift:number;reach:number}>={
+  fists:{twist:0.42,lift:0.04,reach:0.94},
   pulse:{twist:0.28,lift:0.06,reach:1.0},
   sabre:{twist:0.46,lift:-0.08,reach:1.08},
   tonfa:{twist:0.34,lift:0.18,reach:0.86},
@@ -74,14 +75,14 @@ export function heroAnim(g:Game,motion=true):HeroAnimState{
   const sprinting=Boolean(p.sprinting&&rawSpeed>1.05)
   const speed=clamp(rawSpeed,0,1.52)
   const walkCycle=Math.sin(p.run)
-  const blade=g.run.loadout?.blade||'pulse'
+  const blade=activeMeleeKey(g.run)
   const feel=bladeFeel[blade]
   const phase=Math.min(7,Math.floor(base.progress*8))
   const rev=p.combo===2?-1:1
   const idle=base.pose==='idle'
   const breath=motion?Math.sin(g.t*(idle?2.1:3.6)):0
   const lookYaw=idle&&motion&&Math.sin(g.t*.55)>0.35?Math.sin(g.t*.9)*.22:0
-  const drawn=g.run.activeWeapon!=='sidearm'||base.pose==='strike'||base.pose==='parry'?1:0
+  const drawn=(g.run.activeWeapon!=='sidearm'&&g.run.activeWeapon!=='fists'&&g.run.unlockedBlades.length>0)||((base.pose==='strike'||base.pose==='parry')&&blade!=='fists')?1:0
   const strike=base.pose==='strike'
   const bodyTwist=strike?stroke[phase]*.42*feel.twist*rev
     :base.pose==='parry'?-.22

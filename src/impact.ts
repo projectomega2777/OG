@@ -9,7 +9,7 @@ import {projections} from './camera.ts'
 import {clamp} from './physics.ts'
 
 export type ImpactKind='light'|'heavy'|'finisher'|'parry'|'crit'|'bossHit'|'bossShift'|'knockdown'
-export type ImpactMotif='sidearm'|'pulse'|'sabre'|'tonfa'|'pike'|'parry'|'relic'|'warden'|'sentinel'
+export type ImpactMotif='fists'|'sidearm'|'pulse'|'sabre'|'tonfa'|'pike'|'parry'|'relic'|'warden'|'sentinel'
 
 export interface ImpactEvent {
   seq:number
@@ -37,6 +37,7 @@ export interface ImpactState {
 export const MAJOR_COOLDOWN=0.36 // >= 360 ms => max 2.77/sec, strictly below 3 flashes/sec!
 
 export const motifPalette:Record<ImpactMotif,{color:string;accent:string}>={
+  fists:{color:'#fff4da',accent:'#7efaf1'},
   sidearm:{color:'#92fbf3',accent:'#fff3d6'},
   pulse:{color:'#7efaf1',accent:'#b9a0ff'},
   sabre:{color:'#ffd286',accent:'#9b8cff'},

@@ -8,7 +8,7 @@ import type {Region} from './data.ts'
 import type {Motion} from './costume.ts'
 import {walker,robot,seedling} from './actors.ts'
 import {armored} from './enemies.ts'
-import {blades} from './equipment.ts'
+import {blades,fists,activeMeleeKey} from './equipment.ts'
 import {distance,clamp} from './physics.ts'
 import type {Pt} from './data.ts'
 import type {Game,SlashFx} from './game.ts'
@@ -39,11 +39,17 @@ function marker(c:Pen,x:number,y:number,t:number,color=gold){
   rect(c,x-1,y-2,3,5,night)
 }
 function drawSlash(c:Pen,s:SlashFx,pitch:number){
-  const spec=blades[s.blade],p=1-s.t/s.max
+  const spec=s.blade==='fists'?fists:blades[s.blade],p=1-s.t/s.max
   const alpha=Math.max(0,1-p*p)
   const col=s.step===3?gold:spec.color
   c.save();c.globalAlpha=alpha
-  if(s.blade==='pike'){
+  if(s.blade==='fists'){
+    // Kinetic punch arc + burst ring (clearly unarmed!)
+    const ex=s.x+Math.cos(s.a)*s.r*(.45+.52*p),ey=s.y*pitch-14+Math.sin(s.a)*s.r*(.45+.52*p)*pitch
+    disk(c,ex,ey,s.step===3?9+p*8:5+p*5,col+'cc',.85)
+    ellipse(c,ex,ey,s.step===3?12+p*14:7+p*8,ice,.72,s.step===3?2:1)
+    line(c,s.x+Math.cos(s.a)*8,s.y*pitch-14+Math.sin(s.a)*8*pitch,ex,ey,col,s.step===3?3:2)
+  }else if(s.blade==='pike'){
     const len=s.r*(.55+.45*Math.sin(p*Math.PI))
     const ex=s.x+Math.cos(s.a)*len,ey=s.y*pitch-14+Math.sin(s.a)*len*pitch
     line(c,s.x,s.y*pitch-14,ex,ey,spec.trail,5)
@@ -528,7 +534,7 @@ export class Render implements WorldRenderer{
       const v=g.p,pose=heroAnim(g,motion),down=pose.down
       const dir=v.dodge?v.roll:v.dir
       const facing=Math.atan2(Math.sin(dir)*pitch,Math.cos(dir))
-      const action:Motion={pose:pose.pose,phase:Math.min(7,Math.floor(pose.progress*8)),blade:g.run.loadout.blade,
+      const action:Motion={pose:pose.pose,phase:Math.min(7,Math.floor(pose.progress*8)),blade:activeMeleeKey(g.run),
         reverse:v.combo===2,sway:v.sway,lean:v.lean+pose.bodyTwist,squash:down?0:v.squash,
         blink:down>0||Math.sin(a*.9)>.96,victory:pose.victory,breath:pose.breath,look:pose.lookYaw}
       c.save()

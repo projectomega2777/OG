@@ -1,6 +1,6 @@
 import {actions,labels,clock,type Action,type Settings,type Run,persistent,type Lang} from './save.ts'
 import {chapter,medals,records,names} from './data.ts'
-import {blades,bladeKeys,weaponSlots,type WeaponSlot} from './equipment.ts'
+import {blades,bladeKeys,weaponSlots,weaponUnlocked,type WeaponSlot} from './equipment.ts'
 import type {Game} from './game.ts'
 import {views} from './camera.ts'
 import {realityOrder,hasTier,tierLabel,tierHint} from './reality.ts'
@@ -131,7 +131,7 @@ export function journal(r:Run,g:Game,lang:Lang){
     <li class="${ds.watchtowerChecked?'gold':'dim'}">${ds.watchtowerChecked?'◆':'◇'} ${s.dailyWatch}</li></div>
     ${ds.inspectedCount?`<h3>${s.dailyNotes} (${ds.inspectedCount}/${ds.totalInspects})</h3><p>${ds.inspected.map(id=>{const it=localInspects.find(x=>x.id===id);return it?(lang==='hi'?it.noteHi:it.noteEn):''}).filter(Boolean).join(' · ')}</p>`:''}
     ${ds.supplies.length?`<p>${ds.supplies.map(k=>'◆ '+(s.supplyNames[k]||k)).join(' · ')}</p>`:''}
-    <h3>${s.abilities}</h3><p>${s.dodge} · ${bladeNames[lang][r.loadout.blade]} ${r.upgrade==='shell'?'· '+s.reinforcedSuit:r.upgrade?'· '+s.fluxDrive:''} ${r.relic?'· '+s.nullRelic:''}</p>
+    <h3>${s.abilities}</h3><p>${s.dodge} · ${r.unlockedBlades.length?bladeNames[lang][r.loadout.blade]:weaponSlotNames[lang].fists} ${r.sidearmUnlocked?'· '+weaponSlotNames[lang].sidearm:''} ${r.upgrade==='shell'?'· '+s.reinforcedSuit:r.upgrade?'· '+s.fluxDrive:''} ${r.relic?'· '+s.nullRelic:''}</p>
     <p>${s.discoveries} ${r.finds.length} · ${s.score} ${r.score+g.points} &nbsp; / &nbsp; ${s.rescues} ${r.saved+g.rescued} &nbsp; / &nbsp; ${clock(r.elapsed)}</p>
     <div class="row">${btn('back',s.back,true)}${btn('starmap',s.openStarMap)}${btn('scenes',s.scenesReplay)}${btn('designlab',s.designLab)}</div>`,true)
 }
@@ -153,6 +153,7 @@ export function scenesPanel(r:Run,lang:Lang){
 }
 
 const weaponIcons:Record<WeaponSlot,string>={
+  fists:'M4 5h8v2h1v4h-1v2H5v-2H3V7h1ZM6 3h2v2H6ZM9 3h2v2H9Z',
   sidearm:'M2 6h11v3H9v1H6v3H3V9H2ZM13 7h2v1h-2Z',
   pulse:'M13 1h2v2l-7 7-2-2ZM4 9l3 3-2 2-2-2-1 1-1-1 1-1-1-1 2-2Z',
   sabre:'M13 1h2v3L8 11H6L12 3V1ZM5 10l2 2-3 3H2v-2Z',
@@ -160,15 +161,16 @@ const weaponIcons:Record<WeaponSlot,string>={
   pike:'M13 1h2v3l-2 2-1-1L3 14H2v-1L11 4 10 3Z'
 }
 const engraving:Record<WeaponSlot,string>={
+  fists:'M5 7h6v1H5zm0 2h6v1H5z',
   sidearm:'M3 7h7v1H3zm1 3h1v2H4z',pulse:'M8 8l5-5v1L9 9z',
   sabre:'M7 10l6-7-1 4-4 4z',tonfa:'M3 4h8v1H3zm5 4h5v1H8z',pike:'M12 4l2-2v2l-1 1z'
 }
 export function hotbar(r:Run,lang:Lang){
   return weaponSlots.map((slot,i)=>{
-    const unlocked=slot==='sidearm'||r.unlockedBlades.includes(slot)
+    const unlocked=weaponUnlocked(r,slot)
     const active=r.activeWeapon===slot
     const name=weaponSlotNames[lang][slot]
-    const lockMsg=slot==='sidearm'?'':weaponLockHint[lang][slot]
+    const lockMsg=weaponLockHint[lang][slot]
     const title=unlocked?`${i+1}. ${name}`:`${name} — ${lockMsg}`
     return `<button type="button" data-slot="${slot}" class="${active?'active':''}${unlocked?'':' locked'}" aria-label="${title}" title="${title}" aria-pressed="${active}">`+
       `<kbd>${i+1}</kbd><svg viewBox="0 0 16 16" aria-hidden="true" shape-rendering="crispEdges"><path d="${weaponIcons[slot]}"/><path fill="#b58f68" d="${engraving[slot]}"/></svg>`+
@@ -227,7 +229,7 @@ export function hud(g:Game,o:Settings,notice:string){
   const tip=st.tip&&g.t<11?hint(st.tip,o):g.foes.length&&!r.tutSteps?.includes('combo')?ui.tutCombo:g.stage.id==='range'&&!r.tutSteps?.includes('melee')?ui.tutScroll:cap(o.keys.map)+' '+ui.mapTip+' &nbsp; '+cap(o.keys.starmap)+' '+ui.starMap+' &nbsp; '+cap('Esc')+' '+ui.pauseTip+' &nbsp; '+cap('Tab')+' '+ui.journalTip+' &nbsp; • &nbsp; '+String(r.score+g.points).padStart(6,'0')
   return `<div class="health"><div class="row"><small>${o.lang==='hi'?'निक्रिस':'NICRIS'}</small><small>${p.hp} / ${p.max}</small></div>
   ${bar(p.hp/p.max)}${bar(1-p.cool/(r.upgrade==='flux'?.47:.88),true)}${bar((p.stamina??100)/100)}
-  <small>${weaponSlotNames[o.lang][r.activeWeapon||'sidearm']}${r.parcel==='carried'?' · <b class="gold">'+ui.parcelTag+'</b>':''}${r.relic?' · '+ui.relic+' ['+key(o.keys.burst)+'] '+Math.floor(g.energy)+'%':''}</small></div>
+  <small>${weaponSlotNames[o.lang][r.activeWeapon||'fists']}${r.parcel==='carried'?' · <b class="gold">'+ui.parcelTag+'</b>':''}${r.relic?' · '+ui.relic+' ['+key(o.keys.burst)+'] '+Math.floor(g.energy)+'%':''}</small></div>
   <div class="goal"><small>${loc}${tod} / ${st.title}</small>${goal}</div>
   ${boss?'<div class="meter">'+(boss.role==='warden'?ui.warden:ui.sentinel)+' / '+ui.phase+' '+boss.phase+bar(boss.hp/boss.max,true)+'</div>':stats?'<div class="meter">'+stats+'</div>':''}
   ${focus?'<div class="action">'+cap(o.keys.act)+' '+locFocus(o.lang,focus.action,focus.label)+'</div>':''}

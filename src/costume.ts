@@ -1,13 +1,13 @@
 import {stroke} from './combatMotion.ts'
 import {type Pen,pen,rect,line,disk,glow,gold,cyan,ice} from './paint.ts'
 import {polygon,type Point} from './illustration.ts'
-import {blades,type BladeKey} from './equipment.ts'
+import {blades,type MeleeKey} from './equipment.ts'
 import {getIdentity,type FaceShape,type IdleAction} from './characterStyle.ts'
 import type {Expression} from './actors.ts'
 
 export type Pose='idle'|'walk'|'sprint'|'dodge'|'water'|'pickup'|'interact'|'strike'|'recoil'|'parry'|'hit'|'stop'|'fall'|'rise'
 export interface Motion {
-  pose:Pose; phase:number; blade:BladeKey
+  pose:Pose; phase:number; blade:MeleeKey
   reverse?:boolean; blink?:boolean; sway?:number; squash?:number; lean?:number
   occ?:IdleAction; occStep?:number; greet?:number; variant?:number
   victory?:number; breath?:number; look?:number; twist?:number
@@ -459,14 +459,21 @@ function paintCompactCharacter(
     }
     const swing=m.blade==='pike'?0:stroke[phase]*(m.reverse?-1:1)
     if(prone||flinch){hx-=prone?4:flinch;hy-=d<0?5:1}
-    if((pose==='strike'||pose==='parry'||pose==='recoil')&&(d===1||m.blade==='tonfa'||pose==='parry')){
+    if(m.blade==='fists'&&(pose==='strike'||pose==='parry')&&(d===1||(pose==='strike'&&m.reverse)||pose==='parry')){
+      // Clean unarmed gloved punch / guard stance (zero sword blade!)
+      const ang=Math.atan2(dy,side)+(pose==='strike'?swing*.35:-.45*d)
+      const reach=pose==='parry'?6:9+thrust*1.15
+      hx=Math.cos(ang)*reach+d*2;hy=-16+Math.sin(ang)*reach*.7
+      disk(c,hx,hy,pose==='strike'?3.8:3.1,ink)
+      disk(c,hx,hy,pose==='strike'?2.6:2.0,pose==='strike'?'#fff3d6':'#91f7f0')
+    }else if((pose==='strike'||pose==='parry'||pose==='recoil')&&(d===1||m.blade==='tonfa'||pose==='parry')){
       const ang=Math.atan2(dy,side)+(pose==='strike'?swing:pose==='parry'?-.88*d:-kick*.07)
       const reach=(pose==='recoil'?11-kick:pose==='parry'?6.5:7+thrust)*(m.blade==='pike'?1.18:m.blade==='sabre'?1.06:1)
       hx=Math.cos(ang)*reach+d*2;hy=-16+Math.sin(ang)*reach
       const len=pose==='recoil'?7:m.blade==='pike'?24:m.blade==='tonfa'?9:16
       const tx=hx+Math.cos(ang)*len,ty=hy+Math.sin(ang)*len*.72
       line(c,hx,hy,tx,ty,ink,4)
-      line(c,hx,hy,tx,ty,pose==='recoil'?silver:blades[m.blade].color,2)
+      line(c,hx,hy,tx,ty,pose==='recoil'?silver:m.blade==='fists'?'#fff3d6':blades[m.blade].color,2)
       if(pose==='strike'||pose==='parry')line(c,hx,hy,tx,ty,ice,1)
       if(pose==='recoil'&&phase===0){disk(c,tx,ty,4.5,'#ffdfa8',.85);disk(c,tx,ty,2,ice)}
     }else if(d===1&&(pose==='water'||pose==='interact'||pose==='pickup'||(!walk&&pose==='idle'&&m.occ==='water'))){

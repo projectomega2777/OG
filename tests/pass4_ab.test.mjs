@@ -56,8 +56,8 @@ test('Heavy strike, Dodge-Counter, Close Parry Riposte and Weapon Specials execu
 
   // 4. All 4 weapon specials spend stamina & execute distinct behavior
   for(const k of bladeKeys){
-    const gs=new Game(allStages.find(s=>s.id==='trial'),fresh(),()=>{})
-    gs.run.loadout.blade=k;gs.run.activeWeapon=k
+    const rk=fresh();rk.unlockedBlades=[...bladeKeys];rk.loadout.blade=k;rk.activeWeapon=k
+    const gs=new Game(allStages.find(s=>s.id==='trial'),rk,()=>{})
     gs.foes=[enemy('r',gs.p.x+32,gs.p.y,0)];gs.begun=true
     combat(gs,inp([],['special']),1/120)
     assert.ok(gs.p.stamina<100,`${k} special spent stamina`)

@@ -1,5 +1,5 @@
 import {chapter,allStages,medals,type Region,type XY} from './data.ts'
-import {bladeKeys,weaponSlots,standard,type BladeKey,type Loadout,type WeaponSlot} from './equipment.ts'
+import {bladeKeys,weaponSlots,weaponUnlocked,standard,type BladeKey,type Loadout,type WeaponSlot} from './equipment.ts'
 import type {View} from './camera.ts'
 import {freshReality,migrateReality,type RealityState} from './reality.ts'
 export type Lang='en'|'hi'
@@ -75,8 +75,8 @@ export function fresh(hard=false){
   return {version:2,stage:chapter[0].id,hard,elapsed:0,deaths:0,score:0,saved:0,kills:0,medals:[] as string[],
     packets:0,upgrade:'',relic:false,done:false,spawn:[394,287] as XY,room:'',finds:[] as string[],
     loadout:{...standard} as Loadout,board:false,orders:[] as string[],
-    unlockedBlades:['pulse'] as BladeKey[],visited:['aven'] as Region[],
-    activeWeapon:'sidearm' as WeaponSlot,seenScenes:[] as string[],tasks:[] as string[],
+    unlockedBlades:[] as BladeKey[],sidearmUnlocked:false,visited:['aven'] as Region[],
+    activeWeapon:'fists' as WeaponSlot,seenScenes:[] as string[],tasks:[] as string[],
     tutSteps:[] as string[],watered:[] as string[],parcel:'none' as 'none'|'carried'|'bram'|'tala',
     observed:false,watchtowerChecked:false,supplies:[] as string[],inspected:[] as string[],
     reality:freshReality() as RealityState}
@@ -99,11 +99,16 @@ export function checkpoint():Run|null{
     &&[r.score,r.packets,r.elapsed,r.kills,r.saved,r.deaths].every(Number.isFinite)))return null
   // Safe backward-compatible migration for older version-2 saves.
   r.orders=Array.isArray(r.orders)?r.orders:[]
-  r.unlockedBlades=Array.isArray(r.unlockedBlades)?r.unlockedBlades.filter(b=>bladeKeys.includes(b)):['pulse']
-  if(!r.unlockedBlades.includes('pulse'))r.unlockedBlades.unshift('pulse')
+  r.unlockedBlades=Array.isArray(r.unlockedBlades)?r.unlockedBlades.filter(b=>bladeKeys.includes(b)):[]
+  const stageIdx=chapter.findIndex(s=>s.id===r.stage)
+  // Legacy saves past the Neris rescue (or finished demo) keep sidearm access safely.
+  if(typeof r.sidearmUnlocked!=='boolean'){
+    const extIdx=chapter.findIndex(s=>s.id==='extraction')
+    r.sidearmUnlocked=Boolean(r.done||r.packets>=1||(extIdx>=0&&stageIdx>extIdx))
+  }
   if(!r.loadout||!bladeKeys.includes(r.loadout.blade))r.loadout={...standard}
   r.visited=Array.isArray(r.visited)&&r.visited.length?r.visited:['aven']
-  r.activeWeapon=weaponSlots.includes(r.activeWeapon)?r.activeWeapon:'sidearm'
+  r.activeWeapon=weaponSlots.includes(r.activeWeapon)&&weaponUnlocked(r,r.activeWeapon)?r.activeWeapon:(r.unlockedBlades.includes(r.loadout.blade)?r.loadout.blade:'fists')
   r.seenScenes=Array.isArray(r.seenScenes)?r.seenScenes:[]
   r.tasks=Array.isArray(r.tasks)?r.tasks:[]
   r.tutSteps=Array.isArray(r.tutSteps)?r.tutSteps:[]
