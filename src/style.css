@@ -62,7 +62,17 @@ html[lang="hi"] .foot small{letter-spacing:0}
 .panel,.talk,.glass{background:var(--panel);border:.14cqw solid var(--line);box-shadow:0 .4cqw 0 #08061699;position:relative}
 .panel{width:44cqw;max-width:96%;max-height:100%;padding:1.6cqw 2cqw;display:flex;flex-direction:column;gap:.85cqw;border-top:.28cqw solid var(--ice);overflow:hidden;min-height:0}
 .panel.wide{width:74cqw;padding:1.35cqw 1.9cqw;gap:.6cqw}
-.panel-head{flex-shrink:0;display:grid;gap:.18cqw;padding-bottom:.45cqw;border-bottom:1px solid #63577266}
+.panel-head{flex-shrink:0;display:grid;gap:.35cqw;padding-bottom:.45cqw;border-bottom:1px solid #63577266}
+.set-tabs{display:flex;gap:.38cqw;flex-wrap:wrap;margin-top:.2cqw}
+.set-tabs button{padding:.34cqw .78cqw;font-size:max(10px,1.02cqw);min-height:26px;background:#1a172e;border:1px solid #594e74;color:#d6cce4;flex:0 1 auto}
+.set-tabs button.active{background:#342c54;border-color:var(--gold);color:var(--gold);box-shadow:inset 0 -2px var(--gold)}
+.preset-row button{flex:1;justify-content:center}
+.preset-row button.active{border-color:var(--ice);color:var(--ice);background:#2d2648}
+.adv-details{border:1px solid #594e74;background:#161329;padding:.45cqw .75cqw}
+.adv-details summary{cursor:pointer;color:var(--gold);font:400 max(10px,.98cqw) var(--pixel);padding:.15cqw 0}
+html[lang="hi"] .adv-details summary{font-family:var(--body);font-weight:700}
+.adv-details .grid{margin-top:.5cqw}
+.tab-note{font-size:max(10px,1.04cqw);color:var(--muted)}
 .panel-scroll{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;display:grid;gap:.75cqw;padding:.2cqw .8cqw .25cqw 0;scrollbar-gutter:stable;pointer-events:auto}
 .panel-scroll::-webkit-scrollbar{width:11px;height:11px}
 .panel-scroll::-webkit-scrollbar-track{background:#181526;border:1px solid #3f3652;border-radius:6px}
@@ -99,7 +109,7 @@ html[lang="hi"] .foot small{letter-spacing:0}
 #game[data-mode=complete] .panel{width:48cqw}
 #game[data-mode=talk] .map>div{margin-top:-2.35cqw}
 #game[data-mode=talk] .status{font-size:1.16cqw;bottom:5%}
-.stack{display:grid;gap:.56cqw}
+.stack{display:grid;gap:.56cqw;align-content:start}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:.58cqw 1.2cqw}
 .armory-grid{display:grid;grid-template-columns:1fr 1fr;gap:.65cqw}
 .blade-card{display:grid;gap:.3cqw;background:#18152e;border:.12cqw solid #564c74;padding:.75cqw 1cqw}

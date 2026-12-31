@@ -49,7 +49,10 @@ export function panel(tag:string,name:string,inner:string,wide=false,foot=''){
   return `<div class="shade"><section class="panel ${wide?'wide':''} fade"><header class="panel-head"><h3>${tag}</h3><h2>${name}</h2></header><div class="panel-scroll">${inner}</div>${foot?`<footer class="panel-foot">${foot}</footer>`:''}</section></div>`
 }
 
-export function settings(o:Settings,bind?:Action,run?:Run){
+export type SettingsTab='gameplay'|'graphics'|'camera'|'controls'|'audio'
+export const settingsTabs:SettingsTab[]=['gameplay','graphics','camera','controls','audio']
+
+export function settings(o:Settings,bind?:Action,run?:Run,tab:SettingsTab='gameplay',confirmReset=false){
   const s=t(o.lang)
   const toggle=(id:keyof Settings,label:string)=>btn(id,label+'<b>'+(o[id]?s.on:s.off)+'</b>')
   const rs=run?.reality
@@ -58,33 +61,72 @@ export function settings(o:Settings,bind?:Action,run?:Run){
   const canReal=hasTier(rs,'realistic3d')
   const realLabel=canReal?(s.texPackLevels[o.texPack3d]+(o.texPack3d==='realistic'?' · '+s.effectsLevels[o.quality]:'')):s.lockedTag
   const perspLabel=fppLock?(s.perspLevels.first+' 🔒'):can3d?s.perspLevels[o.persp3d]:s.lockedTag
-  const realityRows=realityOrder.map(id=>{
-    const ok=hasTier(rs,id)
-    return `<div class="reality-item ${ok?'unlocked':''}"><span>${tierLabel(id,o.lang)}</span><small>${ok?s.unlockedTag:tierHint(id,o.lang)}</small></div>`
-  }).join('')
-  return panel('OG   /   '+s.settings,s.settings,`<div class="grid">
-  <div class="stack">
-  ${btn('lang',s.langLabel+' <b>'+(o.lang==='en'?'English / हिन्दी':'हिन्दी / English')+'</b>')}
-  <label class="row"><small>${s.sfx} ${o.volume}%</small><input data-vol="volume" type="range" min="0" max="100" value="${o.volume}"></label>
-  <label class="row"><small>${s.music} ${o.musicVol}%</small><input data-vol="musicVol" type="range" min="0" max="100" value="${o.musicVol}"></label>
-  <label class="row"><small>${s.voice} ${o.voiceVol}%</small><input data-vol="voiceVol" type="range" min="0" max="100" value="${o.voiceVol}"></label>
-  ${toggle('muted',s.mute)}${toggle('type',s.typewriter)}${toggle('motion',s.motion)}${toggle('large',s.largeText)}
-  ${btn('quality',s.effects+' <b>'+s.effectsLevels[o.quality]+'</b>')}${toggle('assist',s.assist)}
-  ${toggle('guideTrail',s.guideTrail)}${toggle('minimap',s.minimap)}
-  ${btn('minimapSize',s.minimapSize+' <b>'+s.minimapSizes[o.minimapSize==='md'?1:0]+'</b>')}
-  ${toggle('autoFollow3d',s.autoFollow3d)}
-  ${btn('followSmooth',s.followSmooth+' <b>'+s.followSmoothLevels[o.followSmooth]+'</b>')}
-  ${toggle('impactFrames',s.impactFrames)}${toggle('cinematics',s.cinematics)}
-  ${toggle('fractureFx',s.fractureFx)}${toggle('fracture3d',s.fracture3d)}
-  ${btn('camera',s.camera+' <b>'+locView(o.lang,fppLock?'retro3d':o.camera,views[fppLock?'retro3d':o.camera])+(fppLock?' 🔒':'')+'</b>',false,fppLock)}
-  ${btn('persp3d',s.persp3d+' <b>'+perspLabel+'</b>',false,!can3d||fppLock)}
-  <label class="row"><small>${s.fov3d} ${o.fov3d}°</small><input data-vol="fov3d" type="range" min="62" max="98" value="${o.fov3d}"></label>
-  <label class="row"><small>${s.sens3d} ${o.sens3d.toFixed(1)}×</small><input data-vol="sens3d" type="range" min="4" max="20" value="${Math.round(o.sens3d*10)}"></label>
-  ${toggle('comfort3d',s.comfort3d)}
-  ${btn('texPack3d',s.texPack3d+' <b>'+realLabel+'</b>',false,!canReal)}
-  </div><div class="stack">${actions.map(a=>btn('key-'+a,locAction(o.lang,a,labels[a])+cap(bind===a?'…':o.keys[a]))).join('')}
-  <div class="reality-list"><h3>${s.realityTitle}</h3>${realityRows}</div></div></div>`,true,
-  `<p>${bind?s.rebindPrompt:s.rebindHint}</p><div class="row">${btn('back',s.back,true)}${btn('defaults',s.restoreDefaults)}</div>`)
+  const tabLabels:Record<SettingsTab,string>={
+    gameplay:s.tabGameplay,graphics:s.tabGraphics,camera:s.tabCamera,controls:s.tabControls,audio:s.tabAudio
+  }
+  const tabBar=`<div class="set-tabs" role="tablist" aria-label="${s.settings}">`+
+    settingsTabs.map(k=>`<button type="button" role="tab" aria-selected="${tab===k}" data-do="stab-${k}" class="${tab===k?'active':''}">${tabLabels[k]}</button>`).join('')+
+    `</div>`
+  let body=''
+  if(tab==='gameplay'){
+    body=`<div class="grid"><div class="stack">
+      ${btn('lang',s.langLabel+' <b>'+(o.lang==='en'?'English / हिन्दी':'हिन्दी / English')+'</b>')}
+      ${toggle('type',s.typewriter)}
+      ${toggle('motion',s.motion)}
+      ${toggle('large',s.largeText)}
+      ${toggle('assist',s.assist)}
+    </div><div class="stack">
+      ${toggle('guideTrail',s.guideTrail)}
+      ${toggle('minimap',s.minimap)}
+      ${btn('minimapSize',s.minimapSize+' <b>'+s.minimapSizes[o.minimapSize==='md'?1:0]+'</b>')}
+      ${toggle('impactFrames',s.impactFrames)}
+      ${toggle('cinematics',s.cinematics)}
+    </div></div>`
+  }else if(tab==='graphics'){
+    const realityRows=realityOrder.map(id=>{
+      const ok=hasTier(rs,id)
+      return `<div class="reality-item ${ok?'unlocked':''}"><span>${tierLabel(id,o.lang)}</span><small>${ok?s.unlockedTag:tierHint(id,o.lang)}</small></div>`
+    }).join('')
+    body=`<div class="stack">
+      <div class="row preset-row"><small>${s.presetsLabel}</small>`+
+        `<button type="button" data-do="preset-0" class="${o.quality===0?'active':''}">${s.presetLow}</button>`+
+        `<button type="button" data-do="preset-1" class="${o.quality===1?'active':''}">${s.presetMed}</button>`+
+        `<button type="button" data-do="preset-2" class="${o.quality===2?'active':''}">${s.presetHigh}</button>`+
+      `</div>
+      <div class="grid"><div class="stack">
+        ${btn('quality',s.effects+' <b>'+s.effectsLevels[o.quality]+'</b>')}
+        ${btn('texPack3d',s.texPack3d+' <b>'+realLabel+'</b>',false,!canReal)}
+      </div><div class="reality-list"><h3>${s.realityTitle}</h3>${realityRows}</div></div>
+      <details class="adv-details"><summary>${s.advOptions}</summary><div class="grid">
+        ${toggle('fractureFx',s.fractureFx)}${toggle('fracture3d',s.fracture3d)}
+      </div></details>
+    </div>`
+  }else if(tab==='camera'){
+    body=`<div class="grid"><div class="stack">
+      ${btn('camera',s.camera+' <b>'+locView(o.lang,fppLock?'retro3d':o.camera,views[fppLock?'retro3d':o.camera])+(fppLock?' 🔒':'')+'</b>',false,fppLock)}
+      ${btn('persp3d',s.persp3d+' <b>'+perspLabel+'</b>',false,!can3d||fppLock)}
+      ${toggle('autoFollow3d',s.autoFollow3d)}
+      ${btn('followSmooth',s.followSmooth+' <b>'+s.followSmoothLevels[o.followSmooth]+'</b>')}
+    </div><div class="stack">
+      <label class="row"><small>${s.fov3d} ${o.fov3d}°</small><input data-vol="fov3d" type="range" min="62" max="98" value="${o.fov3d}"></label>
+      <label class="row"><small>${s.sens3d} ${o.sens3d.toFixed(1)}×</small><input data-vol="sens3d" type="range" min="4" max="20" value="${Math.round(o.sens3d*10)}"></label>
+      ${toggle('comfort3d',s.comfort3d)}
+    </div></div>`
+  }else if(tab==='controls'){
+    body=`<div class="grid">${actions.map(a=>btn('key-'+a,locAction(o.lang,a,labels[a])+cap(bind===a?'…':o.keys[a]))).join('')}</div>`
+  }else{
+    body=`<div class="stack">
+      <label class="row"><small>${s.sfx} ${o.volume}%</small><input data-vol="volume" type="range" min="0" max="100" value="${o.volume}"></label>
+      <label class="row"><small>${s.music} ${o.musicVol}%</small><input data-vol="musicVol" type="range" min="0" max="100" value="${o.musicVol}"></label>
+      <label class="row"><small>${s.voice} ${o.voiceVol}%</small><input data-vol="voiceVol" type="range" min="0" max="100" value="${o.voiceVol}"></label>
+      ${toggle('muted',s.mute)}
+      <p class="tab-note">${s.audioNote}</p>
+    </div>`
+  }
+  const footMsg=bind?s.rebindPrompt:tab==='controls'?s.controlsNote:tab==='audio'?s.audioNote:tab==='gameplay'?s.rebindHint:''
+  return `<div class="shade"><section class="panel wide fade"><header class="panel-head"><h3>OG   /   ${s.settings}</h3><h2>${s.settings}</h2>${tabBar}</header>`+
+    `<div class="panel-scroll">${body}</div>`+
+    `<footer class="panel-foot">${footMsg?`<p>${footMsg}</p>`:''}<div class="row">${btn('back',s.back,true)}${btn('reset-tab',s.resetTab)}${btn('defaults',confirmReset?s.confirmReset:s.restoreDefaults)}</div></footer></section></div>`
 }
 
 export function guide(o:Settings){

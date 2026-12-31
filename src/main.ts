@@ -14,7 +14,7 @@ import {portrait} from './actors.ts'
 import {lines,type Line} from './dialogue.ts'
 import {neighborScenes,beatText,sceneTitle,type CinScene} from './cinematics.ts'
 import {read,write,defaults,checkpoint,fresh,actions,clock,preferences,type Action,type Run} from './save.ts'
-import {btn,guide,panel,title,settings,hud,journal,cap,key,armory,designLab,starMapUI,hotbar,scenesPanel,observePanel} from './ui.ts'
+import {btn,guide,panel,title,settings,hud,journal,cap,key,armory,designLab,starMapUI,hotbar,scenesPanel,observePanel,type SettingsTab} from './ui.ts'
 import {Camera,views} from './camera.ts'
 import {hasTier,isFppLocked,unlockedViews,nextUnlockedView,nextLockedViewHint,viewTier,syncRealityUnlocks,migrateReality,tierLabel,tierDesc,tierHint,type RealityTier} from './reality.ts'
 import {StarMapView,currentPlanet,activePlanet,canTravelTo,transitUnlocked,revealedPlanets,planetIds,type PlanetId} from './starmap.ts'
@@ -39,7 +39,7 @@ const cinemaSkip=document.querySelector<HTMLButtonElement>('#cinema button')!
 const reducedMotion=window.matchMedia('(prefers-reduced-motion: reduce)')
 const input:Input={held:new Set(),press:new Set()}
 let opts=preferences(read('settings',{})),save=checkpoint(),run:Run=save?structuredClone(save):fresh(),g:Game
-let mode='title',parent='title',bind:Action|undefined,notice='',timer=0,idx=0,dialogue:Line[]=[],after=()=>{},sceneTime=0
+let mode='title',parent='title',bind:Action|undefined,settingsTab:SettingsTab='gameplay',confirmReset=false,notice='',timer=0,idx=0,dialogue:Line[]=[],after=()=>{},sceneTime=0
 let smCanvas:HTMLCanvasElement|null=null
 let activeCin:CinScene|null=null,cinTime=0,cinBeatIdx=-1,cinReturn='play',cinCam=new Camera('cinematic')
 let obsStep=0
@@ -231,7 +231,7 @@ function toggleLang(){
   opts.lang=opts.lang==='en'?'hi':'en'
   apply()
   if(mode==='title')home()
-  else if(mode==='settings')show('settings',settings(opts,bind,run))
+  else if(mode==='settings')show('settings',settings(opts,bind,run,settingsTab,confirmReset))
   else if(mode==='guide')show('guide',guide(opts))
   else if(mode==='designlab')show('designlab',designLab(opts))
   else if(mode==='armory')show('armory',armory(run,opts))
@@ -652,18 +652,47 @@ function doAction(id:string){
   else if(id==='credits')show('credits',panel('OG   /   Chapter 01',ui.credits,'<p>'+ui.creditsBody+'</p><p>'+ui.creditsFonts+'</p>'+btn('back',ui.back,true)))
   else if(id==='full'){void (document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()).catch(()=>{})}
   else if(id==='mute'){opts.muted=!opts.muted;apply();home()}
-  else if(id==='settings'){parent=mode;show('settings',settings(opts,undefined,run))}
+  else if(id==='settings'){parent=mode;confirmReset=false;show('settings',settings(opts,undefined,run,settingsTab,false))}
   else if(mode==='settings'){
-    if(id.startsWith('key-'))bind=id.slice(4) as Action
-    else if(id==='defaults'){opts=structuredClone(defaults);bind=undefined}
-    else if(id==='quality')opts.quality=(opts.quality+1)%3
-    else if(id==='camera'){if(!isFppLocked(run?.reality))opts.camera=nextUnlockedView(effectiveView(),run?.reality)}
-    else if(id==='persp3d'){if(hasTier(run?.reality,'voxel3d')&&!isFppLocked(run?.reality))opts.persp3d=opts.persp3d==='first'?'third':'first'}
-    else if(id==='texPack3d'){if(hasTier(run?.reality,'realistic3d'))opts.texPack3d=opts.texPack3d==='classic'?'realistic':'classic'}
-    else if(id==='minimapSize')opts.minimapSize=opts.minimapSize==='sm'?'md':'sm'
-    else if(id==='followSmooth')opts.followSmooth=(opts.followSmooth+1)%3
-    else if(id==='type'||id==='motion'||id==='assist'||id==='large'||id==='muted'||id==='guideTrail'||id==='minimap'||id==='autoFollow3d'||id==='impactFrames'||id==='cinematics'||id==='fractureFx'||id==='fracture3d'||id==='comfort3d')opts[id]=!opts[id]
-    apply();show('settings',settings(opts,bind,run))
+    if(id.startsWith('stab-')){settingsTab=id.slice(5) as SettingsTab;bind=undefined;confirmReset=false}
+    else if(id.startsWith('preset-')){
+      const lvl=Number(id.slice(7))
+      opts.quality=Math.max(0,Math.min(2,lvl))
+      if(lvl===0){opts.impactFrames=false;opts.fractureFx=false;opts.fracture3d=false}
+      else if(lvl===2){opts.impactFrames=true}
+      confirmReset=false
+    }
+    else if(id==='reset-tab'){
+      confirmReset=false;bind=undefined
+      if(settingsTab==='gameplay'){
+        opts.type=defaults.type;opts.motion=defaults.motion;opts.large=defaults.large
+        opts.assist=defaults.assist;opts.guideTrail=defaults.guideTrail;opts.minimap=defaults.minimap
+        opts.minimapSize=defaults.minimapSize;opts.impactFrames=defaults.impactFrames;opts.cinematics=defaults.cinematics
+      }else if(settingsTab==='graphics'){
+        opts.quality=defaults.quality;opts.texPack3d=defaults.texPack3d;opts.fractureFx=defaults.fractureFx;opts.fracture3d=defaults.fracture3d
+      }else if(settingsTab==='camera'){
+        if(!isFppLocked(run?.reality)){opts.camera=defaults.camera;opts.persp3d=defaults.persp3d}
+        opts.autoFollow3d=defaults.autoFollow3d;opts.followSmooth=defaults.followSmooth
+        opts.fov3d=defaults.fov3d;opts.sens3d=defaults.sens3d;opts.comfort3d=defaults.comfort3d
+      }else if(settingsTab==='controls'){
+        opts.keys={...defaults.keys}
+      }else if(settingsTab==='audio'){
+        opts.volume=defaults.volume;opts.musicVol=defaults.musicVol;opts.voiceVol=defaults.voiceVol;opts.muted=defaults.muted
+      }
+    }
+    else if(id.startsWith('key-')){bind=id.slice(4) as Action;confirmReset=false}
+    else if(id==='defaults'){
+      if(!confirmReset){confirmReset=true}
+      else{opts=structuredClone(defaults);bind=undefined;confirmReset=false}
+    }
+    else if(id==='quality'){opts.quality=(opts.quality+1)%3;confirmReset=false}
+    else if(id==='camera'){if(!isFppLocked(run?.reality))opts.camera=nextUnlockedView(effectiveView(),run?.reality);confirmReset=false}
+    else if(id==='persp3d'){if(hasTier(run?.reality,'voxel3d')&&!isFppLocked(run?.reality))opts.persp3d=opts.persp3d==='first'?'third':'first';confirmReset=false}
+    else if(id==='texPack3d'){if(hasTier(run?.reality,'realistic3d'))opts.texPack3d=opts.texPack3d==='classic'?'realistic':'classic';confirmReset=false}
+    else if(id==='minimapSize'){opts.minimapSize=opts.minimapSize==='sm'?'md':'sm';confirmReset=false}
+    else if(id==='followSmooth'){opts.followSmooth=(opts.followSmooth+1)%3;confirmReset=false}
+    else if(id==='type'||id==='motion'||id==='assist'||id==='large'||id==='muted'||id==='guideTrail'||id==='minimap'||id==='autoFollow3d'||id==='impactFrames'||id==='cinematics'||id==='fractureFx'||id==='fracture3d'||id==='comfort3d'){opts[id]=!opts[id];confirmReset=false}
+    apply();show('settings',settings(opts,bind,run,settingsTab,confirmReset))
   }
 }
 overlay.onclick=e=>{
@@ -695,7 +724,7 @@ window.onkeydown=e=>{
       if(a)opts.keys[a]=opts.keys[bind]
       opts.keys[bind]=code;bind=undefined;apply()
     }
-    show('settings',settings(opts,bind,run));return
+    show('settings',settings(opts,bind,run,settingsTab,false));return
   }
   if(mode==='clip'){cinema.skip();return}
   if(mode==='cinematic'){
