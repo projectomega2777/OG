@@ -1,3 +1,4 @@
+import {rooms} from './rooms3d.ts'
 import {SunTarget,sunMatrix,sunVertex,sunFragment,sunlight} from './sun3d.ts'
 import {impacts,stroke,topple} from './combatMotion.ts'
 import {heroAnim,npcAnim,bossAnim} from './anim.ts'
@@ -672,6 +673,7 @@ export class Render3D {
   private packFailed=false
   texPack:TexPack3D='classic'
   texQuality=2
+  private roomCache=new WeakMap<World,CachedWorld>()
   private worldCache=new WeakMap<World,CachedWorld>()
   private dyn=new DynBuf()
   private dynShadow=new DynBuf()
@@ -689,6 +691,7 @@ export class Render3D {
       this.lost=false
       this.sun=undefined;this.shadowProg=undefined;this.noShadow=false
       this.texBank.clear()
+      this.roomCache=new WeakMap()
       this.worldCache=new WeakMap()
       this.init()
     }
@@ -768,10 +771,12 @@ export class Render3D {
   }
 
   private getWorld(m:World):CachedWorld{
-    let cw=this.worldCache.get(m)
+    const rich=!!m.room&&this.effectivePack==='realistic'
+    const cache=rich?this.roomCache:this.worldCache
+    let cw=cache.get(m)
     if(cw)return cw
     const gl=this.gl!
-    const built:WorldMesh=buildWorldMesh(m)
+    const built:WorldMesh=buildWorldMesh(m,rich)
     const batches=new Map<TexKey,GpuMesh>()
     for(const [k,arr] of built.batches.entries()){
       batches.set(k,uploadMesh(gl,arr))
@@ -795,7 +800,7 @@ export class Render3D {
       maskTex:uploadTex(gl,built.roadMask,false,false),
       w:built.w,h:built.h,isRoom:built.isRoom
     }
-    this.worldCache.set(m,cw)
+    cache.set(m,cw)
     return cw
   }
 
@@ -1671,7 +1676,7 @@ export class Render3D {
     const gl=this.gl!,cam3d:Camera3DState|undefined=g.cam.view3d
     if(!cam3d)return false
     const t=motion?g.t:0
-    const m=g.m,cw=this.getWorld(m),texs=this.getTextures(m.region)
+    const m=g.m,texs=this.getTextures(m.region),cw=this.getWorld(m)
     const pack=this.effectivePack,isReal=pack==='realistic'?1:0
     const texStep=pack==='realistic'?(quality<=0?1/128:quality===1?1/256:1/512):1/64
     // Crisp higher-density buffer for Realistic mipmapped pack; exact classic buffer for retro pixel mode.
@@ -1684,6 +1689,15 @@ export class Render3D {
     }
     const phase=timeOfDay(g.stage.region,g.stage.id,g.run.board)
     const pal=getPalette(m.region,phase,cw.isRoom)
+    if(cw.isRoom){
+      const sky=getPalette(m.region,phase,false)
+      pal.horizon=sky.horizon;pal.mid=sky.mid;pal.zenith=sky.zenith
+      if(isReal){
+        const [r,b,c]=rooms[m.room]?.accent||[1,1,1]
+        pal.skyAmb=[.48+r*.15,.43+b*.15,.48+c*.16]
+        pal.groundAmb=[.32+r*.09,.27+b*.09,.32+c*.1]
+      }
+    }
 
     this.emitDynamic(g as Game,t,motion,phase)
     if(isReal)this.directionalLight(cw,texs,g,pal,quality)

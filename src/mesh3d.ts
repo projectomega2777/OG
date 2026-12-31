@@ -1,6 +1,7 @@
 // Real low-poly pixel-textured 3D geometry builder driven directly by OG's World data.
 // Zero separate collision or map data: every building, road, bridge, river, cliff, stall,
 // lamp, wall, tree and room comes straight from World.
+import {rooms,entrance,furnish} from './rooms3d.ts'
 import {type World,type Prop,halfBridge} from './world.ts'
 import type {TexKey} from './textures3d.ts'
 import {rand,pen} from './paint.ts'
@@ -32,7 +33,7 @@ export interface WorldMesh {
 type RGB=[number,number,number]
 const WHITE:RGB=[1,1,1]
 
-class Buf {
+export class Buf {
   data:number[]=[]
   push(x:number,y:number,z:number,nx:number,ny:number,nz:number,u:number,v:number,c:RGB=WHITE){
     this.data.push(x,y,z,nx,ny,nz,u,v,c[0],c[1],c[2])
@@ -658,7 +659,7 @@ function addBridge(
   }
 }
 
-export function buildWorldMesh(m:World):WorldMesh{
+export function buildWorldMesh(m:World,rich=false):WorldMesh{
   const buffers=new Map<TexKey,Buf>()
   const get=(k:TexKey)=>{
     let b=buffers.get(k)
@@ -701,10 +702,12 @@ export function buildWorldMesh(m:World):WorldMesh{
     const ops=m.room==='Command'||m.room==='Observatory'||m.room==='Watchtower'
     const floor=get(ops?'floorOps':'floorParquet')
     const walls=get('wallRoom'),rug=get('rug'),cap=get('stoneCap'),win=get('windowLit')
+    const layout=rich&&rooms[m.room]
+    if(layout)furnish(m,get,emissive,layout)
     // Solid floor plane at Y = 0
-    floor.quad(0,0,m.h, m.w,0,m.h, m.w,0,0, 0,0,0, 0,0,m.w/48,m.h/48,[1,.98,.96])
+    if(!layout)floor.quad(0,0,m.h, m.w,0,m.h, m.w,0,0, 0,0,0, 0,0,m.w/48,m.h/48,[1,.98,.96])
     // Ornate central woven rug matching 2D/2.5D room layout
-    rug.quad(152,0.25,243, 424,0.25,243, 424,0.25,96, 152,0.25,96, 0,0,1,1)
+    if(!layout)rug.quad(152,0.25,243, 424,0.25,243, 424,0.25,96, 152,0.25,96, 0,0,1,1)
     // Back (north), left (west), right (east) tall cutaway walls
     walls.box(m.w/2,0,18,m.w,96,24,48,[.96,.92,.98],0.72)
     walls.box(16,0,m.h/2,28,96,m.h,48,[.92,.88,.95],0.72)
@@ -715,10 +718,8 @@ export function buildWorldMesh(m:World):WorldMesh{
       win.quad(wx-24,24,31, wx+24,24,31, wx+24,78,31, wx-24,78,31, 0,1,1,0)
       cap.box(wx,22,33,54,4,6,20)
     }
-    // Exit mat threshold on south edge
-    emissive.quad(260,0.4,284, 316,0.4,284, 316,0.4,248, 260,0.4,248, 0,0,1,1,[.35,.92,.92])
-    // Interior props (tables, shelves, screens, flowers, pylons)
-    for(const o of m.props){
+    entrance(m,get,emissive,rich)
+    if(!layout)for(const o of m.props){
       if(o.kind==='shelf')get('bookshelf').box(o.x,0,o.y-o.h/2,o.w,56,o.h,44)
       else if(o.kind==='table'){
         get('timber').box(o.x,0,o.y-o.h/2,o.w,22,o.h,32,[1.02,.96,.90])

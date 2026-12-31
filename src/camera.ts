@@ -111,7 +111,7 @@ export class Camera{
     let limit=wantDist
     if(m.room){
       if(backX!==0)limit=Math.min(limit,((backX<0?34:m.w-34)-px)/backX)
-      if(backZ!==0)limit=Math.min(limit,((backZ<0?34:m.h-13)-py)/backZ)
+      if(backZ!==0)limit=Math.min(limit,((backZ<0?34:m.h-40)-py)/backZ)
     }else for(const o of m.props||[]){
       if(o.kind!=='house')continue
       const left=o.x-o.w/2-5,right=o.x+o.w/2+5

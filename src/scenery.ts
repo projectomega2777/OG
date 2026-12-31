@@ -357,6 +357,13 @@ export function landscape(m:World){
     }
     // Exit mat pointing south
     rect(c,259,248,58,54,'#8b5964');rect(c,259,285,58,4,gold)
+    // South cutaway follows the same threshold as the 3D door.
+    for(const x of [257,313]){
+      rect(c,x,288,7,17,'#ccab88');rect(c,x+1,290,5,12,'#795963')
+    }
+    rect(c,264,294,49,5,'#53323b')
+    rect(c,264,299,49,4,'#b19b89')
+    rect(c,266,303,45,3,'#837786')
     rect(c,278,266,20,3,cyan);rect(c,284,270,8,3,cyan)
     return c.canvas
   }
