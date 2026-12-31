@@ -14,7 +14,8 @@ import {portrait} from './actors.ts'
 import {lines,type Line} from './dialogue.ts'
 import {neighborScenes,beatText,sceneTitle,type CinScene} from './cinematics.ts'
 import {read,write,defaults,checkpoint,fresh,actions,clock,preferences,type Action,type Run} from './save.ts'
-import {btn,guide,panel,title,settings,hud,journal,cap,key,armory,designLab,starMapUI,hotbar,scenesPanel,observePanel,type SettingsTab} from './ui.ts'
+import {btn,guide,panel,title,settings,hud,journal,cap,key,armory,designLab,starMapUI,shipUI,hotbar,scenesPanel,observePanel,type SettingsTab} from './ui.ts'
+import {ShipSession} from './spaceship.ts'
 import {Camera,views} from './camera.ts'
 import {hasTier,isFppLocked,unlockedViews,nextUnlockedView,nextLockedViewHint,viewTier,syncRealityUnlocks,migrateReality,tierLabel,tierDesc,tierHint,type RealityTier} from './reality.ts'
 import {StarMapView,currentPlanet,activePlanet,canTravelTo,transitUnlocked,revealedPlanets,planetIds,type PlanetId} from './starmap.ts'
@@ -41,6 +42,8 @@ const input:Input={held:new Set(),press:new Set()}
 let opts=preferences(read('settings',{})),save=checkpoint(),run:Run=save?structuredClone(save):fresh(),g:Game
 let mode='title',parent='title',bind:Action|undefined,settingsTab:SettingsTab='gameplay',confirmReset=false,notice='',timer=0,idx=0,dialogue:Line[]=[],after=()=>{},sceneTime=0
 let smCanvas:HTMLCanvasElement|null=null
+let shipCanvas:HTMLCanvasElement|null=null
+const ship=new ShipSession(),shipHeld=new Set<string>()
 let activeCin:CinScene|null=null,cinTime=0,cinBeatIdx=-1,cinReturn='play',cinCam=new Camera('cinematic')
 let obsStep=0
 let toastTimer=0,toastTier:RealityTier|null=null
@@ -263,13 +266,14 @@ function show(state:string,html=''){
   const prevScroll=sameMode?overlay.querySelector<HTMLElement>('.panel-scroll')?.scrollTop??0:0
   const prevFocus=sameMode?(document.activeElement as HTMLElement|null)?.getAttribute('data-do')||null:null
   mode=state;overlay.innerHTML=html;info.innerHTML='';timer=0
-  if(sameMode)overlay.querySelector('.panel')?.classList.remove('fade')
+  if(sameMode){overlay.querySelector('.panel')?.classList.remove('fade');overlay.querySelector('.ship-shell')?.classList.remove('fade')}
   if(prevScroll>0){const sc=overlay.querySelector<HTMLElement>('.panel-scroll');if(sc)sc.scrollTop=prevScroll}
   if(prevFocus){
     const el=overlay.querySelector<HTMLElement>(`[data-do="${prevFocus}"]`)
     if(el)el.focus({preventScroll:true})
   }
   smCanvas=state==='starmap'?overlay.querySelector<HTMLCanvasElement>('#starmap-canvas'):null
+  shipCanvas=state==='ship'?overlay.querySelector<HTMLCanvasElement>('#ship-canvas'):null
   if(state==='play')updateHotbar()
   if(g)sound.setAmbience(state==='play'&&!g.m.room)
   sound.setMusic(pickCue())
@@ -466,6 +470,9 @@ function renderStarMapUI(){
     }
   }
 }
+function renderShipUI(){
+  show('ship',shipUI(ship.from,ship.to,ship.phase,ship.view,ship.shields,ship.distanceLeft,ship.bayNoteT>0?ship.bayNote:'',opts.lang))
+}
 function openStarMap(from:string){
   parent=from
   starmap.reset(run)
@@ -570,6 +577,7 @@ function back(){
     else show('guide',guide(opts))
   }
   else if(mode==='armory'){if(parent==='milestone')board();else pause()}
+  else if(mode==='ship'){shipHeld.clear();renderStarMapUI()}
   else if(mode==='starmap'){
     if(starmap.warp){starmap.skipWarp();return}
     if(parent==='milestone')board()
@@ -626,6 +634,18 @@ function doAction(id:string){
       renderStarMapUI()
     }
   }
+  else if(id==='sm-pilot'){
+    const dest=starmap.selected
+    const check=canTravelTo(dest,run,Boolean(g?.foes.length),Boolean(g?.escort))
+    if(check.allowed){
+      shipHeld.clear()
+      ship.reset(activePlanet(run),dest)
+      renderShipUI()
+    }
+  }
+  else if(id==='ship-launch'){ship.launch();sound.play('warp');renderShipUI()}
+  else if(id==='ship-view'){ship.toggleView();renderShipUI()}
+  else if(id==='ship-land'){shipHeld.clear();sound.play('arrive');travelToPlanet(ship.to)}
   else if(id==='sm-travel'){
     const dest=starmap.selected
     const check=canTravelTo(dest,run,Boolean(g?.foes.length),Boolean(g?.escort))
@@ -736,6 +756,24 @@ window.onkeydown=e=>{
     else if(code==='Enter'||code==='Space'||a==='act')advance()
     return
   }
+  if(mode==='ship'){
+    if(code==='Escape'){shipHeld.clear();renderStarMapUI();return}
+    if(code==='KeyW'||code==='ArrowUp')shipHeld.add('up')
+    else if(code==='KeyS'||code==='ArrowDown')shipHeld.add('down')
+    else if(code==='KeyA'||code==='ArrowLeft')shipHeld.add('left')
+    else if(code==='KeyD'||code==='ArrowRight')shipHeld.add('right')
+    else if(code==='ShiftLeft'||code==='ShiftRight')shipHeld.add('boost')
+    else if(code==='KeyV'&&ship.phase==='flight'){ship.toggleView();renderShipUI()}
+    else if(code==='Space'&&ship.phase==='flight'){ship.triggerBrace();sound.play('ui')}
+    else if((code==='KeyE'||code==='Enter')&&ship.phase==='bay'){
+      const res=ship.interact(opts.lang)
+      if(res==='launch'){sound.play('warp');renderShipUI()}
+      else if(res==='abort'){shipHeld.clear();renderStarMapUI()}
+      else if(res==='note')renderShipUI()
+    }
+    else if(code==='Enter'&&ship.phase==='arrived'){shipHeld.clear();sound.play('arrive');travelToPlanet(ship.to)}
+    return
+  }
   if(mode==='starmap'){
     if(starmap.warp){if(['Escape','Enter','Space','KeyQ'].includes(code))starmap.skipWarp();return}
     if(code==='Escape'||a==='starmap')back()
@@ -785,7 +823,15 @@ window.onkeydown=e=>{
     if(next){next.focus();next.scrollIntoView({block:'nearest'})}
   }
 }
-window.onkeyup=e=>{const a=action(e.code);if(a)input.held.delete(a)}
+window.onkeyup=e=>{
+  const c=e.code
+  if(c==='KeyW'||c==='ArrowUp')shipHeld.delete('up')
+  else if(c==='KeyS'||c==='ArrowDown')shipHeld.delete('down')
+  else if(c==='KeyA'||c==='ArrowLeft')shipHeld.delete('left')
+  else if(c==='KeyD'||c==='ArrowRight')shipHeld.delete('right')
+  else if(c==='ShiftLeft'||c==='ShiftRight')shipHeld.delete('boost')
+  const a=action(c);if(a)input.held.delete(a)
+}
 const gameEl=document.querySelector<HTMLElement>('#game')!
 let orbiting=false,orbitX=0,orbitY=0
 function aim(e:PointerEvent){
@@ -814,7 +860,7 @@ window.onpointermove=e=>{
   if(input.mouse&&!(g?.cam.mode==='retro3d'&&g.cam.persp3d==='first'))aim(e)
 }
 window.onpointerup=window.onpointercancel=()=>{orbiting=false;delete input.mouse}
-window.onblur=()=>{clear();orbiting=false;if(mode==='play')pause()}
+window.onblur=()=>{clear();shipHeld.clear();orbiting=false;if(mode==='play')pause()}
 let prev=performance.now(),acc=0,lastHud='',frames=0,lastStepBeat=-1
 function tick(now:number){
   const dt=Math.min(.1,(now-prev)/1000);prev=now;frames++
@@ -823,6 +869,18 @@ function tick(now:number){
     render.use3d(false)
     stepNeighborScene(dt)
     render.draw(g.m,cinCam,now/1000,opts.quality,g,opts.motion)
+  }
+  if(mode==='ship'&&shipCanvas){
+    const prevPhase=ship.phase
+    const prevNote=ship.bayNoteT>0
+    const hit=ship.step(dt,shipHeld)
+    if(hit)sound.play('clang')
+    ship.render(shipCanvas,opts.lang,opts.motion&&!reducedMotion.matches)
+    if(ship.phase!==prevPhase||(prevNote&&ship.bayNoteT<=0))renderShipUI()
+    else{
+      const stat=overlay.querySelector('.ship-stats')
+      if(stat)stat.innerHTML=`<span>${t(opts.lang).shipShields}: <b>${Math.round(ship.shields)}%</b></span>`+(ship.phase==='flight'?`<span>${t(opts.lang).shipDist}: <b>${ship.distanceLeft} km</b></span>`:'')
+    }
   }
   if(mode==='starmap'&&smCanvas){
     starmap.render(
@@ -924,7 +982,7 @@ function tick(now:number){
       cinematicLevel(render.r3d.effectivePack,!render.world3d.hidden,opts.impactFrames,opts.motion&&!reducedMotion.matches,opts.quality))
   }else{
     if(fxOverlay.dataset.dirty==='1'){fxOverlay.getContext('2d')?.clearRect(0,0,fxOverlay.width,fxOverlay.height);fxOverlay.dataset.dirty='0'}
-    if(!['starmap','cinematic'].includes(mode))render.title(opts.motion?now/1000:0,opts.quality)
+    if(!['starmap','ship','cinematic'].includes(mode))render.title(opts.motion?now/1000:0,opts.quality)
   }
   requestAnimationFrame(tick)
 }
@@ -950,6 +1008,7 @@ if(location.search.includes('qa=1')){
     impact:g&&{on:opts.impactFrames,active:g.impact.active?{seq:g.impact.active.seq,kind:g.impact.active.kind,motif:g.impact.active.motif,major:g.impact.active.major}:null,counts:{...g.impact.counts}},
     bossShift:g?.bossShift?{...g.bossShift}:null,
     starmap:{zoom:starmap.zoom,selected:starmap.selected,revealed:revealedPlanets(starmap.zoom+.06),unlocked:transitUnlocked(run),location:run.location||'',activePlanet:activePlanet(run)},
+    ship:mode==='ship'?{phase:ship.phase,from:ship.from,to:ship.to,view:ship.view,progress:Math.round(ship.progress*100),shields:Math.round(ship.shields),x:Math.round(ship.sx),y:Math.round(ship.sy),hits:ship.hits}:null,
     audio:{volume:opts.volume,musicVol:opts.musicVol,voiceVol:opts.voiceVol,muted:opts.muted,cue:sound.currentCue}
   })})
   // Non-gameplay diagnostic trigger strictly for QA fallback / context-loss recovery tests.

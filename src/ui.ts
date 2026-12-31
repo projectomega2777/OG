@@ -266,7 +266,31 @@ export function starMapUI(run:Run,o:Settings,selected:PlanetId,warping:boolean,i
         <h3>${planetNames[o.lang][selected]} · ${planetStatusLabel[o.lang][st]}</h3>
         <p>${warping?s.starMapWarp+'…':hint}</p>
       </div>
-      ${warping?'':canTravel?btn('sm-travel',cta,true):`<small>${s.starMapHint}</small>`}
+      ${warping?'':canTravel?`<div class="row sm-ctas">${btn('sm-pilot',s.starMapPilot+' ›')}${btn('sm-travel',cta,true)}</div>`:`<small>${s.starMapHint}</small>`}
+    </div>
+  </section>`
+}
+
+export function shipUI(from:PlanetId,to:PlanetId,phase:'bay'|'flight'|'arrived',view:'rear'|'cockpit',shields:number,dist:number,note:string,lang:Lang){
+  const s=t(lang)
+  const pTitle=phase==='bay'?s.shipBayTitle:phase==='flight'?s.shipFlightTitle:s.shipArrivedTitle
+  const footHint=phase==='bay'?s.shipBayHint:phase==='flight'?s.shipFlightHint:`${planetNames[lang][to]} · ${s.shipArrivedTitle}`
+  const rightBtn=phase==='bay'?btn('ship-launch',s.shipLaunch+' ›',true)
+    :phase==='flight'?btn('ship-view',view==='rear'?s.shipViewCockpit:s.shipViewRear)
+    :btn('ship-land',s.shipLand+' '+planetNames[lang][to]+' ›',true)
+  return `<section class="starmap-shell ship-shell fade">
+    <div class="starmap-top">
+      <div><h3>OG · ${planetNames[lang][from]} → ${planetNames[lang][to]}</h3><h2>${pTitle}</h2></div>
+      <div class="ship-stats"><span>${s.shipShields}: <b>${Math.round(shields)}%</b></span>${phase==='flight'?`<span>${s.shipDist}: <b>${dist} km</b></span>`:''}</div>
+      ${btn('back',s.shipAbort)}
+    </div>
+    <div class="starmap-stage ship-stage">
+      <canvas id="ship-canvas" width="640" height="360"></canvas>
+      ${note?`<div class="ship-note">${note}</div>`:''}
+    </div>
+    <div class="starmap-bottom">
+      <div class="starmap-info"><p>${footHint}</p></div>
+      <div class="row">${rightBtn}</div>
     </div>
   </section>`
 }

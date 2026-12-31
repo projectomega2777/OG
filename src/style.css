@@ -100,6 +100,13 @@ html[lang="hi"] .adv-details summary{font-family:var(--body);font-weight:700}
 .starmap-info{flex:1.25;min-width:0}
 .starmap-info p{font-size:1.16cqw;margin-top:.22cqw}
 .starmap-bottom>small{max-width:44%;text-align:right;line-height:1.38;font-size:.98cqw;color:#b8b0d4}
+.sm-ctas{gap:.55cqw}
+.ship-shell{background:#050508f5}
+.ship-stage{border-color:#686c78;background:#050508}
+.ship-stage canvas{width:100%;height:100%;object-fit:contain}
+.ship-stats{display:flex;gap:1.4cqw;font:400 1.05cqw var(--pixel);color:#d6dae4}
+.ship-stats b{color:#ffffff}
+.ship-note{position:absolute;left:50%;bottom:5%;transform:translateX(-50%);background:#111218ee;border:1px solid #d4d8e0;color:#ffffff;padding:.35cqw .9cqw;font-size:1.08cqw;white-space:nowrap}
 .planet-pills{display:flex;gap:.4cqw;flex-wrap:wrap}
 .planet-pills button{padding:.38cqw .7cqw;font-size:1.1cqw}
 .planet-pills button.active{border-color:var(--ice);color:var(--ice);background:#2d2648}
