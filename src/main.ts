@@ -343,12 +343,6 @@ function load(retry=false,camera=new Camera(effectiveView()),skipIntro=false){
   render.world3d.classList.toggle('realistic',render.r3d.effectivePack==='realistic')
   lastHud=""
   apply()
-  if(effV==='retro3d'&&effectivePack()==='realistic'){
-    const region=g.m.region
-    const prime=()=>{if(g?.m.region===region)render.r3d.primeClassic(region)}
-    if(window.requestIdleCallback)window.requestIdleCallback(prime,{timeout:1400})
-    else setTimeout(prime,450)
-  }
   if(run.board&&!g.roaming){board();return}
   if(retry)notice=t(opts.lang).checkpointRestored
   beat(retry||skipIntro||g.roaming?undefined:stage.intro,()=>show('play'))
@@ -722,7 +716,11 @@ function doAction(id:string){
   else if(id==='credits')show('credits',panel('OG   /   Chapter 01',ui.credits,'<p>'+ui.creditsBody+'</p><p>'+ui.creditsFonts+'</p>'+btn('back',ui.back,true)))
   else if(id==='full'){void (document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()).catch(()=>{})}
   else if(id==='mute'){opts.muted=!opts.muted;apply();home()}
-  else if(id==='settings'){parent=mode;confirmReset=false;show('settings',settings(opts,undefined,run,settingsTab,false))}
+  else if(id==='settings'){
+    parent=mode;confirmReset=false
+    if(g&&effectiveView()==='retro3d'&&effectivePack()==='realistic')render.r3d.primeClassic(g.m.region)
+    show('settings',settings(opts,undefined,run,settingsTab,false))
+  }
   else if(mode==='settings'){
     if(id.startsWith('stab-')){settingsTab=id.slice(5) as SettingsTab;bind=undefined;confirmReset=false}
     else if(id.startsWith('preset-')){

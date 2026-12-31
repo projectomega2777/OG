@@ -98,6 +98,10 @@ function monitor(c:C,x:number,y:number,w:number,h:number){
   c.fillStyle='#4c6478';c.fillRect(x-3,y-3,w+6,h+6)
   c.fillStyle='#081522';c.fillRect(x,y,w,h)
   for(let i=0;i<h;i+=4){c.fillStyle='#26345447';c.fillRect(x,y+i,w,1)}
+  // Subtle diagonal glass reflection highlight across upper monitor bezel
+  const gl=c.createLinearGradient(x,y,x+w*.55,y+h*.7)
+  gl.addColorStop(0,'#c6eaff1e');gl.addColorStop(.5,'#82d8ff08');gl.addColorStop(1,'#00000000')
+  c.fillStyle=gl;c.beginPath();c.moveTo(x,y);c.lineTo(x+w*.46,y);c.lineTo(x,y+h*.68);c.closePath();c.fill()
 }
 function cockpit(c:C,s:ShipSession,motion:boolean){
   const shake=motion?Math.sin(s.t*66)*s.speed*.004+s.shake*4:0
@@ -111,6 +115,9 @@ function cockpit(c:C,s:ShipSession,motion:boolean){
     polygon(c,'#12192a',0,302,72,350,310,398,389,565,0,565)
     polygon(c,'#75879c',0,330,303,388,330,407,0,349)
     polygon(c,'#36445a',0,349,310,400,328,503,0,490)
+    // Lower side armor lip & riveted seam
+    polygon(c,'#202a3c',0,490,328,503,345,546,0,546)
+    polygon(c,'#5e7189',0,488,327,501,329,506,0,493)
     polygon(c,amber,0,350,113,369,118,375,0,356)
     for(let i=0;i<8;i++){
       c.fillStyle=i%4===0?amber:'#8d9eb4'
@@ -125,8 +132,16 @@ function cockpit(c:C,s:ShipSession,motion:boolean){
   polygon(c,'#080e1a',161,-3,794,-3,755,23,605,24,572,45,387,45,355,24,191,24)
   for(let i=-9;i<=9;i++){c.fillStyle=i===0?amber:'#85b2bf';c.fillRect(478+i*14,6,3,i%3?5:10)}
   label(c,'HDG  '+heading(s)+'°',480,35,14,white)
+  // Physical beveled center console cowl + recessed lower instrument deck
   polygon(c,'#101628',243,555,290,405,359,362,601,362,670,405,717,555)
+  polygon(c,'#1b2539',266,544,296,498,664,498,694,544)
   polygon(c,'#4b5f79',284,418,359,362,601,362,676,418,598,370,362,370)
+  // Beveled steel cowling rim + corner fastener bolts
+  polygon(c,'#6d839e',286,506,674,506,677,510,283,510)
+  for(const bx of [296,356,422,538,604,664]){
+    c.fillStyle='#0a101d';c.fillRect(bx-2,512,5,5)
+    c.fillStyle='#9eb6ca';c.fillRect(bx-1,513,2,2)
+  }
   monitor(c,336,393,288,111)
   label(c,s.to.toUpperCase()+'   /   '+s.distanceLeft+' KM',480,420,19,white)
   for(let i=0;i<29;i++){
@@ -134,6 +149,15 @@ function cockpit(c:C,s:ShipSession,motion:boolean){
   }
   label(c,s.leg.toUpperCase(),480,462,16,amber)
   label(c,s.braceT?'SHIELD ACTIVE':s.cooldown?'RECHARGING':'SHIELD READY',480,487,13)
+  // Central sliding physical throttle bar synced to real speed & boost state
+  const thr=sat(s.speed/285)
+  c.fillStyle='#070c16';c.fillRect(426,516,108,18)
+  c.strokeStyle='#5a708a';c.lineWidth=1;c.strokeRect(426.5,516.5,107,17)
+  c.fillStyle=s.boost?mint:'#314f66';c.fillRect(430,523,100,4)
+  const knobX=430+Math.round(thr*86)
+  c.fillStyle=s.boost?'#9efff4':'#b5c8d9';c.fillRect(knobX,518,14,14)
+  c.fillStyle='#243146';c.fillRect(knobX+3,522,8,6)
+  c.fillStyle=s.boost?mint:amber;c.fillRect(knobX+5,524,4,2)
   for(const i of [-1,1]){
     c.save();c.translate(480+i*260,458);c.rotate(-i*.087)
     monitor(c,-90,-43,180,89)
@@ -144,8 +168,15 @@ function cockpit(c:C,s:ShipSession,motion:boolean){
       c.fillRect(-75+8*j,24,5,9)
     }
     c.restore()
-    for(let j=0;j<6;j++){
-      c.fillStyle=j===3?amber:'#586783';c.fillRect(468+i*(95+j*41),520,28,10)
+    // Recessed beveled rocker switches with subtle specular top edge & backlit indicator LEDs
+    for(let j=0;j<4;j++){
+      const sx=480+i*(74+j*36)-(i>0?0:24)
+      c.fillStyle='#080e1a';c.fillRect(sx-2,516,28,16)
+      c.fillStyle=j===2?'#3f4b5e':'#2b3547';c.fillRect(sx,518,24,12)
+      c.fillStyle='#89a1b866';c.fillRect(sx,518,24,2)
+      const lit=(j===2&&s.boost)||(j===0&&s.braceT>0)||(j===1&&!s.cooldown)
+      c.fillStyle=lit?(j===2?amber:mint):j===3?amber:'#4c6078'
+      c.fillRect(sx+6,522,12,4)
     }
   }
   c.restore()

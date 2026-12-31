@@ -136,17 +136,17 @@ export function firstPerson(g:Game,lit:Buffer,light:Buffer,motion:boolean){
   const flinch=pose==='hit'?Math.sin(Math.PI*t):0,land=pose==='stop'?Math.sin(Math.PI*t):0
   const bob=comfort?0:anim.breath*.075+Math.abs(step)*.39-.37*land-.52*flinch
   const pole=slot==='pike',blade=slot==='sabre'||slot==='pulse',rev=p.combo===2?-1:1
-  const thrust=at([4.9,-4.35+bob,9.6],[-.18,.12,1],swing*4)
-  const axis=norm3([-.58,.43+parry*.28,1])
+  const thrust=at([4.9,-4.4+bob,9.4],[-.18,.12,1],swing*4)
+  const axis=norm3([-.55,.36+parry*.24,.96])
   for(const s of [-1,1]){
     const primary=s>0,armed=primary||slot==='tonfa',strike=s===rev?swing:0
     const drive=blade?(primary?swing:0):strike
     const carry=comfort?0:Math.min(1,Math.max(0,(anim.moveSpeed-1)*2))
     const dy=bob+s*step*.58-roll*1.22-.48*carry+drive*(rev===-1?-.51:.14)
-    const wrist:V=pole?at(thrust,axis,primary?0:9.7):
+    const wrist:V=pole?at(thrust,axis,primary?0:5.5):
       [s*(5.68+.26*s*step-parry*1.45-drive*(blade?4.92:4.53)), -3.72+dy+drive*2.64+parry*1.35-(armed?0:.76),
        11.1-s*step+drive*(blade?2.7:6.3)+parry*.5]
-    const elbow:V=[s*(8.55+roll*.55-drive*.89),-8.9+dy*.4+drive*.72,3.92+drive*.65]
+    const elbow:V=pole&&!primary?[-3.9,-7.4+dy*.35,7.9+swing*1.8]:[s*(8.55+roll*.55-drive*.89),-8.9+dy*.4+drive*.72,3.92+drive*.65]
     rig.glove(elbow,wrist,s,1.04,slot)
     if(!armed)continue
     const aim:V=pole?axis:slot==='tonfa'?[s*.05,.53+drive*.1,1]:

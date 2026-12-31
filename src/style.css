@@ -230,7 +230,7 @@ html[lang="hi"] .health small,html[lang="hi"] .goal small{letter-spacing:0;font-
 .meter{width:25%;top:3.6%;border-top:2px solid #e2be84}
 .tip{max-width:48%;line-height:1.38;font-size:1.18cqw;padding:.62cqw 1.1cqw}
 .action{max-width:60%;white-space:normal;border:1px solid #e2be84;padding:.58cqw 1.05cqw}
-.notice{max-width:62%;white-space:normal;border:1px solid #9fe0d0}
+.notice{max-width:62%;white-space:normal;border:1px solid #9fe0d0;box-shadow:0 3px 12px #070614cc}
 .panel,.talk,.cinema-box{background:linear-gradient(117deg,#282433fa,#191825fb 70%);border-color:#9e8b90;box-shadow:0 .4cqw 0 #141020a8,inset 0 1px #e2cda855}
 .panel{border-top:2px solid #d4b986}
 .panel h2,.talk h3{font-family:Georgia,'Nirmala UI',serif;font-weight:500;letter-spacing:.015em;color:#f4dab0}
