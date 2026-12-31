@@ -34,6 +34,11 @@ for(const b of ['warden','sentinel']){
   assert.equal(data.events.at(-1).counts.bossShift,2)
   for(const [phase,[frame,pose]] of Object.entries(data.snaps))report.bosses.push({b,phase,frame,pose})
 }
+report.classicComparison={}
+for(const image of readdirSync(folder+'views').filter(f=>f.endsWith('-classic.png'))){
+  const old=folder+'baseline-scenes/'+image
+  if(existsSync(old))report.classicComparison[image]=readFileSync(old).equals(readFileSync(folder+'views/'+image))
+}
 const state=json('toggle/state.json')
 assert.deepEqual(state.map(s=>s.pack),['classic','realistic','classic'])
 assert.deepEqual(state[0].checkpoint,state[1].checkpoint)
@@ -52,7 +57,7 @@ assert.equal(report.videos.length,11)
 assert.equal(new Set(report.videos.map(x=>x.digest)).size,11)
 const html=load('review.html')
 assert(!html.includes('Pending capture'))
-for(const [,file] of html.matchAll(/src="(.+?\.png)"/g)){
+for(const [,file] of html.matchAll(/src="([^"]+\.png)"/g)){
   const data=readFileSync(folder+file)
   assert(data.length>10000,file)
   assert.equal(data.readUInt32BE(16),1280)
@@ -60,5 +65,6 @@ for(const [,file] of html.matchAll(/src="(.+?\.png)"/g)){
   assert([640,720].includes(height))
   report.images.push({file,height,bytes:data.length})
 }
+assert.equal(new Set(report.images.map(x=>x.file)).size,140)
 writeFileSync(folder+'audit.json',JSON.stringify(report,null,2))
-console.log(report.build,report.images.length,'linked images',report.videos.length,'distinct clips',report.doors.length,'matched doors',report.bosses.length,'matched phases')
+console.log(report.build,new Set(report.images.map(x=>x.file)).size,'unique images',report.videos.length,'distinct clips',report.doors.length,'matched doors',report.bosses.length,'matched phases')

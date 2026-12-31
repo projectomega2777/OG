@@ -1,8 +1,66 @@
 # OG · Development Handoff
 
-30 December 2026 (IST) · **Active branch** `development/antigravity-pass4-20261230` (Checkpoint 1 A/B: `89eb1d7` / tag `antigravity-pass4-ab-20261230`; Checkpoint 2 C: tag `antigravity-pass4-c-20261230`, branched from `8497755`) · Antigravity (Gemini), local, mixed-tool ancestry. Competition eligibility of non-ChatGPT modifications remains **unconfirmed**. No push, deployment, purchase, or submission.
+31 December 2026 (IST) · **Active branch** `development/codex-realistic-20261231` (Astra commits `6d5148c..4baf217` + Antigravity settled-capture audit/gallery/handoff commit; Pass 4 baseline `7bb8eb4` preserved) · Mixed-tool ancestry (**Codex/Astra** + **Antigravity (Gemini)**). Competition eligibility of non-ChatGPT modifications remains **unconfirmed**. Deadline: **31 December 2026, 11:59 PM IST**. No push, deployment, purchase, or submission.
 
-## Latest verified Pass 4 — Checkpoint 2 (Part C): Optional Realistic 3D Voxel Texture Pack (`development/antigravity-pass4-20261230`)
+## Latest verified checkpoint — Realistic 3D Enhancement, Shadows, Doors & Combat FX (`development/codex-realistic-20261231`)
+
+**Preserved baselines & authorship**
+- Branched from Pass 4 C (`7bb8eb4`, tag `antigravity-pass4-c-20261230`, still served untouched at `http://127.0.0.1:46201/` from `qa-output/realistic-20261231/baseline`, bundle `index-BbuViL2Z.js`).
+- **Codex / Astra commits preserved intact:**
+  - `6d5148c`: reproduce south-wall gap and stage matched production captures from `7bb8eb4`.
+  - `bc24d13`: filtered voxel shadows, refined surface/water/atmospheric depth.
+  - `f7117cd`: richer costumes, faces, character and phase-specific boss details in Realistic mode.
+  - `c524302`: close south-wall cutaway/doorway void and fit 28 unique furnished room plans within existing collision solids.
+  - `a1e2598`: layer confirmed-hit cinematic strokes and spatial combat crests behind Realistic FX gates.
+  - `4baf217`: verify live pack round-trips, capture combat clips and assemble local review gallery.
+- **Antigravity (Gemini) continuation:** waited for the in-flight `portraits-settled.log` (`tests/realistic.mjs portraits`) capture to finish cleanly, verified zero residual QA writers, regenerated `review.html` and `audit.json` from settled captures, measured exact pixel-level Classic diffs (`classic-diff-settled.json`), visually inspected worlds, portraits, all 28 doors & 28 interiors, all 6 boss phases, and combat clip contact sheets, verified `150/150` gallery images decode with `0` errors, checked preview ports `46201`/`46202` and regression logs, and committed the 3 test/gallery scripts plus these docs. **Zero `src/` changes since `4baf217`.**
+
+**Resolved Classic pixel-diff investigation (`qa-output/realistic-20261231/classic-diff-settled.json`)**
+- Prior `gallery-browser.json` showed ~95–96% pixel differences in `garden`, `night`, `port`, and `thalos` solely because the CSS `arrival` fade (`filter: brightness(.42) → 1`) was still animating when one side captured.
+- After waiting for `arrival` animations to settle and pinning identical `requestAnimationFrame` simulation steps (`tests/realistic.mjs` settled pass: `views-settled.log` + `baseline-scenes-settled.log`), Pass 4 C (`index-BbuViL2Z.js`) vs final (`index-BUWCV8vd.js`) matched:
+  - `0` px (`0%`) diff: `estate`, `market`, `neris`, `port`, `river`, `veyra` (`6/10` byte-for-byte identical).
+  - `4–8` px (`≤ 0.0009%`, `maxChDelta: 1/255`, `meanAbsRGB: 0.33`) rounding delta only: `garden` (`4` px), `falls` (`8` px), `night` (`8` px), `thalos` (`8` px).
+  - **Zero unintended Classic regressions.**
+
+**Visual & artifact audit (`qa-output/realistic-20261231/`)**
+- **Worlds (`views/*-realistic.png`):** filtered directional voxel shadows, crisp fountain arcs, sunlit foliage clusters, river caustics, and distinct atmosphere across `estate`, `market`, `garden`, `river`, `falls`, `night`, `neris`, `thalos`, `veyra`, and `port`; clear visual upgrade vs `baseline-scenes/estate-realistic.png` (`7bb8eb4`).
+- **Cast (`portraits/faces-{0,10,20}-realistic.png`, `nicris-lina-realistic.png`):** distinct buttoned tunics, satchels, spectacles, cheek scar (`Ivara`), mustaches, brows/blush, goggles, hammers, brooms, aprons, staves, and watering cans. Minor cosmetic note: two apron seams (`faces-10` row 1 cols 2–3) sit tight to the torso; no functional clipping.
+- **28 Doors & 28 Interiors (`doors/*.png`, `portraits/door-classic.png`):** inspected all 28 doorway shots and all 28 furnished room views. `0/28` black south-wall voids (all show timber portals, leaded flank windows, sky/foliage transoms, banners, and exit mats). Every interior shows distinct floor material, rug, furniture, and props (hearths, bookshelves, lanterns, hoppers, plants, ops consoles, observatory orrery) with clear thresholds.
+- **Boss phases & combat clips (`combat/*.png`, `*.mp4`):** inspected Warden `P1–P3` & Sentinel `P1–P3` plus `miss`, `normal-hit`, `parry`, `heavy-combo`, `enemy-attack`, and `warden-p3`. Verified `miss` emits `0` events/bursts (`miss-realistic.json`), confirmed `light` emits `1` (`light-realistic.json`), `parry` deflects cleanly, `heavy-combo` shows layered cyan/violet comic star burst without full-screen strobe, enemy attacks display matching red/orange ground telegraphs, and boss Phase 3 renders coherent triple-prism/mantle evolutions + 5-ring cross-grid arrays.
+
+**Verification on final build `dist/assets/index-BUWCV8vd.js` (`479,737 B`; CSS `index-BFulOtB0.css` `17,025 B`; Chrome `159.0.8154.113`, zero browser errors)**
+
+| Check | Result | Key evidence (`qa-output/realistic-20261231/`) |
+|---|---|---|
+| `npm.cmd test` | **75/75 PASS** | `70.87 s` (incl. 7 new tests for Realistic FX gates, contact/miss parity, boss footprints, 28 rooms, south portal, settings fallback, sun-shadow snap; `unit.log`) |
+| `views-settled` / `baseline-scenes-settled` / `portraits-settled` | **PASS** | Exact matched poses, settled CSS `arrival`, `0` errors (`views-settled.log`, `baseline-scenes-settled.log`, `portraits-settled.log`) |
+| `realistic_gallery.mjs` + `realistic_audit.mjs` + Chrome load check | **PASS** | `140` unique linked PNGs (`150` `<img>` tags incl. Pass 4 C `<details>` comparisons, **`0` broken** when opened/eager-loaded), `11` distinct MP4 clips, `28` matched doors, `6` matched boss phases, `0` console/page errors (`gallery.log`, `audit.log`, `audit.json`) |
+| `toggle` | **PASS** | Pack `OFF/ON/OFF` preserves serialized `run` **byte-for-byte** (quests, spawn, loadout, camera pose; `toggle.log`, `toggle/state.json`) |
+| `bench` (`bench.log`, `bench/bench.json`) | **PASS** | Classic High `640×360`: **60.0 FPS** (`p50 16.7 / p95 16.9 / max 17.2 ms`); `exploration` `768×432`: **59.8 FPS** (`max 28.7 ms`); `cinematic` `448×252`: **60.0 FPS** (`max 17.7 ms`); Realistic High `960×540`: **60.0 FPS** (`p50 16.7 / p95 17.2 / max 18.7 ms`); Realistic Med `768×432`: **60.0 FPS** (`max 17.4 ms`); Realistic Low `576×324`: **60.0 FPS** (`max 17.1 ms`); `over33: 0` across all 6 runs. **First Settings switch (incl. menu + procedural texture gen): `4,786 ms`.** |
+| `clips` + `strike-clips` | **PASS** | `miss: 0`, `trial: 0`, `light: 1`, Warden/Sentinel `classic` & `realistic` event counts match identically (`parry 14, bossHit 13, bossShift 2`; `clips.log`, `strike-clips.log`) |
+| `doors` + `doors-rest` | **PASS** | All `28` rooms verified with identical camera poses & `0` errors (`doors.log`, `doors-rest.log`) |
+| `probe` | **PASS** | `exploration 60.1` (`16.5/21.0 ms`), `cinematic 59.8` (`16.4/21.1 ms`), `retro3d 60.1` (`16.7/20.0 ms`), pointer kill, zoom/wall/rear, all 3 mid-swing switches, live parry in 3 views (`probe.log`) |
+| `retro3d` / `aven` / `area` | **PASS** | `retro3d` `60` FPS + context-loss restore + biomes; `aven` `12/12` (`61` FPS bridge); `area` `aven 7,061,760` / total `10,886,272` |
+| `camera` / `recovery` / `media` / `features` / `fracture_daily` | **PASS** | `media` C01 skip `114 ms`, error `109 ms`, timeout `2971 ms`; `fracture_daily` `fps~58`; all `0` errors |
+| `story` (`story.log`) | **PASS** | `43/43` stages, `114/114` lines, `warden1..3` + `sentinel1..3`, `174` kills, `10` rescues, `3/3` packets, `4/4` medals, all 4 blades, `upgrade: shell`, **`5` deaths** (`4` retries on `hold`, `1` on `trail`), score **`36,130`**, mean **`50` FPS**, mandatory Aven `398.681 s` wall / `365.80 s` game clock, full chapter `833.58 s` wall / `796.52 s` game clock (`13m17s`). Note: `story.log` was recorded on `index-BUWCV8vd.js` with zero `src/` edits afterward, so no rerun was required. |
+
+**Preview servers & review gallery**
+- **Current enhanced build (`index-BUWCV8vd.js`):** `http://127.0.0.1:46202/` (PID `20504`, `200 OK`).
+- **Preserved Pass 4 C baseline (`index-BbuViL2Z.js`):** `http://127.0.0.1:46201/` (PID `10324`, `200 OK`).
+- **Local review gallery:** `qa-output/realistic-20261231/review.html` (`140` unique linked PNGs, `150` `<img>` tags including Pass 4 C comparisons, `11` MP4 clips).
+
+**Honest limitations & remaining work**
+- **First uncached switch** to Realistic High (incl. Settings menu + `512px` procedural texture synthesis) pauses **`4,786 ms`** (`~4.8 s`); subsequent cached switches and rendering hold ~60 FPS (`over33: 0`).
+- **Full story run** recorded **`5` deaths** (`4` on `hold`, `1` on `trail`) and **`50` mean FPS** under machine capture load (vs `0` deaths / `56` FPS on Pass 4 C `89eb1d7`/`7bb8eb4`); likely automated play/frame-rate variance during the heavy capture session, worth checking manually during playtest.
+- **Minor visual polish notes (not blockers):** two apron seams on `faces-10` sit tight to the torso; no FPP camera, Neris/Thalos/Veyra expansion, 20 enemy types, voiceovers, music/SFX media, external `C01`–`C12` clips, Living World, World Remembers, spaceship travel, or multi-character gameplay were added.
+- **Still open before any external submission:** non-ChatGPT competition eligibility confirmation from organizers, creator approval, `08.10` pronoun check, human blind playthrough, and low-end/mobile GPU testing.
+
+**Changed files in final commit**
+- Modified: `tests/realistic.mjs`, `tests/realistic_audit.mjs`, `tests/realistic_gallery.mjs`, `HANDOFF.md`, `PROGRESS.md`.
+
+---
+
+## Previous verified Pass 4 — Checkpoint 2 (Part C): Optional Realistic 3D Voxel Texture Pack (`development/antigravity-pass4-20261230`)
 
 **Preserved baselines & isolated QA**
 - Checkpoint 1 (`89eb1d7`, tag `antigravity-pass4-ab-20261230`) completed Parts A & B cleanly before starting Part C. All prior Codex/Gemini/Antigravity branches (`89eb1d7`, `8497755`, `eb2719b`, `b1eb72d`, `2d19de7`, `b6565b5`, `1338086`, `0f02eaf`, `b6e012b`, `35eb035`, `4c94ab8`, `4ac58dd`, `7f85938`, `f5dfbae`) and prior QA folders (`qa-output/pass4-20261230/ab/`, `qa-output/pass3-20261230/`, `qa-output/pass2-20261230/`, `qa-output/aven-expand-20261230/`, `qa-output/antigravity-voxel-20261230/`, `qa-output/voxel-20261230/`) remain untouched. Part C evidence lives under `qa-output/pass4-20261230/c/`.

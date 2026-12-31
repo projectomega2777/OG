@@ -10,13 +10,19 @@ const pair=(dir,title)=>row(title,['classic','realistic'].map((p,i)=>[dir+'/'+ti
 const files=(dir,ext)=>exists(dir)?readdirSync(root+dir).filter(f=>f.endsWith(ext)).sort():[]
 const captions={aven:'Aven',neris:'Neris',veyra:'Veyra'}
 const asset=files('../../dist/assets','.js')[0]
-let html=`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+let html=`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="color-scheme" content="dark"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>OG • Realistic 3D capture review</title><style>
 *{box-sizing:border-box}body{background:#100f1b;color:#e8e6f9;font:16px/1.5 system-ui;margin:0 auto;padding:3vw;max-width:1840px}a{color:#a2e8df}h1{font-size:clamp(30px,4vw,58px);margin:0}h2{color:#e7bc78;padding-top:2rem}h3{text-transform:capitalize;font-size:20px;margin:0 0 .6em}p{max-width:80ch}nav{background:#191729;padding:14px;display:flex;flex-wrap:wrap;gap:1em}section{margin:2em 0}div{display:flex;gap:12px;align-items:start}figure{margin:0;flex:1;min-width:0}img,video{width:100%;display:block}figcaption{background:#252237;padding:.6em 1em;font-weight:500}main{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,530px),1fr))}table{border-collapse:collapse;width:100%;max-width:930px}td,th{text-align:right;padding:.4em;border-bottom:1px solid #343149}td:first-child,th:first-child{text-align:left}@media(max-width:780px){div{display:block}figure{margin-bottom:1em}}</style>
 <h1>OG · Realistic 3D</h1><p>Local Chrome capture review · 31 December 2026 · ${asset}</p>
 <nav><a href="#world">Worlds</a><a href="#cast">Cast</a><a href="#boss">Bosses</a><a href="#clips">Clips</a><a href="#doors">Interiors</a><a href="#settings">Settings</a><a href="#timing">Timing</a></nav>
 <p>Open any image for its original resolution. Staged saves place the camera at the same coordinates, angle and time of day in each pair. Moving residents can be at different points on their routes.</p><h2 id="world">Streets, water and districts</h2>`
-for(const f of ['estate','market','garden','river','falls','night','neris','thalos','veyra','port'])html+=pair('views',f)
+for(const f of ['estate','market','garden','river','falls','night','neris','thalos','veyra','port']){
+  html+=pair('views',f)
+  if(exists('baseline-scenes/'+f+'-realistic.png')){
+    html+='<details><summary>Compare the earlier Realistic preset with this build</summary>'+
+      row(f,[['baseline-scenes/'+f+'-realistic.png','Pass 4 C · Realistic'],['views/'+f+'-realistic.png','Enhanced · Realistic']])+'</details>'
+  }
+}
 html+='<h2 id="cast">Costumes and faces</h2><p>The roster uses the game’s 3D inspection camera. The garden shows the playable NICRIS rig.</p>'
 for(const f of ['nicris-lina','faces-0','faces-10','faces-20'])html+=pair('portraits',f)
 html+='<h2 id="boss">Boss phases</h2>'

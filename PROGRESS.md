@@ -1,6 +1,14 @@
 # OG · Development Progress
 
-30 December 2026 (IST) · **Active branch** `development/antigravity-pass4-20261230` (Checkpoint 1 A/B: `89eb1d7` / tag `antigravity-pass4-ab-20261230`; Checkpoint 2 C: tag `antigravity-pass4-c-20261230`, branched from `8497755`) · [Handoff](HANDOFF.md) · [Expansion and renderer contract](docs/14-World-And-Rendering.md)
+31 December 2026 (IST) · **Active branch** `development/codex-realistic-20261231` (Astra `6d5148c..4baf217` + Antigravity settled-capture audit/gallery/handoff; Pass 4 `7bb8eb4` preserved) · [Handoff](HANDOFF.md) · [Expansion and renderer contract](docs/14-World-And-Rendering.md)
+
+## Realistic 3D Enhancement, Shadows, Doors & Combat FX · Codex/Astra + Antigravity (Gemini)
+
+Branched from Pass 4 C (`7bb8eb4`). Mixed-tool ancestry; non-ChatGPT competition eligibility remains unconfirmed. No push, deploy, purchase, or submission.
+
+- Preserved all 6 Astra commits (`6d5148c`, `bc24d13` filtered voxel shadows & water/atmosphere, `f7117cd` articulated costumes/faces/boss details, `c524302` closed south doorway void & 28 unique furnished room plans, `a1e2598` Realistic-gated confirmed-hit strokes & combat rings, `4baf217` round-trip toggle check, combat clips & gallery).
+- Antigravity completed the in-flight `portraits-settled.log` capture, regenerated `qa-output/realistic-20261231/review.html` and `audit.json`, proved via `classic-diff-settled.json` that earlier 95–96% Classic diffs were CSS `arrival` fade timing (`6/10` scenes `0` px diff; `4/10` scenes `4–8` px `≤ 0.0009%` / `maxChDelta: 1`), visually inspected worlds, portraits, all 28 doors & 28 interiors, 6 boss phases, and 6 combat clip sheets, and verified `150/150` gallery images decode with `0` errors. Zero `src/` edits since `4baf217`.
+- Verified on `dist/assets/index-BUWCV8vd.js` (`479.74 kB`, Chrome `159.0.8154.113`, preview `http://127.0.0.1:46202/`, Pass 4 C baseline `http://127.0.0.1:46201/`): `75/75` unit tests, `OFF/ON/OFF` byte-for-byte run preservation, `~60.0 FPS` across Classic High & Realistic Low/Med/High (`over33: 0`; first uncached switch `4,786 ms`), `probe` (`60.1 / 59.8 / 60.1` FPS), `retro3d` (`60` FPS), `aven` (`12/12`, `61` FPS), `area` (`7,061,760` / `10,886,272`), `camera`, `recovery`, `media` (`114 / 109 / 2971 ms`), `features`, `fracture_daily` (`fps~58`), `28/28` doors, `6/6` boss phases, `miss: 0` / `light: 1`, and `story` (`43/43`, `114/114`, `174` kills, `10` rescues, `5` deaths on `hold`/`trail`, mean `50` FPS, score `36,130`, `~13m17s` game clock).
 
 ## Pass 4 Checkpoint 2 (Part C) — Optional Realistic 3D voxel texture pack · Antigravity (Gemini)
 
@@ -109,7 +117,9 @@ Started at clean `4c94ab8`, preserved locally on `checkpoint/pre-aven-district-2
 | `development/antigravity-pass2-20261230` (`antigravity-pass2-20261230`) | `eb2719b` | **Antigravity (Gemini)** continuing `b1eb72d` | Pass 2: 20-char identity across 2D/2.5D/3D, `anim.ts` hero/NPC/boss animations, spoiler-free minimap, optional 3D auto-follow |
 | `development/antigravity-pass3-20261230` (`antigravity-pass3-20261230`) | `8497755` | **Antigravity (Gemini)** continuing `eb2719b` | Pass 3: coherent Warden/Sentinel Phase 3, opt-in legacy Fracture, anti-strobe comic impact frames (`#fx-overlay`) |
 | `development/antigravity-pass4-20261230` (`antigravity-pass4-ab-20261230`) | `89eb1d7` | **Antigravity (Gemini)** continuing `8497755` | Pass 4 A/B: combat depth, Lumen Pike rebalance, boss Phase 3 chains, mandatory `promise` prereqs |
-| `development/antigravity-pass4-20261230` (`antigravity-pass4-c-20261230`) | current HEAD | **Antigravity (Gemini)** continuing `89eb1d7` | Pass 4 C: optional procedural Realistic 3D voxel texture pack (`Classic` default) |
+| `development/antigravity-pass4-20261230` (`antigravity-pass4-c-20261230`) | `7bb8eb4` | **Antigravity (Gemini)** continuing `89eb1d7` | Pass 4 C: optional procedural Realistic 3D voxel texture pack (`Classic` default) |
+| `development/codex-realistic-20261231` | `6d5148c..4baf217` | **Codex / Astra** continuing `7bb8eb4` | Filtered voxel shadows, faces/costumes, 28 furnished rooms & south portals, Realistic-gated combat FX, clips & gallery |
+| `development/codex-realistic-20261231` | current HEAD | **Antigravity (Gemini)** continuing `4baf217` | Final settled-capture audit, Classic pixel-diff verification, regenerated `review.html` & handoff docs |
 
 ## Previous milestone coverage at 4c94ab8
 

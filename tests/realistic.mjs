@@ -12,23 +12,41 @@ const page=await browser.newPage({viewport:{width:1280,height:720},reducedMotion
 const errors=[],key=page.keyboard,read=()=>page.evaluate(()=>window.ogRead)
 page.on('pageerror',e=>errors.push(e.message))
 page.on('console',m=>{if(m.type()==='error')errors.push(m.text())})
-const shot=name=>page.screenshot({path:out+'/'+name+'.png'})
+const shot=async name=>{
+  // The real-time CSS arrival fade can still be running after the simulated clock advances.
+  await page.evaluate(async()=>{
+    const canvas=document.querySelector('#world3d')
+    await Promise.all(canvas.getAnimations().filter(a=>a.animationName==='arrival').map(a=>a.finished))
+    if(getComputedStyle(canvas).filter!=='none')throw Error('Arrival exposure has not settled')
+  })
+  await page.screenshot({path:out+'/'+name+'.png'})
+}
 const wait=ms=>page.waitForTimeout(ms)
 const frames=(n=3)=>page.evaluate(n=>new Promise(done=>{
   function tick(){if(--n>0)requestAnimationFrame(tick);else done()}
   requestAnimationFrame(tick)
 }),n)
-async function start(stage,spawn,pack='realistic',settings={},run={}){
+async function start(stage,spawn,pack='realistic',settings={},run={},manual=false){
   await page.evaluate(({settings,run})=>{
     localStorage.setItem('og.district.2.settings',JSON.stringify(settings))
     localStorage.setItem('og.district.2.run',JSON.stringify(run))
   },{settings:{...defaults,muted:true,lang:'en',camera:'retro3d',texPack3d:pack,motion:false,...settings},
     run:{...fresh(),stage,spawn,...run}})
   await page.reload()
-  await page.locator('[data-do=start]').click()
-  await page.waitForFunction(()=>['play','talk'].includes(window.ogRead.mode))
-  if((await read()).mode==='talk')await key.press('KeyQ')
-  await page.waitForFunction(()=>window.ogRead.mode==='play'&&window.ogRead.t>.25)
+  if(manual){
+    await page.evaluate(()=>{
+      window.advance()
+      document.querySelector('[data-do=start]').click()
+    })
+    if((await read()).mode==='talk')await key.press('KeyQ')
+    await page.evaluate(()=>{for(let i=0;i<12;i++)window.advance()})
+    assert.equal((await read()).mode,'play')
+  }else{
+    await page.locator('[data-do=start]').click()
+    await page.waitForFunction(()=>['play','talk'].includes(window.ogRead.mode))
+    if((await read()).mode==='talk')await key.press('KeyQ')
+    await page.waitForFunction(()=>window.ogRead.mode==='play'&&window.ogRead.t>.25)
+  }
   const s=await read()
   assert.equal(s.id,stage)
   if(!settings.camera||settings.camera==='retro3d'){
@@ -88,12 +106,25 @@ const scenes=[
   ['veyra','festival',465,570,0],['port','apron',250,313,0]
 ]
 async function views(){
+  // Pin the same input and simulation frames on both builds. Keep real rAF in performance tests.
+  await page.addInitScript(()=>{
+    let at=0,queue=[]
+    window.requestAnimationFrame=cb=>queue.push(cb)
+    window.advance=()=>{
+      if(!at)at=performance.now()
+      at+=1000/30
+      const batch=queue
+      queue=[]
+      for(const cb of batch)cb(at)
+    }
+  })
   for(const [name,stage,x,y,yaw] of scenes){
     if(process.env.ONLY&&!name.match(process.env.ONLY))continue
     let match
     for(const pack of ['classic','realistic']){
-      await start(stage,[x,y],pack)
-      await turn(yaw)
+      await start(stage,[x,y],pack,{}, {},true)
+      for(let i=0;i<Math.abs(yaw);i++)await key.press(yaw>0?'BracketRight':'BracketLeft')
+      await page.evaluate(()=>{for(let i=0;i<3;i++)window.advance()})
       const {cam,p,tod,zone}=await read(), pose=[cam.view3d,p.x,p.y,tod,zone]
       if(match)assert.deepEqual(pose,match)
       match=pose
