@@ -102,11 +102,114 @@ async function views(){
     console.log(name,JSON.stringify(match))
   }
 }
+const change=async option=>{
+  await key.press('Escape')
+  await page.locator('[data-do=settings]').click()
+  await page.locator('[data-do='+option+']').click()
+  await page.locator('[data-do=back]').click()
+  await page.locator('[data-do=resume]').click()
+  await frames(4)
+}
+async function toggle(){
+  await start('rook',[401,326],'classic')
+  const records=[]
+  for(const label of ['off','on','back']){
+    if(label!=='off')await change('texPack3d')
+    const s=await read(),pack=label==='on'?'realistic':'classic'
+    assert.equal(s.render3d.texPack,pack)
+    const saved=await page.evaluate(()=>localStorage.getItem('og.district.2.run'))
+    const checkpoint={saved,stage:s.id,room:s.room,camera:s.cam.view3d,x:s.p.x,y:s.p.y,hp:s.p.hp,active:s.activeWeapon}
+    if(records.length)assert.deepEqual(checkpoint,records[0].checkpoint)
+    records.push({pack,checkpoint})
+    await shot(label)
+  }
+  writeFileSync(out+'/state.json',JSON.stringify(records,null,2))
+  console.log('OFF/ON/OFF preserves the serialized run byte for byte, including quests, spawn, loadout and camera pose')
+  for(const pack of ['realistic','classic']){
+    await change('texPack3d')
+    await page.reload()
+    await page.locator('[data-do=start]').click()
+    await page.waitForFunction(pack=>window.ogRead.render3d.active&&window.ogRead.render3d.texPack===pack,pack)
+    assert.equal((await read()).texPack3d,pack)
+    console.log('restored',pack)
+  }
+}
+async function portraits(){
+  const names=['NICRIS','Lina','Jan','Ivara','Rook','Sol','Sera','Tala','Bram','Nera','Vey','Miller','Gardener','Innkeeper','Carpenter','Guard','Artisan','Florist','Porter','Scholar','Ranger','Resident','Survivor','Dock operator']
+  await start('promise',[630,352],'classic')
+  for(const pack of ['classic','realistic']){
+    if(pack==='realistic')await change('texPack3d')
+    else for(let i=0;i<3;i++)await key.press('Equal')
+    await frames()
+    await shot('nicris-lina-'+pack)
+    for(let i=0;i<names.length;i+=10){
+      const data=await page.evaluate(n=>window.ogRenderLineup3D(n),names.slice(i,i+10))
+      writeFileSync(out+'/faces-'+i+'-'+pack+'.png',Buffer.from(data.split(',')[1],'base64'))
+    }
+  }
+  await start('rook',[394,257],'classic')
+  await key.press('KeyE')
+  await page.waitForFunction(()=>window.ogRead.room==='Vale Estate')
+  await turn(9)
+  await shot('door-classic')
+  for(const mode of ['exploration','cinematic']){
+    await key.press('KeyC')
+    await frames()
+    assert.equal((await read()).cam.mode,mode)
+    await shot('door-'+mode)
+  }
+}
+async function bench(){
+  await start('rook',[730,450],'classic',{motion:true})
+  const rows=[]
+  const measure=async name=>{
+    await frames(22)
+    const s=await read()
+    const times=await page.evaluate(()=>new Promise(resolve=>{
+      const dt=[]
+      let prev,first
+      function sample(t){
+        if(prev!==undefined)dt.push(t-prev)
+        else first=t
+        prev=t
+        if(t-first>=4000)resolve(dt)
+        else requestAnimationFrame(sample)
+      }
+      requestAnimationFrame(sample)
+    }))
+    const sorted=[...times].sort((a,b)=>a-b)
+    const sum=times.reduce((a,b)=>a+b,0),max=sorted.at(-1)
+    const row={name,view:s.cam.mode,quality:s.render3d.texQuality,buffer:s.render3d.active?[s.render3d.w,s.render3d.h]:[s.cam.width,s.cam.height],
+      frames:times.length,meanFPS:1000*times.length/sum,minInstantFPS:1000/max,p50:sorted[Math.floor(times.length*.5)],p95:sorted[Math.floor(times.length*.95)],max,over33:times.filter(t=>t>33.34).length}
+    console.log(JSON.stringify(row))
+    rows.push({...row,times})
+    writeFileSync(out+'/bench.json',JSON.stringify(rows,null,2))
+  }
+  await measure('Classic High')
+  for(const view of ['exploration','cinematic','retro3d']){
+    await key.press('KeyC');await wait(750)
+    assert.equal((await read()).cam.mode,view)
+    if(view!=='retro3d')await measure(view)
+  }
+  const t=Date.now()
+  await change('texPack3d')
+  console.log('First Settings switch including menu and texture generation ms',Date.now()-t)
+  for(const [i,tier] of [[2,'High'],[0,'Low'],[1,'Medium']]){
+    if(i!==2)await change('quality')
+    const s=await read()
+    assert.equal(s.render3d.texPack,'realistic')
+    assert.equal(s.render3d.texQuality,i)
+    await measure('Realistic '+tier)
+  }
+}
 try{
   await page.goto((process.env.URL||(before?'http://127.0.0.1:46201/':'http://127.0.0.1:46202/'))+'?qa=1')
   console.log(mode,browser.version(),await page.locator('script[src]').first().getAttribute('src'))
   if(before||mode==='doors')await doors()
   else if(mode==='views'||mode==='baseline-scenes')await views()
+  else if(mode==='bench')await bench()
+  else if(mode==='toggle')await toggle()
+  else if(mode==='portraits')await portraits()
   else throw Error(mode)
   assert.deepEqual(errors,[])
   console.log('PASS',mode,'zero browser errors')
