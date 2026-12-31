@@ -1,5 +1,8 @@
 // Pure audio cue definitions & material footstep mapping (Vite-independent so Node tests import directly).
 export const audioEffects:Record<string,[number,number,number,number,OscillatorType?]>={
+  burn:[68,293,.66,.18,'sawtooth'],
+  brace:[2400,126,.48,.18,'sine'],
+  hull:[172,23,.39,.32,'square'],
   incoming:[270,75,.35,.08,'triangle'],
   impact:[120,26,.26,.26,'triangle'],
   fire:[680,111,.085,.12,'square'],

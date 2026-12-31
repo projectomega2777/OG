@@ -17,6 +17,21 @@ export class Audio {
   private musicFade?:number
   private voiceEl?:HTMLAudioElement
   private windGain?:GainNode
+  private drive?:{motor:OscillatorNode,level:GainNode}
+  engine(speed:number,boost:boolean){
+    const c=this.ctx
+    if(!c)return
+    if(!this.drive){
+      if(!speed||this.muted)return
+      const motor=c.createOscillator(),level=c.createGain(),filter=c.createBiquadFilter()
+      motor.type='sawtooth';filter.frequency.value=145
+      level.gain.value=0;motor.connect(filter);filter.connect(level);level.connect(c.destination)
+      motor.start();this.drive={motor,level}
+    }
+    const {motor,level}=this.drive
+    motor.frequency.setTargetAtTime(36+speed*.19,c.currentTime,.13)
+    level.gain.setTargetAtTime(!this.muted&&speed?this.gain*(boost?.20:.115):0,c.currentTime,.075)
+  }
   private unlocked=false
   unlock(){
     this.unlocked=true

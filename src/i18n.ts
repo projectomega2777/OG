@@ -154,7 +154,7 @@ export const uiStrings={
     starMapSkip:'Skip jump',starMapClose:'Close',
     starMapWarp:'TRANSIT JUMP',
     starMapQuick:'Quick travel',starMapResume:'Resume mission',starMapPilot:'Pilot ship',starMapCombatLock:'Finish the active encounter before traveling.',
-    shipBayTitle:'Shuttle Bay',shipFlightTitle:'Transit Corridor',shipArrivedTitle:'Orbit Reached',
+    shipBayTitle:'Shuttle Bay',shipFlightTitle:'Orbital transfer',shipArrivedTitle:'Docked',
     shipLaunch:'Launch shuttle',shipLand:'Land at',shipViewRear:'Rear view',shipViewCockpit:'Cockpit view',
     shipBayHint:'Walk with WASD · [E] Inspect consoles or board Pilot Seat to launch',
     shipFlightHint:'WASD steer · Shift boost · Space shield brace · V camera',

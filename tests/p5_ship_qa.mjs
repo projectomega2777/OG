@@ -1,82 +1,77 @@
-import {chromium} from 'playwright-core'
-import {mkdirSync} from 'node:fs'
+import {browser,page,read,key,load,shot,check,wait,save,record,bundle,hold} from './flight_base.mjs'
 import assert from 'node:assert/strict'
-import {fresh,defaults} from '../src/save.ts'
-import {allPlayableReality} from '../src/reality.ts'
 
-// Priority 5 QA: playable Aven <-> Neris shuttle bay interior, steering, boost, shield brace,
-// rear/cockpit camera toggle, corridor arrival, and shared-save landing on Neris.
-const out='qa-output/p5-ship-20261231'
-mkdirSync(out,{recursive:true})
-const URL=process.env.URL||'http://127.0.0.1:46202/'
-const browser=await chromium.launch({channel:process.env.BROWSER||'chrome'})
-const page=await browser.newPage({viewport:{width:1280,height:720}})
-const errors=[],key=page.keyboard
-page.on('pageerror',e=>errors.push(e.message))
-page.on('console',m=>{if(m.type()==='error')errors.push(m.text())})
-const read=()=>page.evaluate(()=>window.ogRead)
-const wait=n=>page.waitForTimeout(n)
-
-try{
-  await page.goto(URL+'?qa=1')
-  console.log('P5 SHIP QA',browser.version(),await page.locator('script[src]').first().getAttribute('src'))
-
-  // Seed post-brief Aven milestone board ready to depart for Neris
-  const s={...defaults,muted:true,lang:'en',camera:'retro3d',persp3d:'third',motion:true}
-  const r={...fresh(),stage:'brief',board:true,spawn:[782,953],visited:['aven'],score:1200,reality:allPlayableReality()}
-  await page.evaluate(({s,r})=>{
-    localStorage.setItem('og.district.2.settings',JSON.stringify(s))
-    localStorage.setItem('og.district.2.run',JSON.stringify(r))
-  },{s,r})
-  await page.reload()
-  await page.locator('[data-do=start]').click()
-  await page.waitForFunction(()=>window.ogRead?.mode==='milestone')
-  await page.locator('[data-do=starmap]').click();await wait(200)
-  await page.locator('[data-do=sm-planet-neris]').click();await wait(160)
-  assert.equal(await page.locator('[data-do=sm-pilot]').isVisible(),true,'Pilot ship button must appear beside Quick travel')
-  assert.equal(await page.locator('[data-do=sm-travel]').isVisible(),true,'Quick travel must stay available')
-  await page.screenshot({path:out+'/starmap-pilot-option.png'})
-
-  // Enter walkable Shuttle Bay interior
-  await page.locator('[data-do=sm-pilot]').click();await wait(220)
-  assert.equal((await read()).mode,'ship')
-  assert.equal((await read()).ship.phase,'bay')
-  await key.down('KeyW');await wait(350);await key.up('KeyW')
-  await page.screenshot({path:out+'/ship-bay.png'})
-
-  // Launch into 3D space corridor (Rear View)
-  await page.locator('[data-do=ship-launch]').click();await wait(350)
-  assert.equal((await read()).ship.phase,'flight')
-  assert.equal((await read()).ship.view,'rear')
-  await key.down('KeyD');await key.down('ShiftLeft');await wait(650)
-  await page.screenshot({path:out+'/ship-flight-rear.png'})
-  await key.up('KeyD')
-  assert.ok((await read()).ship.x>15,'Steering right must displace shuttle')
-
-  // Switch to Cockpit view & brace shields
-  await key.press('KeyV');await wait(160)
-  assert.equal((await read()).ship.view,'cockpit')
-  await key.press('Space');await wait(220)
-  await page.screenshot({path:out+'/ship-flight-cockpit.png'})
-
-  // Boost to orbit arrival
-  await key.down('KeyA');await wait(450);await key.up('KeyA')
-  await page.waitForFunction(()=>window.ogRead?.ship?.phase==='arrived',{timeout:15000})
-  await key.up('ShiftLeft');await wait(150)
-  await page.screenshot({path:out+'/ship-arrived.png'})
-
-  // Land on Neris using shared travelToPlanet() state
-  await page.locator('[data-do=ship-land]').click();await wait(350)
-  for(let i=0;i<10;i++){if((await read()).mode==='play')break;await key.press('KeyQ');await wait(120)}
-  await page.waitForFunction(()=>window.ogRead?.mode==='play')
-  const landed=await read()
-  assert.equal(landed.region,'neris','Must land on Neris')
-  assert.equal(landed.run.stage,'quay','Must advance canonical mission to quay')
-  assert.equal(landed.run.score,1200,'Manual ship flight must not duplicate rewards')
-  await page.screenshot({path:out+'/ship-landed-neris.png'})
-
-  assert.equal(errors.length,0,`Browser errors: ${errors.join(' | ')}`)
-  console.log('P5 SHIP QA ALL PASS, 0 browser errors')
-}finally{
-  await browser.close()
+const click=id=>page.locator('[data-do='+id+']').click()
+const until=async predicate=>page.waitForFunction(predicate,null,{timeout:60000})
+const state=async()=> (await read()).ship
+async function align(){
+  const held=new Set()
+  for(let i=0;i<140;i++){
+    const s=await state()
+    if(s.aligned&&Math.hypot(s.x-s.portX,s.y-s.portY)<14)break
+    const want=[]
+    if(Math.abs(s.portX-s.x)>11)want.push(s.portX>s.x?'KeyD':'KeyA')
+    if(Math.abs(s.portY-s.y)>11)want.push(s.portY>s.y?'KeyS':'KeyW')
+    for(const k of held)if(!want.includes(k)){await key.up(k);held.delete(k)}
+    for(const k of want)if(!held.has(k)){await key.down(k);held.add(k)}
+    await wait(48)
+  }
+  for(const k of held)await key.up(k)
+  await wait(300);console.log('aligned',await state())
+  assert.ok((await state()).aligned)
 }
+async function flight(){
+  await key.down('KeyW');await until(()=>window.ogRead.ship.focus==='pilot');await key.up('KeyW')
+  await key.press('KeyE')
+  await wait(330)
+  assert.equal((await state()).progress,0)
+  await shot('takeoff')
+  await key.down('KeyE')
+  await until(()=>window.ogRead.ship.progress>=9)
+  await key.down('KeyD');await wait(260);await shot('rear')
+  await key.up('KeyD')
+  assert.ok((await state()).x>2)
+  await key.press('KeyV');await wait(185)
+  assert.equal((await state()).view,'cockpit')
+  await shot('cockpit')
+  await key.press('Space')
+  assert.ok((await state()).brace>0)
+  await until(()=>window.ogRead.ship.progress>=27)
+  await shot('asteroid')
+  await key.up('KeyE');await key.press('KeyV')
+  await key.down('ShiftLeft');await until(()=>window.ogRead.ship.progress>=47)
+  await shot('boost')
+  await until(()=>window.ogRead.ship.progress>=81)
+  await key.up('ShiftLeft');await wait(340)
+  await shot('approach')
+  await align()
+  await key.down('KeyE')
+  await until(()=>window.ogRead.ship.progress>=95)
+  await shot('landing')
+  await until(()=>window.ogRead.ship.phase==='arrived')
+  await key.up('KeyE');await wait(460);await shot('docked')
+}
+try{
+  await load('brief',[782,953],{muted:false,volume:10},{board:true,score:1200,visited:['aven']})
+  await click('starmap');await click('sm-planet-neris')
+  assert.ok(await page.locator('[data-do=sm-travel]').isVisible())
+  await click('sm-pilot');await wait(400);assert.equal((await state()).phase,'bay')
+  await key.press('Escape');assert.equal((await read()).mode,'starmap')
+  await click('sm-pilot');await wait(490);await shot('interior')
+  await page.evaluate(()=>{const a=window.flightDts=[];let prev=performance.now();function f(t){a.push(t-prev);prev=t;if(document.querySelector('#ship-canvas'))requestAnimationFrame(f)}requestAnimationFrame(f)})
+  if(process.env.NO_RECORD)await flight()
+  else await record('flight','#ship-canvas',flight)
+  const d=await page.evaluate(()=>window.flightDts.slice(2).sort((a,b)=>a-b))
+  const stats={bundle,frames:d.length,fps:1000*d.length/d.reduce((a,b)=>a+b,0),p50:d[d.length>>1],p95:d[Math.floor(d.length*.95)],max:d.at(-1),ship:await state()}
+  console.log(stats);save('ship',stats)
+  await click('ship-land');await wait(380)
+  for(let i=0;i<8&&(await read()).mode!=='play';i++){await key.press('KeyQ');await wait(150)}
+  const s=await read()
+  assert.equal(s.region,'neris');assert.equal(s.run.stage,'quay');assert.equal(s.run.score,1200)
+  await wait(700);const p=(await read()).p
+  assert.deepEqual([p.x,p.y,p.vx,p.vy],[s.p.x,s.p.y,0,0])
+  await shot('landed-neris')
+  await page.reload();await click('start');await wait(500)
+  assert.equal((await read()).run.stage,'quay')
+  check();console.log('PASS manual flight, score, stationary arrival and reload')
+}finally{await browser.close()}

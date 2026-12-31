@@ -78,7 +78,7 @@ export class Rig {
     }
     const hue=slot==='sabre'?0xc996ff:slot==='pike'||side<0?0xffbd58:iris
     if(slot==='tonfa'){
-      const off=side*1.48
+      const off=side*1.86
       this.tube(p(0),p(0,off),.81*s,.84*s,brass)
       rail(-3.85,6.5,1.32,1.2,carbon,.83,off)
       rail(-3.8,6.5,.45,.58,steel,1,off,-.44)
@@ -134,7 +134,7 @@ export function firstPerson(g:Game,lit:Buffer,light:Buffer,motion:boolean){
   const bob=comfort?0:anim.breath*.075+Math.abs(step)*.39-.37*land-.52*flinch
   const pole=slot==='pike',blade=slot==='sabre'||slot==='pulse',rev=p.combo===2?-1:1
   const thrust=at([4.9,-4.35+bob,9.6],[-.18,.12,1],swing*4)
-  const axis=norm3([-.39,.32+parry*.28,1])
+  const axis=norm3([-.58,.43+parry*.28,1])
   for(const s of [-1,1]){
     const primary=s>0,armed=primary||slot==='tonfa',strike=s===rev?swing:0
     const drive=blade?(primary?swing:0):strike

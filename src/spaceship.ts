@@ -1,7 +1,8 @@
 import type {PlanetId} from './starmap.ts'
+import {drawFlightDeck} from './flightDeck.ts'
 import type {Lang} from './save.ts'
 
-// Isolated, bounded retro 3D sci-fi shuttle module (dark grey / black / white).
+// Bounded powered transfer between known worlds. The pilot controls every leg.
 // Preserves single shared Run/save/location state: arrival delegates straight to travelToPlanet().
 export type ShipPhase='bay'|'flight'|'arrived'
 export type ShipView='rear'|'cockpit'
@@ -35,6 +36,15 @@ export class ShipSession {
   bayNoteT=0
   inspected:Set<string>=new Set()
   // Bounded 3D corridor flight state
+  speed=0;boost=false;energy=100;cooldown=0
+  get portX(){return this.to==='neris'||this.to==='veyra'?51:-51}
+  get portY(){return this.to==='thalos'||this.to==='veyra'?24:-24}
+  get aligned(){return Math.hypot(this.portX-this.sx,this.portY-this.sy)<23}
+  get leg(){
+    if(this.phase==='bay')return 'deck'
+    if(this.phase==='arrived')return 'docked'
+    return this.z<140?'takeoff':this.z<1450?'cruise':this.z<1670?'approach':'landing'
+  }
   sx=0; sy=0; vx=0; vy=0; z=0
   shields=100; shieldWait=0; braceT=0; hurtT=0; hits=0
   t=0; shake=0
@@ -60,6 +70,7 @@ export class ShipSession {
     this.from=from;this.to=to;this.phase='bay';this.view='rear'
     this.bx=200;this.by=162;this.bDir=-Math.PI/2;this.bayNote='';this.bayNoteT=0
     this.inspected.clear()
+    this.speed=this.cooldown=0;this.boost=false;this.energy=100
     this.sx=0;this.sy=0;this.vx=0;this.vy=0;this.z=0
     this.shields=100;this.shieldWait=0;this.braceT=0;this.hurtT=0;this.hits=0;this.t=0;this.shake=0
     // Deterministic varied meteor field per route (non-overlapping corridor pockets)
@@ -72,10 +83,11 @@ export class ShipSession {
       // Keep an open navigable lane near each meteor cluster so dodging feels fair
       const x=(rnd()*2-1)*(BOUND_X-20)
       const y=(rnd()*2-1)*(BOUND_Y-16)
-      this.meteors.push({x,y,z,r,rot:rnd()*Math.PI*2,spin:(rnd()-.5)*1.6,hit:false})
+      this.meteors.push({x:i===3?0:x,y:i===3?0:y,z,r,rot:rnd()*Math.PI*2,spin:(rnd()-.5)*1.6,hit:false})
     }
   }
   launch(){
+    if(this.phase!=='bay')return
     this.phase='flight';this.z=0;this.sx=0;this.sy=0;this.vx=0;this.vy=0
     this.shields=100;this.shieldWait=0;this.braceT=0;this.hurtT=0
   }
@@ -123,16 +135,24 @@ export class ShipSession {
     }
     if(this.phase!=='flight')return false
 
-    const boost=held.has('boost')
-    const speed=boost?BOOST_SPEED:BASE_SPEED
-    const steerAccel=460
-    const drag=Math.exp(-4.6*dt)
-    this.vx=(this.vx+mx*steerAccel*dt)*drag
-    this.vy=(this.vy+my*steerAccel*dt)*drag
+    // Thrust is deliberate. Release to coast to rest, steer at zero throttle, and
+    // line up with the destination beacon before making the final powered descent.
+    this.boost=held.has('boost')&&this.z<1490&&this.energy>(this.boost?0:12)
+    const thrust=held.has('thrust')||held.has('boost')
+    this.energy=Math.min(100,Math.max(0,this.energy+(this.boost?-12:9)*dt))
+    const throttle=this.boost?BOOST_SPEED:BASE_SPEED
+    const target=thrust?(this.z<140?100:this.z<1480?throttle:this.z<1680?102:55):0
+    this.speed+=(target-this.speed)*(1-Math.exp(-dt*4.8))
+    if(this.speed<.2)this.speed=0
+    this.vx+=(mx*99-this.vx)*(1-Math.exp(-dt*6.5))
+    this.vy+=(my*87-this.vy)*(1-Math.exp(-dt*6.5))
     this.sx=Math.max(-BOUND_X,Math.min(BOUND_X,this.sx+this.vx*dt))
     this.sy=Math.max(-BOUND_Y,Math.min(BOUND_Y,this.sy+this.vy*dt))
-    this.z+=speed*dt
-
+    this.z=Math.min(CORRIDOR_LEN,this.z+this.speed*dt)
+    if(this.z>=1670&&(!this.aligned||!thrust)){
+      this.z=Math.max(1670,this.z-dt*(this.speed+30));this.speed=0
+    }
+    this.cooldown=Math.max(0,this.cooldown-dt)
     if(this.shieldWait>0)this.shieldWait-=dt
     else if(this.shields<100)this.shields=Math.min(100,this.shields+11*dt)
 
@@ -160,18 +180,22 @@ export class ShipSession {
         }
       }
     }
-    if(this.z>=CORRIDOR_LEN){this.z=CORRIDOR_LEN;this.phase='arrived'}
+    if(this.z>=CORRIDOR_LEN){this.z=CORRIDOR_LEN;this.phase='arrived';this.speed=this.vx=this.vy=0;this.boost=false}
     return hitNow
   }
   triggerBrace(){
-    if(this.phase==='flight'&&this.braceT<=0)this.braceT=.65
+    if(this.phase==='flight'&&this.cooldown<=0){this.braceT=1.1;this.cooldown=2.5}
   }
-  render(canvas:HTMLCanvasElement,lang:Lang,motion:boolean){
+  render(canvas:HTMLCanvasElement,lang:Lang,motion:boolean,quality=2){
+    if(drawFlightDeck(canvas,this,lang,motion,quality))return
+    // Keep the original Canvas-only cockpit usable on devices without WebGL.
+    if(canvas.width!==640){canvas.width=640;canvas.height=360}
     const c=canvas.getContext('2d')!
     const W=canvas.width,H=canvas.height
     c.imageSmoothingEnabled=false
     if(this.phase==='bay'){this.drawBay(c,W,H,lang);return}
     this.drawFlight(c,W,H,motion)
+    c.fillStyle="#9effeb";c.font="14px monospace";c.fillText(this.leg.toUpperCase()+"  "+(this.aligned?"ALIGNED":"X "+Math.round(this.portX-this.sx)+" Y "+Math.round(this.portY-this.sy)),20,52)
   }
   private drawBay(c:CanvasRenderingContext2D,W:number,H:number,lang:Lang){
     // Dark grey / black / white industrial shuttle interior bay

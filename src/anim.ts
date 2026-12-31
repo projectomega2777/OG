@@ -6,7 +6,7 @@ import type {Enemy} from './enemies.ts'
 import {activeMeleeKey,type MeleeKey} from './equipment.ts'
 import type {Pose} from './costume.ts'
 import {clamp} from './physics.ts'
-import {heroPose,enemyPose,stroke} from './combatMotion.ts'
+import {heroPose,enemyPose} from './combatMotion.ts'
 import {getIdentity,type IdleAction} from './characterStyle.ts'
 
 export interface HeroAnimState {
@@ -77,7 +77,6 @@ export function heroAnim(g:Game,motion=true):HeroAnimState{
   const walkCycle=Math.sin(p.run)
   const blade=activeMeleeKey(g.run)
   const feel=bladeFeel[blade]
-  const phase=Math.min(7,Math.floor(base.progress*8))
   const rev=p.combo===2?-1:1
   const idle=base.pose==='idle'
   const breath=motion?Math.sin(g.t*(idle?2.1:3.6)):0

@@ -43,7 +43,8 @@ let opts=preferences(read('settings',{})),save=checkpoint(),run:Run=save?structu
 let mode='title',parent='title',bind:Action|undefined,settingsTab:SettingsTab='gameplay',confirmReset=false,notice='',timer=0,idx=0,dialogue:Line[]=[],after=()=>{},sceneTime=0
 let smCanvas:HTMLCanvasElement|null=null
 let shipCanvas:HTMLCanvasElement|null=null
-const ship=new ShipSession(),shipHeld=new Set<string>()
+const ship=new ShipSession(),shipHeld=new Set<string>(),flightKeys=new Map<string,string>()
+function clearFlight(){flightKeys.clear();shipHeld.clear()}
 let activeCin:CinScene|null=null,cinTime=0,cinBeatIdx=-1,cinReturn='play',cinCam=new Camera('cinematic')
 let obsStep=0
 let toastTimer=0,toastTier:RealityTier|null=null
@@ -263,7 +264,7 @@ function clear(){
   wheelTimer=0;hotbarEl.classList.remove('expanded')
 }
 function interrupt(){
-  clear();shipHeld.clear()
+  clear();clearFlight();sound.engine(0,false)
 }
 function suspend(){
   interrupt()
@@ -272,7 +273,7 @@ function suspend(){
 function show(state:string,html=''){
   if(state!=='talk'&&state!=='cinematic')sound.stopVoice()
   if(state!=='play'||mode!=='play')clear()
-  if(state!==mode)shipHeld.clear()
+  if(state!==mode){clearFlight();sound.engine(0,false)}
   document.querySelector<HTMLElement>('#game')!.dataset.mode=state
   cameraButton.hidden=state!=='play'
   hotbarEl.hidden=state!=='play'
@@ -489,7 +490,7 @@ function renderStarMapUI(){
   }
 }
 function renderShipUI(){
-  show('ship',shipUI(ship.from,ship.to,ship.phase,ship.view,ship.shields,ship.distanceLeft,ship.bayNoteT>0?ship.bayNote:'',opts.lang))
+  show('ship',shipUI(ship.from,ship.to,ship.phase,ship.view,ship.shields,ship.distanceLeft,ship.bayNoteT>0?ship.bayNote:'',opts.lang,opts.keys))
 }
 function openStarMap(from:string){
   parent=from
@@ -661,9 +662,9 @@ function doAction(id:string){
       renderShipUI()
     }
   }
-  else if(id==='ship-launch'){ship.launch();sound.play('warp');renderShipUI()}
+  else if(id==='ship-launch'&&mode==='ship'&&ship.phase==='bay'){ship.launch();clearFlight();sound.play('warp');renderShipUI()}
   else if(id==='ship-view'){ship.toggleView();renderShipUI()}
-  else if(id==='ship-land'){shipHeld.clear();sound.play('arrive');travelToPlanet(ship.to)}
+  else if(id==='ship-land'&&mode==='ship'&&ship.phase==='arrived'){shipHeld.clear();sound.play('arrive');travelToPlanet(ship.to)}
   else if(id==='sm-travel'){
     const dest=starmap.selected
     const check=canTravelTo(dest,run,Boolean(g?.foes.length),Boolean(g?.escort))
@@ -777,16 +778,15 @@ window.onkeydown=e=>{
   }
   if(mode==='ship'){
     if(code==='Escape'){shipHeld.clear();renderStarMapUI();return}
-    if(code==='KeyW'||code==='ArrowUp')shipHeld.add('up')
-    else if(code==='KeyS'||code==='ArrowDown')shipHeld.add('down')
-    else if(code==='KeyA'||code==='ArrowLeft')shipHeld.add('left')
-    else if(code==='KeyD'||code==='ArrowRight')shipHeld.add('right')
-    else if(code==='ShiftLeft'||code==='ShiftRight')shipHeld.add('boost')
-    else if(code==='KeyV'&&ship.phase==='flight'){ship.toggleView();renderShipUI()}
-    else if(code==='Space'&&ship.phase==='flight'){ship.triggerBrace();sound.play('ui')}
-    else if((code==='KeyE'||code==='Enter')&&ship.phase==='bay'){
+    const control=a==='sprint'?'boost':a==='act'?'thrust':a
+    if(control&&(['up','down','left','right','boost'].includes(control)||control==='thrust'&&ship.phase==='flight')){
+      flightKeys.set(code,control);shipHeld.add(control)
+    }
+    else if((code==='KeyV'||a==='camera')&&ship.phase==='flight'){ship.toggleView();renderShipUI()}
+    else if(a==='dash'&&ship.phase==='flight'&&!ship.cooldown){ship.triggerBrace();sound.play('brace')}
+    else if((a==='act'||code==='Enter')&&ship.phase==='bay'){
       const res=ship.interact(opts.lang)
-      if(res==='launch'){sound.play('warp');renderShipUI()}
+      if(res==='launch'){clearFlight();sound.play('warp');renderShipUI()}
       else if(res==='abort'){shipHeld.clear();renderStarMapUI()}
       else if(res==='note')renderShipUI()
     }
@@ -844,11 +844,9 @@ window.onkeydown=e=>{
 }
 window.addEventListener('keyup',e=>{
   const c=e.code
-  if(c==='KeyW'||c==='ArrowUp')shipHeld.delete('up')
-  else if(c==='KeyS'||c==='ArrowDown')shipHeld.delete('down')
-  else if(c==='KeyA'||c==='ArrowLeft')shipHeld.delete('left')
-  else if(c==='KeyD'||c==='ArrowRight')shipHeld.delete('right')
-  else if(c==='ShiftLeft'||c==='ShiftRight')shipHeld.delete('boost')
+  const held=flightKeys.get(c)
+  flightKeys.delete(c)
+  if(held&&![...flightKeys.values()].includes(held))shipHeld.delete(held)
   const a=pressed.get(c)
   pressed.delete(c)
   if(a&&![...pressed.values()].includes(a))input.held.delete(a)
@@ -906,14 +904,16 @@ function tick(now:number){
   if(mode==='ship'&&shipCanvas){
     const prevPhase=ship.phase
     const prevNote=ship.bayNoteT>0
+    const wasBoost=ship.boost
     const hit=ship.step(dt,shipHeld)
-    if(hit)sound.play('clang')
-    ship.render(shipCanvas,opts.lang,opts.motion&&!reducedMotion.matches)
+    if(hit)sound.play('hull')
+    if(!wasBoost&&ship.boost)sound.play('burn')
+    sound.engine(ship.phase==='flight'&&document.hasFocus()?ship.speed+12:0,ship.boost)
     if(ship.phase!==prevPhase||(prevNote&&ship.bayNoteT<=0))renderShipUI()
-    else{
-      const stat=overlay.querySelector('.ship-stats')
-      if(stat)stat.innerHTML=`<span>${t(opts.lang).shipShields}: <b>${Math.round(ship.shields)}%</b></span>`+(ship.phase==='flight'?`<span>${t(opts.lang).shipDist}: <b>${ship.distanceLeft} km</b></span>`:'')
-    }
+    if(shipCanvas)ship.render(shipCanvas,opts.lang,opts.motion&&!reducedMotion.matches,opts.quality)
+    const values=overlay.querySelectorAll('.ship-stats b')
+    const update=(i:number,v:string)=>{if(values[i]&&values[i].textContent!==v)values[i].textContent=v}
+    update(0,Math.round(ship.shields)+'%');update(1,ship.distanceLeft+' km')
   }
   if(mode==='starmap'&&smCanvas){
     starmap.render(
@@ -1009,7 +1009,7 @@ function tick(now:number){
     g.downAge+=dt;g.ageRemnants(dt)
     if(g.downAge>=fallDuration)defeat()
   }else if(mode==='talk'){g?.ageRemnants(dt);sceneTime+=dt;type()}
-  if(g&&!['title','confirm','complete','starmap','cinematic','clip'].includes(mode)&&(!['settings','guide','credits','designlab','scenes'].includes(mode)||parent!=='title')){
+  if(g&&!['title','confirm','complete','starmap','ship','cinematic','clip'].includes(mode)&&(!['settings','guide','credits','designlab','scenes'].includes(mode)||parent!=='title')){
     render.play(g,opts.quality,opts.motion&&!reducedMotion.matches,opts.lang)
     renderImpactOverlay(fxOverlay,g,g.cam,mode==='play'&&g.fracture.phase==='off'&&opts.impactFrames,opts.motion&&!reducedMotion.matches,
       cinematicLevel(render.r3d.effectivePack,!render.world3d.hidden,opts.impactFrames,opts.motion&&!reducedMotion.matches,opts.quality))
@@ -1041,7 +1041,7 @@ if(location.search.includes('qa=1')){
     impact:g&&{on:opts.impactFrames,active:g.impact.active?{seq:g.impact.active.seq,kind:g.impact.active.kind,motif:g.impact.active.motif,major:g.impact.active.major}:null,counts:{...g.impact.counts}},
     bossShift:g?.bossShift?{...g.bossShift}:null,
     starmap:{zoom:starmap.zoom,selected:starmap.selected,revealed:revealedPlanets(starmap.zoom+.06),unlocked:transitUnlocked(run),location:run.location||'',activePlanet:activePlanet(run)},
-    ship:mode==='ship'?{phase:ship.phase,from:ship.from,to:ship.to,view:ship.view,progress:Math.round(ship.progress*100),shields:Math.round(ship.shields),x:Math.round(ship.sx),y:Math.round(ship.sy),hits:ship.hits}:null,
+    ship:mode==='ship'?{phase:ship.phase,leg:ship.leg,speed:ship.speed,boost:ship.boost,portX:ship.portX,portY:ship.portY,aligned:ship.aligned,brace:ship.braceT,focus:ship.bayFocus,from:ship.from,to:ship.to,view:ship.view,progress:Math.round(ship.progress*100),shields:Math.round(ship.shields),x:Math.round(ship.sx),y:Math.round(ship.sy),hits:ship.hits}:null,
     audio:{volume:opts.volume,musicVol:opts.musicVol,voiceVol:opts.voiceVol,muted:opts.muted,cue:sound.currentCue}
   })})
   // Non-gameplay diagnostic trigger strictly for QA fallback / context-loss recovery tests.

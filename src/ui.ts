@@ -271,10 +271,12 @@ export function starMapUI(run:Run,o:Settings,selected:PlanetId,warping:boolean,i
   </section>`
 }
 
-export function shipUI(from:PlanetId,to:PlanetId,phase:'bay'|'flight'|'arrived',view:'rear'|'cockpit',shields:number,dist:number,note:string,lang:Lang){
+export function shipUI(from:PlanetId,to:PlanetId,phase:'bay'|'flight'|'arrived',view:'rear'|'cockpit',shields:number,dist:number,note:string,lang:Lang,keys:Settings['keys']){
   const s=t(lang)
   const pTitle=phase==='bay'?s.shipBayTitle:phase==='flight'?s.shipFlightTitle:s.shipArrivedTitle
-  const footHint=phase==='bay'?s.shipBayHint:phase==='flight'?s.shipFlightHint:`${planetNames[lang][to]} · ${s.shipArrivedTitle}`
+  const move=[keys.up,keys.left,keys.down,keys.right].map(key).join('')
+  const flightHint=move+' · '+key(keys.act)+(lang==='hi'?' उड़ान · ':' thrust · ')+key(keys.sprint)+(lang==='hi'?' गति · ':' boost · ')+key(keys.dash)+(lang==='hi'?' कवच · ':' shield · ')+key(keys.camera)+(lang==='hi'?' कैमरा':' view')
+  const footHint=phase==='bay'?s.shipBayHint.replace('WASD',move).replace('[E]','['+key(keys.act)+']'):phase==='flight'?flightHint:`${planetNames[lang][to]} · ${s.shipArrivedTitle}`
   const rightBtn=phase==='bay'?btn('ship-launch',s.shipLaunch+' ›',true)
     :phase==='flight'?btn('ship-view',view==='rear'?s.shipViewCockpit:s.shipViewRear)
     :btn('ship-land',s.shipLand+' '+planetNames[lang][to]+' ›',true)

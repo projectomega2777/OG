@@ -21,6 +21,8 @@ test('ShipSession walks interior bay, inspects consoles, launches, steers bounde
   assert.equal(ship.phase,'flight')
   assert.equal(ship.view,'rear')
 
+  ship.step(.5,new Set())
+  assert.equal(ship.z,0,'no autopilot on launch')
   // Toggle cockpit view & steer within corridor bounds
   ship.toggleView()
   assert.equal(ship.view,'cockpit')
@@ -32,7 +34,15 @@ test('ShipSession walks interior bay, inspects consoles, launches, steers bounde
   ship.triggerBrace()
   assert.ok(ship.braceT>0)
   let steps=0
-  while(ship.phase==='flight'&&steps<900){ship.step(1/60,new Set(['boost']));steps++}
+  for(let i=0;i<800;i++)ship.step(1/60,new Set(['boost']))
+  assert.equal(ship.phase,'flight','missed dock cannot auto-land')
+  assert.equal(ship.z,1670)
+  while(ship.phase==='flight'&&steps<900){
+    const k=new Set(['thrust'])
+    if(Math.abs(ship.portX-ship.sx)>.8)k.add(ship.portX>ship.sx?'right':'left')
+    if(Math.abs(ship.portY-ship.sy)>.8)k.add(ship.portY>ship.sy?'down':'up')
+    ship.step(1/60,k);steps++
+  }
   assert.equal(ship.phase,'arrived','Must reach Neris orbit cleanly')
   assert.equal(ship.distanceLeft,0)
   assert.ok(ship.shields>0&&ship.shields<=100,'Shields must stay bounded with auto-stabilizer')
