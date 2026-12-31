@@ -7,7 +7,7 @@ export function player(x:number,y:number,max:number){
   return {
     x,y,vx:0,vy:0,max,hp:max,dir:Math.PI/2,dodge:0,cool:0,inv:0,swing:0,swingSpan:1,shot:0,
     run:0,hit:0,roll:0,combo:0,comboTimer:0,stopT:0,sway:0,squash:0,lean:0,
-    stamina:100,staminaDelay:0,dodgeCounterT:0,heavyCd:0,specialCd:0,sprinting:false
+    stamina:100,staminaDelay:0,dodgeCounterT:0,heavyCd:0,specialCd:0,sprinting:false,dashCoast:false
   }
 }
 export function move(g:Game,i:Input,dt:number){
@@ -31,6 +31,7 @@ export function move(g:Game,i:Input,dt:number){
 
   if(moving&&!p.dodge&&p.shot<.06&&!p.swing)p.dir=a
   if(i.press.has('dash')&&!p.cool){
+    p.dashCoast=true
     p.roll=a;p.dodge=.17;p.inv=Math.max(p.inv,.29)
     p.dodgeCounterT=.48 // grants a crisp Dodge-Counter window on next Light (K)!
     p.cool=g.run.upgrade==='flux'?.47:.88
@@ -71,9 +72,18 @@ export function move(g:Game,i:Input,dt:number){
     }else if(!moving&&wasMoving){
       p.stopT=.14;p.squash=-.28;g.fx(p.x,p.y-2,'#c9b8a0',2)
     }
+    // Release walking immediately. Only a committed roll has a physical run-out.
+    // Drop the released axis in camera space too, retaining momentum along the held axis.
+    if(moving){
+      p.dashCoast=false
+      const along=p.vx*u+p.vy*v
+      p.vx=along*u;p.vy=along*v
+    }else if(!p.dashCoast){
+      p.vx=0;p.vy=0
+    }
     p.vx+=(targetVx-p.vx)*blend
     p.vy+=(targetVy-p.vy)*blend
-    if(!moving&&Math.hypot(p.vx,p.vy)<4){p.vx=0;p.vy=0}
+    if(!moving&&Math.hypot(p.vx,p.vy)<4){p.vx=0;p.vy=0;p.dashCoast=false}
     const speed=Math.hypot(p.vx,p.vy)
     if(speed>1){
       slide(g.m,p,p.vx*dt,p.vy*dt)

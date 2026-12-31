@@ -209,6 +209,7 @@ function switchCamera(){
     return
   }
   const nextV=nextUnlockedView(curV,run?.reality)
+  clear()
   opts.camera=nextV
   apply()
   if(nextV==='retro3d'&&!render.is3DAvailable&&g){
@@ -224,6 +225,7 @@ function toggleFpp(){
     if(g)g.info(tierLabel('voxel3d',opts.lang)+' · '+tierHint('voxel3d',opts.lang))
     sound.play('clang');return
   }
+  clear()
   opts.persp3d=opts.persp3d==='first'?'third':'first'
   if(opts.persp3d==='first'&&effectiveView()!=='retro3d')opts.camera='retro3d'
   apply()
@@ -251,10 +253,26 @@ cameraButton.onclick=e=>{
   e.stopPropagation()
   if(mode==='play'){sound.unlock();sound.play('ui');switchCamera();cameraButton.blur()}
 }
-function clear(){input.held.clear();input.press.clear();delete input.mouse}
+// A physical key owns its original action until release, even with aliases or remapping.
+const pressed=new Map<string,Action>()
+let orbiting=false,orbitX=0,orbitY=0
+function clear(){
+  pressed.clear();input.held.clear();input.press.clear()
+  delete input.moveVec;delete input.mouse;delete input.mouseClick
+  orbiting=false
+  wheelTimer=0;hotbarEl.classList.remove('expanded')
+}
+function interrupt(){
+  clear();shipHeld.clear()
+}
+function suspend(){
+  interrupt()
+  if(mode==='play')pause()
+}
 function show(state:string,html=''){
   if(state!=='talk'&&state!=='cinematic')sound.stopVoice()
   if(state!=='play'||mode!=='play')clear()
+  if(state!==mode)shipHeld.clear()
   document.querySelector<HTMLElement>('#game')!.dataset.mode=state
   cameraButton.hidden=state!=='play'
   hotbarEl.hidden=state!=='play'
@@ -734,7 +752,8 @@ overlay.oninput=e=>{
 const action=(code:string)=>actions.find(a=>opts.keys[a]===code)??({ArrowLeft:'left',ArrowRight:'right',ArrowUp:'up',ArrowDown:'down',ShiftRight:'sprint'} as Record<string,Action>)[code]
 window.onkeydown=e=>{
   const code=e.code,a=action(code)
-  if(e.ctrlKey||e.metaKey||e.altKey)return
+  if(e.altKey||e.metaKey||code.startsWith('Meta')||code.startsWith('Alt')){interrupt();return}
+  if(e.ctrlKey||document.hidden)return
   if(['Space','Tab','ArrowDown','ArrowUp','Enter'].includes(code)||a)e.preventDefault()
   if(e.repeat)return
   sound.unlock()
@@ -807,7 +826,7 @@ window.onkeydown=e=>{
       const slot=weaponSlots[Number(code.slice(5))-1]
       if(slot)selectWeapon(slot)
     }
-    else if(a){cameraButton.blur();input.held.add(a);input.press.add(a)}
+    else if(a){cameraButton.blur();pressed.set(code,a);input.held.add(a);input.press.add(a)}
     return
   }
   if(code==='Escape'||code==='Tab'&&mode==='log'||mode==='atlas'&&a==='map'){
@@ -823,17 +842,18 @@ window.onkeydown=e=>{
     if(next){next.focus();next.scrollIntoView({block:'nearest'})}
   }
 }
-window.onkeyup=e=>{
+window.addEventListener('keyup',e=>{
   const c=e.code
   if(c==='KeyW'||c==='ArrowUp')shipHeld.delete('up')
   else if(c==='KeyS'||c==='ArrowDown')shipHeld.delete('down')
   else if(c==='KeyA'||c==='ArrowLeft')shipHeld.delete('left')
   else if(c==='KeyD'||c==='ArrowRight')shipHeld.delete('right')
   else if(c==='ShiftLeft'||c==='ShiftRight')shipHeld.delete('boost')
-  const a=action(c);if(a)input.held.delete(a)
-}
+  const a=pressed.get(c)
+  pressed.delete(c)
+  if(a&&![...pressed.values()].includes(a))input.held.delete(a)
+},true)
 const gameEl=document.querySelector<HTMLElement>('#game')!
-let orbiting=false,orbitX=0,orbitY=0
 function aim(e:PointerEvent){
   const r=gameEl.getBoundingClientRect()
   input.mouse={x:(e.clientX-r.x)/r.width,y:(e.clientY-r.y)/r.height}
@@ -841,6 +861,8 @@ function aim(e:PointerEvent){
 const onDown=(e:PointerEvent)=>{
   if(mode!=='play')return
   sound.unlock()
+  if(e.button!==0&&e.button!==2)return
+  if(e.pointerId>=0)(e.currentTarget as Element).setPointerCapture(e.pointerId)
   if(e.button===2&&g?.cam.mode==='retro3d'){orbiting=true;orbitX=e.clientX;orbitY=e.clientY;return}
   if(g?.cam.mode==='retro3d'&&g.cam.persp3d==='first'){input.mouse={x:0.5,y:0.5};return}
   aim(e)
@@ -849,6 +871,9 @@ render.c.canvas.onpointerdown=onDown
 render.world3d.onpointerdown=onDown
 gameEl.oncontextmenu=e=>{if(mode==='play'&&g?.cam.mode==='retro3d')e.preventDefault()}
 window.onpointermove=e=>{
+  if(mode!=='play')return
+  if(!(e.buttons&1))delete input.mouse
+  if(!(e.buttons&2))orbiting=false
   if(orbiting&&g?.cam.mode==='retro3d'){
     const dx=(e.clientX-orbitX)*0.008*opts.sens3d
     const dy=(e.clientY-orbitY)*0.006*opts.sens3d
@@ -859,8 +884,16 @@ window.onpointermove=e=>{
   }
   if(input.mouse&&!(g?.cam.mode==='retro3d'&&g.cam.persp3d==='first'))aim(e)
 }
-window.onpointerup=window.onpointercancel=()=>{orbiting=false;delete input.mouse}
-window.onblur=()=>{clear();shipHeld.clear();orbiting=false;if(mode==='play')pause()}
+function releasePointer(){orbiting=false;delete input.mouse}
+window.addEventListener('pointerup',releasePointer,true)
+window.addEventListener('pointercancel',interrupt,true)
+document.addEventListener('lostpointercapture',releasePointer,true)
+document.addEventListener('pointerlockchange',interrupt)
+document.addEventListener('pointerlockerror',interrupt)
+window.addEventListener('blur',suspend)
+window.addEventListener('pagehide',suspend)
+window.addEventListener('focus',interrupt)
+document.addEventListener('visibilitychange',()=>document.hidden?suspend():interrupt())
 let prev=performance.now(),acc=0,lastHud='',frames=0,lastStepBeat=-1
 function tick(now:number){
   const dt=Math.min(.1,(now-prev)/1000);prev=now;frames++
