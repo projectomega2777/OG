@@ -38,7 +38,7 @@ async function stageSave(stage,x,y,camera='retro3d',lang='en',room=''){
   await page.evaluate(({settings,run})=>{
     localStorage.setItem('og.district.2.settings',JSON.stringify(settings))
     localStorage.setItem('og.district.2.run',JSON.stringify(run))
-  },{settings:{...defaults,muted:true,camera,lang},run:{...fresh(),stage,spawn:[x,y],room,reality:allPlayableReality()}})
+  },{settings:{...defaults,muted:true,camera,lang},run:{...fresh(),stage,spawn:[x,y],room,reality:allPlayableReality(),...(stage==='range'?{activeWeapon:'sidearm',sidearmUnlocked:true}:{})}})
   await page.reload()
   await page.locator('[data-do=start]').click()
   await wait(250)
@@ -75,7 +75,8 @@ try{
   assert.equal(s3.run.score,s0.run.score)
   assert.equal(s3.activeWeapon,s0.activeWeapon)
   assert.equal(await button.locator('span').innerText(),views.retro3d)
-  assert.ok((await button.getAttribute('aria-label')).includes(views[otherView('retro3d')]))
+  assert.ok((await button.getAttribute('aria-label')).includes(views.retro3d))
+  assert.ok((await button.getAttribute('title')).includes(views[otherView('retro3d')]))
   await shot('open-3d')
 
   // Return cleanly to 2D

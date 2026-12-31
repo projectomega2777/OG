@@ -6,7 +6,7 @@ import {allPlayableReality} from '../src/reality.ts'
 
 // Priority 2 QA: bidirectional unlocked planet travel, roaming preserves run.stage/rewards/fppLocked,
 // direct 4-planet Star Map selection without zooming, reload while roaming, and Boundary 01 lock.
-const out='qa-output/p2-travel-20261231'
+const out=(process.env.OG_QA_ROOT||'qa-output')+'/p2-travel-20261231'
 mkdirSync(out,{recursive:true})
 const URL=process.env.URL||'http://127.0.0.1:46202/'
 const browser=await chromium.launch({channel:process.env.BROWSER||'chrome'})

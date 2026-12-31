@@ -7,7 +7,7 @@ import {allPlayableReality} from '../src/reality.ts'
 // Step 2 QA: Neris remains unlocked; entering Thalos (relay) deliberately locks FPP,
 // disables KeyC/#camera/KeyV/Settings camera & persp3d, persists across reload,
 // and shows Cosmic/Neon honestly marked In Development!
-const out='qa-output/step2-20261231'
+const out=(process.env.OG_QA_ROOT||'qa-output')+'/step2-20261231'
 mkdirSync(out,{recursive:true})
 const URL=process.env.URL||'http://127.0.0.1:46202/'
 const browser=await chromium.launch({channel:process.env.BROWSER||'chrome'})
@@ -59,8 +59,8 @@ try{
   await page.locator('[data-do=settings]').click();await wait(120)
   await page.locator('[data-do=stab-camera]').click()
   assert.equal(await page.locator('[data-do=camera]').isDisabled(),true)
-  await page.locator('[data-do=stab-camera]').click()
   assert.equal(await page.locator('[data-do=persp3d]').isDisabled(),true)
+  await page.locator('[data-do=stab-graphics]').click()
   await page.locator('.reality-list').scrollIntoViewIfNeeded();await wait(100)
   await page.screenshot({path:out+'/settings-thalos-locked.png'})
   const txt=await page.locator('.reality-list').innerText()

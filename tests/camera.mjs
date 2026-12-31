@@ -7,7 +7,7 @@ import {views,otherView} from '../src/camera.ts'
 import {defaults,fresh} from '../src/save.ts'
 import {allPlayableReality} from '../src/reality.ts'
 
-const out='qa-output/camera'
+const out=(process.env.OG_QA_ROOT||'qa-output')+'/camera'
 mkdirSync(out,{recursive:true})
 const browser=await chromium.launch({channel:process.env.BROWSER||'chrome'})
 const page=await browser.newPage({viewport:{width:1280,height:720},reducedMotion:'no-preference'})
@@ -44,7 +44,8 @@ async function check(view){
     return cam.mode===view&&cam.width===w&&document.querySelector('#world').width===w
   },view,{timeout:3000})
   assert.equal(await button.locator('span').innerText(),views[view])
-  assert.ok((await button.getAttribute('aria-label')).includes(views[otherView(view)]))
+  assert.ok((await button.getAttribute('aria-label')).includes(views[view]))
+  assert.ok((await button.getAttribute('title')).includes(views[otherView(view)]))
   if(view!=='retro3d')assert.equal(await page.locator('#world').evaluate(c=>c.getContext('2d').imageSmoothingEnabled),false)
 }
 async function change(view,how='KeyC'){
@@ -74,9 +75,10 @@ async function assertAim(){
 }
 try{
   await page.goto((process.env.URL||'http://127.0.0.1:46129/')+'?qa=1')
+  // Use a private unlocked sidearm fixture for the legacy pointer accuracy checks.
   // Stage pre-unlocked reality tiers so multi-view camera switching tests run cleanly
   // (fresh-save strict locks are tested in tests/phase2_qa.mjs).
-  await page.evaluate(r=>localStorage.setItem('og.district.2.run',JSON.stringify(r)),{...fresh(),reality:allPlayableReality()})
+  await page.evaluate(r=>localStorage.setItem('og.district.2.run',JSON.stringify(r)),{...fresh(),reality:allPlayableReality(),sidearmUnlocked:true,activeWeapon:'sidearm'})
   await page.reload()
   await page.locator('[data-do=start]').click()
   await skip();await wait(400)
@@ -100,10 +102,14 @@ try{
   assert.deepEqual((await read()).p,before.p)
   await page.mouse.move(1280*.69,720*.73);await page.mouse.down()
   await wait(250);await assertAim()
-  await change(first);await wait(250);await assertAim();await page.mouse.up()
+  await change(first);await page.mouse.up()
+  // Camera transitions deliberately cancel stale input. Reacquire at the same location.
+  await page.mouse.down();await wait(450);await assertAim();await page.mouse.up()
   console.log('PASS',browser.version(),'C, button, keyboard focus, intermediate frames and held pointer aim')
 
-  await hold('ArrowUp');await change(second);await wait(300);await hold()
+  await hold('ArrowUp');await change(second);await hold()
+  const stopped=(await read()).p.y;await wait(300);assert.equal((await read()).p.y,stopped)
+  await hold('ArrowUp');await wait(650);await hold()
   assert.ok(Math.abs((await read()).p.y-241)<2)
   await key.press('KeyE');await page.waitForFunction(()=>window.ogRead.room==='Vale Estate')
   await change('cinematic');await shot('estate-close')

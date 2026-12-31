@@ -1,11 +1,12 @@
 import {chromium} from 'playwright-core'
 import assert from 'node:assert/strict'
 import {mkdirSync} from 'node:fs'
+import {fresh} from '../src/save.ts'
 import {outside,xy} from '../src/world.ts'
 import {route,distance} from '../src/physics.ts'
 const browser=await chromium.launch({channel:process.env.BROWSER||'chrome'})
 const page=await browser.newPage({viewport:{width:1280,height:720}})
-const errors=[],out='qa-output/district'
+const errors=[],out=(process.env.OG_QA_ROOT||'qa-output')+'/district'
 mkdirSync(out,{recursive:true})
 page.on('pageerror',e=>errors.push(e.message))
 page.on('console',m=>{if(m.type()==='error')errors.push(m.text())})
@@ -31,7 +32,11 @@ async function walk(x,y,world=outside('aven')){
 }
 try{
   await page.goto((process.env.URL||'http://127.0.0.1:46129/')+'?qa=1')
+  // Legacy mouse firing + training recovery fixture. Normal progression is tested from a fresh save by play.mjs.
+  await page.evaluate(run=>localStorage.setItem('og.district.2.run',JSON.stringify(run)),{...fresh(),sidearmUnlocked:true,activeWeapon:'sidearm'})
+  await page.reload()
   await page.locator('[data-do=settings]').click()
+  await page.locator('[data-do=stab-controls]').click()
   await shot('controls')
   await page.locator('[data-do=key-strike]').click();await tap('KeyX')
   await tap('Escape');await tap('Enter');await tap('KeyQ')
@@ -45,7 +50,8 @@ try{
   await hold('ArrowDown','ArrowRight');await page.waitForFunction(t0=>window.ogRead.t>=t0+0.5,tOut,{timeout:5000});await hold()
   s=await read();assert.ok(s.cam.x>initial.cam.x+10&&s.p.y>278)
   await key.press('KeyX');await page.waitForFunction(()=>window.ogRead.p.swing>0,null,{timeout:3000})
-  await page.mouse.move(800,245);await page.mouse.down();await wait(120)
+  await page.waitForFunction(()=>!window.ogRead.p.swing)
+  await page.mouse.move(800,245);await page.mouse.down();await page.waitForFunction(()=>window.ogRead.p.shot>0,null,{timeout:2000})
   assert.ok((await read()).p.shot>0);await page.mouse.up()
   await tap('KeyM');assert.equal((await read()).mode,'atlas');await shot('map');await tap('KeyM')
   await walk(139,351);await page.waitForFunction(()=>window.ogRead.focus?.action==='find',null,{timeout:2000});await tap('KeyE');await page.waitForFunction(()=>window.ogRead.run.finds.length===1,null,{timeout:2000})

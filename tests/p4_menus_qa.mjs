@@ -6,7 +6,7 @@ import {allPlayableReality} from '../src/reality.ts'
 
 // Priority 4 QA: 5-tab categorized Settings menu, presets, expandable advanced options,
 // per-tab reset isolation, confirm-twice defaults reset, EN/HI labels, desktop + compact viewports.
-const out='qa-output/p4-menus-20261231'
+const out=(process.env.OG_QA_ROOT||'qa-output')+'/p4-menus-20261231'
 mkdirSync(out,{recursive:true})
 const URL=process.env.URL||'http://127.0.0.1:46202/'
 const browser=await chromium.launch({channel:process.env.BROWSER||'chrome'})

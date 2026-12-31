@@ -4,7 +4,7 @@ import {fresh,defaults} from '../src/save.ts'
 import {allPlayableReality} from '../src/reality.ts'
 
 // Real movement-lag & frame-pacing profiler across Aven streets, HQ, Neris & all 5 earned views.
-const out='qa-output/polish-20261231'
+const out=process.env.OG_QA_ROOT||'qa-output/polish-20261231'
 mkdirSync(out,{recursive:true})
 const URL=process.env.URL||'http://127.0.0.1:46202/'
 const TAG=process.env.TAG||'before'

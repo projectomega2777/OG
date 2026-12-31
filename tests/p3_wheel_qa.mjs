@@ -6,7 +6,7 @@ import {allPlayableReality} from '../src/reality.ts'
 
 // Priority 3 QA: circular radial weapon wheel, locked-item guard, mouse-wheel cycling,
 // no wheel leak in overlays, and immediate distinct weapon mesh switching in TPP, FPP & 2.5D.
-const out='qa-output/p3-wheel-20261231'
+const out=(process.env.OG_QA_ROOT||'qa-output')+'/p3-wheel-20261231'
 mkdirSync(out,{recursive:true})
 const URL=process.env.URL||'http://127.0.0.1:46202/'
 const browser=await chromium.launch({channel:process.env.BROWSER||'chrome'})

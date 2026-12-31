@@ -1,7 +1,7 @@
 import {chromium} from 'playwright-core'
 import assert from 'node:assert/strict'
 import {mkdirSync,readFileSync} from 'node:fs'
-const out='qa-output/district'
+const out=process.env.OG_STORY_DIR||'qa-output/district'
 mkdirSync(out,{recursive:true})
 const browser=await chromium.launch({channel:process.env.BROWSER||'chrome'})
 const page=await browser.newPage({viewport:{width:1280,height:720}})
@@ -23,6 +23,7 @@ async function keys(...codes){
 try{
   console.log(browser.version())
   await page.goto((process.env.URL||'http://127.0.0.1:46129/')+'?qa=1')
+  console.log('Bundle',await page.locator('script[src]').first().getAttribute('src'))
   await page.waitForFunction(()=>window.ogRead?.frames>8)
   await page.evaluate(()=>document.fonts.ready)
   await wait(400);await shot('title')
@@ -85,7 +86,10 @@ try{
         }
         const wall=(Date.now()-then)/1000
         console.log(s.mode,seen.size,'wall',wall,'fps',Math.round((s.frames-first)/wall),'dialogue',count,'phases',[...phases],JSON.stringify(s.run))
-        if(s.mode==='complete'&&story)assert.equal(count,words.length)
+        if(s.mode==='complete'&&story){
+          assert.equal(count,words.length);assert.equal(seen.size,43)
+          assert.deepEqual([...phases].sort(),['sentinel1','sentinel2','sentinel3','warden1','warden2','warden3'])
+        }
         await tap('Enter')
         assert.equal((await read()).id,'promise')
         done=true;break

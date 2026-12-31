@@ -6,7 +6,7 @@ import {allPlayableReality} from '../src/reality.ts'
 
 // Phase 1 QA: scrollable Settings UI (multiple viewports, EN & HI, wheel/scroll/focus persistence,
 // clicking last option 3D Texture Pack, no weapon cycling) + independent Sprint vs Dodge across 2D/2.5D/3D.
-const out='qa-output/phase1-20261231'
+const out=(process.env.OG_QA_ROOT||'qa-output')+'/phase1-20261231'
 mkdirSync(out,{recursive:true})
 const URL=process.env.URL||'http://127.0.0.1:46202/'
 const browser=await chromium.launch({channel:process.env.BROWSER||'chrome'})
@@ -72,6 +72,13 @@ try{
     await page.mouse.move(vp.width/2,vp.height/2)
     await page.mouse.wheel(0,-120);await wait(80)
     assert.equal((await read()).activeWeapon,w0,'mouse wheel cycled weapon inside Settings')
+    if(!after.scrollTop){
+      // On tall displays the category fits. Force an actual overflow, then verify wheel scrolling.
+      await page.locator('.panel-scroll').evaluate(el=>{el.style.maxHeight='110px';el.scrollTop=el.scrollHeight})
+      after.scrollTop=await page.locator('.panel-scroll').evaluate(el=>el.scrollTop)
+      await page.locator('.panel-scroll').hover()
+      await page.mouse.wheel(0,-160);await wait(180)
+    }
     const afterWheel=await page.evaluate(()=>document.querySelector('.panel-scroll').scrollTop)
     assert.ok(afterWheel<after.scrollTop,`mouse wheel did not scroll Settings: ${after.scrollTop} -> ${afterWheel}`)
     console.log(`PASS settings ${lang} ${vp.width}x${vp.height} scroll=${info.scrollH}/${info.clientH} kept=${after.scrollTop}`)

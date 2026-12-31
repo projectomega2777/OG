@@ -43,7 +43,7 @@ try{
       }
     }
   }
-  save('views',{bundle,poses})
+  if(poses.length)save('views',{bundle,poses})
   await load('witness',[760,960],{texPack3d:'realistic'},{location:'aven',activeWeapon:'fists'})
   await record('melee','#world3d',async()=>{
     await wait(550);await hold('KeyW',500);await key.press('KeyK');await wait(350)

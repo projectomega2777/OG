@@ -6,7 +6,7 @@ import {allPlayableReality} from '../src/reality.ts'
 
 // Phase 2 QA: Progressive Reality Evolution (strict locking via every button/key/Settings option,
 // canonical milestone unlocks, migration) + FPP in both Classic Voxel & Realistic Voxel!
-const out='qa-output/phase2-20261231'
+const out=(process.env.OG_QA_ROOT||'qa-output')+'/phase2-20261231'
 mkdirSync(out,{recursive:true})
 const URL=process.env.URL||'http://127.0.0.1:46202/'
 const browser=await chromium.launch({channel:process.env.BROWSER||'chrome'})
@@ -50,6 +50,7 @@ try{
   await page.locator('[data-do=stab-camera]').click()
   await page.locator('[data-do=camera]').click();await wait(80)
   assert.equal((await read()).cam.mode,'exploration','Settings camera button bypassed lock')
+  await page.locator('[data-do=stab-graphics]').click()
   await page.locator('.reality-list').scrollIntoViewIfNeeded();await wait(100)
   await page.screenshot({path:out+'/settings-reality-locked.png'})
   console.log('PASS fresh save strictly locked across KeyC, #camera, KeyV, Settings camera/persp3d/texPack3d')
@@ -105,13 +106,14 @@ try{
   await page.evaluate(({s,r})=>{
     localStorage.setItem('og.district.2.settings',JSON.stringify(s))
     localStorage.setItem('og.district.2.run',JSON.stringify(r))
-  },{s:{...defaults,muted:true,lang:'en',camera:'retro3d',texPack3d:'realistic',persp3d:'first',fov3d:80},r:{...fresh(),stage:'quay',spawn:[166,714],reality:allPlayableReality()}})
+  },{s:{...defaults,muted:true,lang:'en',camera:'retro3d',texPack3d:'realistic',persp3d:'first',fov3d:80},r:{...fresh(),stage:'quay',location:'aven',visited:['aven','neris'],spawn:[394,338],reality:allPlayableReality()}})
   await page.reload()
   await page.locator('[data-do=start]').click()
   await page.waitForFunction(()=>['talk','play'].includes(window.ogRead?.mode))
   if((await read()).mode==='talk')await key.press('KeyQ')
   await page.waitForFunction(()=>window.ogRead.mode==='play'&&window.ogRead.render3d?.active&&window.ogRead.t>0.35)
   await wait(450)
+  assert.equal((await read()).region,'aven')
   await page.screenshot({path:out+'/fpp-realistic-aven.png'})
   // Open Settings to verify unlocked Reality list + Ultra-realistic still honestly marked in-development
   await key.press('Escape');await wait(120)
