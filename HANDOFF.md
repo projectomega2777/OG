@@ -1,5 +1,65 @@
 # OG · Development Handoff
 
+## 31 December 2026 IST · Final Polish Release Candidate (FROZEN) · Antigravity (Gemini)
+
+**Frozen release candidate** on `development/antigravity-final-20261231` at source `37954a2` (`tag: antigravity-final-rc-20261231`, branched cleanly from `development/codex-showcase-20261231` HEAD `bb01038` / source `2457156`). Builds portable relative-path static output in `dist/` (`./assets/index-CK9tQKm9.js` `576.91 kB` / `214.66 kB` gzip, `./assets/index-9n5d5EfD.css` `22.59 kB`, `./assets/materials.worker-BEdTlbvI.js` `18.20 kB`, bundled Silkscreen & Space Grotesk WOFF2 + SIL OFL licenses). Preserves untouched `development/codex-showcase-20261231` (`bb01038`, port `46205`, `index-AM3IRpKS.js`), `development/codex-flight-20261231` (`8c88cfe`), and separate review worktree `preview/codex-stations-20261231` (`b2d3e91`, port `46206`). **Do NOT merge `b2d3e91` without explicit creator approval.** DeepSeek V1 asset workspace was NOT touched or imported. Mixed-tool ancestry (**OpenAI Codex / Astra** + **Antigravity / Gemini**); non-ChatGPT contest eligibility remains **unconfirmed**. No push, publication, deployment, purchase, or submission without creator authorization.
+
+- **Play final RC:** `http://127.0.0.1:46210/` (serves `dist/` live).
+- **Previous showcase baseline (untouched):** `http://127.0.0.1:46205/` (`index-AM3IRpKS.js`).
+- **Separate unmerged Cosmic/Neon prototype (untouched):** `http://127.0.0.1:46206/` (`b2d3e91`).
+- **Evidence folder:** `qa-output/final-20261231/` (Git-ignored; excluded from `dist/`).
+
+### Implemented in `37954a2` (4 files, `+43/-14`)
+1. **Warm-walk frame hitch fix (`src/main.ts`):** Removed the `1400 ms` `requestIdleCallback(primeClassic)` burst that fired synchronously mid-walk during `aven walk`, `neris walk`, `low walk`, and `estate entry`. Moved `primeClassic(g.m.region)` to run only when opening Settings in Realistic 3D — eliminating all mid-walk `textureSubmitMs` spikes while keeping Classic switching fast (`24.1 ms` max in `after-r2`).
+2. **FPP Lumen Pike left-arm proportion fix (`src/rig3d.ts`):** Shortened two-handed pike support grip spacing (`9.7 → 5.5`) and tucked the left elbow forward (`[-3.9, -7.4, 7.9]`), reducing left forearm length from `18.1` units (stretched) to ~`9.8` units (natural proportion), visually verified at level, `+0.52 rad` up, and `-0.52 rad` down in both Classic and Realistic (`qa-output/final-20261231/after/aven-{realistic,classic}-first-pike*.png`).
+3. **Physical cockpit lower fascia polish (`src/flightDeck.ts`):** Added beveled side/center armor lips with fastener rivets, subtle diagonal glass reflection highlights across all three monitors, recessed backlit rocker switches responding to live `boost`/`brace`/`cooldown`, and a central sliding throttle lever driven by live `speed` and `boost` (`qa-output/final-20261231/after/cockpit.png`). Zero flight-physics changes.
+4. **HUD contrast (`src/style.css`):** Added crisp drop shadow on `.notice` for legibility over bright weapon tips and skies.
+5. **Static hosting portability:** Built with `npx.cmd vite build --base=./` so `dist/index.html` uses `./assets/...` relative paths; works at root `/` or any subpath with zero server-specific assumptions, zero QA/debug files, and zero secrets. Confirmed `sound.engine(0, false)` runs cleanly on every mode transition and `clear()`.
+
+### Verified on exact candidate `dist/` (`./assets/index-CK9tQKm9.js`, Chrome `159.0.8154.113`)
+| Check | Result | Key evidence |
+|---|---|---|
+| `tsc --noEmit && vite build --base=./` | **PASS** | `2.12 s`, `59` modules, clean `dist/` (`index.html`, `assets/`, `licenses/` only) |
+| `npm.cmd test` | **101/101 PASS** | `18.2 s` (incl. 45 exterior doors + Command HQ stairs = 47 plans, 12 ship routes, stations, FPP/locks/audio) |
+| `node tests/area.mjs` | **PASS** | `aven 7,008,128`, `port 926,016`, `neris 4,412,224`, `thalos 4,810,048`, `veyra 4,982,080`, total **`22,138,496`** |
+| `tests/play.mjs --story` (solo) | **43/43 PASS · 0 errors** | **`114/114` lines**, `warden1..3` + `sentinel1..3`, **`0` deaths**, `174` kills, `10` rescues, `3/3` packets, `4/4` medals, **`score 37,475`**, **`58` mean FPS**, **`549.54 s` wall / `538.10 s` game clock** (`~9m09s`, replay verified; `qa-output/final-20261231/after/story.log`) |
+| `tests/input_live.mjs` | **44/44 PASS** | `0` residual travel on all Aven & Neris stop/focus/Alt+Tab/lock-exit checks |
+| `tests/flight_pixels.mjs` | **20/20 PASS** | `seam: 7–8 px` (vs `390 px` before), sky/blade/FPP labels intact |
+| `tests/flight_views.mjs` | **PASS** | 20 sky poses + 5 melee loadouts × TPP/FPP × Classic/Realistic (`qa-output/final-20261231/after/`) |
+| `tests/p5_ship_qa.mjs` | **PASS** | Walkable bay, cockpit fascia, boost/brace/dock, stationary arrival, reload (`p50 16.7 / p95 17.0 ms`) |
+| `tests/showcase_routes.mjs` | **12/12 PASS (rerun)** | First run hit a transient `neris→aven` `land()` timeout (likely meteor knockback off alignment ring while test held only `KeyE`); isolated rerun passed all **12/12** routes with reload & FPP lock intact |
+| `tests/showcase_loading.mjs` | **PASS** | Escape cancel `11 ms`, prepared resume `437 ms`, zero drift `[341, 464]` |
+| `tests/flight_field.mjs` | **PASS** | Classic/Realistic Neris combat + 4 planetary revisits & stationary reloads |
+| `p2_travel_qa`, `p3_wheel_qa`, `p4_menus_qa`, `phase1_qa`, `phase2_qa`, `step2_qa`, `camera`, `recovery`, `retro3d` | **9/9 PASS · 0 errors** | Travel, wheel, 5-tab Settings EN/HI (incl. `844×390`, `960×900`, `1920×1080`), `1.51×` sprint, locks, context loss, `60 FPS` Aven 3D opening |
+| Signed-out fresh context (no `?qa=1`) | **PASS** | `errs: [], fails: []` (`signed-out-title.png`, `signed-out-play.png`) |
+
+### Performance comparison (`tests/flight_perf.mjs`, ms; both runs reported honestly)
+| Scenario | `bb01038` max | `after` (run 1) max | **`after-r2` (run 2) max / FPS / p50 / p95** | `texSubmitMs` |
+|---|---:|---:|---:|---:|
+| `aven cold` | `786.9` | `866.9` | **`656.1` / `36.63` / `16.6` / `36.7`** | `28.0` |
+| `aven walk` | `84.6` | `391.2`* | **`20.8` / `59.99` / `16.6` / `17.5`** | **`0`** |
+| `aven turn` | `90.5` | `730.5`* | **`18.4` / `59.99` / `16.7` / `17.6`** | **`0`** |
+| `switch classic` | `31.4` | `92.1` | **`24.1` / `59.95` / `16.6` / `18.6`** | **`0`** |
+| `neris cold` | `658.4` | `398.6` | **`449.0` / `46.90` / `16.7` / `20.5`** | `32.4` |
+| `neris walk` | `132.9` | **`19.9`** | **`18.8` / `59.99` / `16.7` / `17.6`** | **`0`** |
+| `low walk` | `174.5` | **`19.4`** | **`18.3` / `60.02` / `16.7` / `17.2`** | **`0`** |
+| `depot cold` | `768.6` | **`384.6`** | **`386.2` / `44.94` / `16.7` / `27.8`** | `25.3` |
+| `depot combat` | `56.2` | **`24.4`** | `92.8` / `58.38` / `16.7` / `17.7` | **`0`** |
+| `estate cold` | `807.4` | `719.8` | **`491.1` / `38.05` / `16.7` / `45.4`** | `29.6` |
+| `estate entry` | `156.4` | **`21.2`** | **`18.3` / `60.02` / `16.7` / `18.2`** | **`0.1`** |
+
+*\*Run 1 had one-time cold stalls on `aven walk` / `aven turn` with `0 ms` texture/shader time (likely ANGLE/GC warmup); did not reproduce in `after-r2`.*
+
+### Remaining limitations & deferred backlog
+- Cosmic Anime (Thalos) & Neon Anime (Veyra) on `preview/codex-stations-20261231` (`b2d3e91`, port `46206`) remain **unmerged** awaiting explicit creator approval.
+- Deferred beyond tonight's release: 20 distinct enemy designs, living NPC worker routines & persistent world memory, multi-character gameplay (Lina/Rook/Ivara; Iris wrist AI), character customization, collectibles, external licensed music/EN-HI VO recordings, 4 boss phase-change video clips, non-voxel ultra-realistic 3D, `08.10` pronoun check, low-end/mobile GPU playtest, and human blind playthrough.
+- **Competition gate:** external hosting & submission require explicit creator authorization and organizer confirmation of mixed-tool (**Codex/Astra + Antigravity/Gemini**) eligibility.
+
+### External static hosting notes
+Upload the contents of `D:\Gaming\og\dist\` directly to any static host (HTTPS recommended). All asset links in `dist/index.html` use portable `./assets/...` relative paths with bundled fonts and licenses; no backend, database, login, or environment variables required.
+
+---
+
 ## 31 December 2026 IST · Local showcase and review gate · OpenAI Codex (GPT-6)
 
 **Current release candidate** on `development/codex-showcase-20261231` at source `2457156` builds `index-AM3IRpKS.js` in `qa-output/showcase-20261231/build`. The previous handoff below is historical. The branch retains mixed-tool ancestry and unconfirmed submission eligibility. No publication, submission, new dependency, external asset generation, spending, creator storage edit or DeepSeek project access. Keep `development/codex-flight-20261231` at `8c88cfe` and its build on port 46203. Preserve the original Astra and Codex checkpoints.

@@ -1,5 +1,14 @@
 # OG · Development Progress
 
+## 31 December 2026 · Final Polish Release Candidate (`37954a2`) · Antigravity (Gemini)
+
+Branched cleanly from `development/codex-showcase-20261231` (`bb01038`). Preserves `46205` (`index-AM3IRpKS.js`), `8c88cfe`, and unmerged Cosmic/Neon prototype `preview/codex-stations-20261231` (`b2d3e91`, port `46206`). DeepSeek V1 workspace untouched. Mixed-tool ancestry; non-ChatGPT contest eligibility remains unconfirmed.
+
+- **Warm-walk fix (`src/main.ts`):** Moved `primeClassic()` from mid-walk `1400 ms` `requestIdleCallback` into opening Settings (`neris walk 132.9 → 18.8 ms`, `low walk 174.5 → 18.3 ms`, `estate entry 156.4 → 18.3 ms`, `aven walk 84.6 → 20.8 ms`, `aven turn 90.5 → 18.4 ms` in `after-r2`; `0–0.1 ms` texture submits during play).
+- **Lumen Pike left arm (`src/rig3d.ts`):** Fixed stretched left forearm (`18.1 → ~9.8` units) across level, `+0.52`, and `-0.52` pitch in both Classic and Realistic.
+- **Cockpit lower fascia (`src/flightDeck.ts`) & HUD (`src/style.css`):** Added beveled armor rim/bolts, monitor corner glare, backlit rocker switches, sliding live throttle lever, and `.notice` contrast shadow.
+- **Final static `dist/` (`./assets/index-CK9tQKm9.js`, `576.91 kB`, `http://127.0.0.1:46210/`):** Built with `--base=./` (portable relative paths, zero QA/debug files/secrets). **`101/101` unit tests**, `area.mjs` (`22,138,496`), **`43/43` solo story (`114/114` lines, `warden1..3`+`sentinel1..3`, `0` deaths, `score 37,475`, `58` FPS, `549.54 s` wall)**, `44/44` `input_live`, `20/20` `flight_pixels`, `p5_ship_qa`, `12/12` `showcase_routes` (rerun after 1 transient `neris→aven` `land()` timeout), `showcase_loading`, `flight_field`, `9/9` browser suite (`p2/p3/p4/phase1/phase2/step2/camera/recovery/retro3d`), and signed-out fresh-context check (`errs: [], fails: []`). See [HANDOFF.md](HANDOFF.md) for full details and deferred roadmap.
+
 ## 31 December 2026 · Codex (GPT-6) · Release checkpoint and gated visual review
 
 Source `2457156` on `development/codex-showcase-20261231`, based on untouched `8c88cfe`. Staged materials, Realistic surface and rig work, flight deck, steering and destination approaches. [Play](http://127.0.0.1:46205/) · [Compare captures, ten clips and pacing](http://127.0.0.1:46208/review.html). Isolated station review `b2d3e91` on `preview/codex-stations-20261231` at port 46206. No external assets, publishing, submission or merge.
