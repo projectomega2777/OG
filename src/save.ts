@@ -76,6 +76,7 @@ export function fresh(hard=false){
     packets:0,upgrade:'',relic:false,done:false,spawn:[394,287] as XY,room:'',finds:[] as string[],
     loadout:{...standard} as Loadout,board:false,orders:[] as string[],
     unlockedBlades:[] as BladeKey[],sidearmUnlocked:false,visited:['aven'] as Region[],
+    location:'' as ''|'aven'|'neris'|'thalos'|'veyra',
     activeWeapon:'fists' as WeaponSlot,seenScenes:[] as string[],tasks:[] as string[],
     tutSteps:[] as string[],watered:[] as string[],parcel:'none' as 'none'|'carried'|'bram'|'tala',
     observed:false,watchtowerChecked:false,supplies:[] as string[],inspected:[] as string[],
@@ -108,6 +109,7 @@ export function checkpoint():Run|null{
   }
   if(!r.loadout||!bladeKeys.includes(r.loadout.blade))r.loadout={...standard}
   r.visited=Array.isArray(r.visited)&&r.visited.length?r.visited:['aven']
+  r.location=r.location&&['aven','neris','thalos','veyra'].includes(r.location)?r.location:''
   r.activeWeapon=weaponSlots.includes(r.activeWeapon)&&weaponUnlocked(r,r.activeWeapon)?r.activeWeapon:(r.unlockedBlades.includes(r.loadout.blade)?r.loadout.blade:'fists')
   r.seenScenes=Array.isArray(r.seenScenes)?r.seenScenes:[]
   r.tasks=Array.isArray(r.tasks)?r.tasks:[]

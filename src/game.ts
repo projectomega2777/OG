@@ -43,13 +43,16 @@ export class Game{
     this.fallen=this.fallen.filter(f=>f.age<fallDuration)
   }
   slashFx:SlashFx[]=[];parryFx:ParryFx[]=[]
+  roaming=false
   constructor(stage:Stage,run:Run,sound:(id:string)=>void,camera=new Camera()){
     this.stage=stage;this.run=run;this.sound=sound
+    this.roaming=Boolean(run.location&&run.location!==(stage.region==='port'?'aven':stage.region))
+    const region=this.roaming&&run.location?run.location:stage.region
     this.p=player(...run.spawn,(run.upgrade==='shell'?130:100)+run.finds.length*3)
-    this.pending=[...stage.pins||[]]
-    this.m=run.room?interior(stage.region,run.room):outside(stage.region)
+    this.pending=this.roaming?[]:[...stage.pins||[]]
+    this.m=run.room?interior(region,run.room):outside(region)
     // A v2 checkpoint may predate a new fence, stall or riverbank.
-    if(!run.room&&stage.region==='aven'&&this.m.solid(this.p.x,this.p.y)){
+    if(!run.room&&region==='aven'&&this.m.solid(this.p.x,this.p.y)){
       search: for(let r=1;r<=120;r++){
         for(let i=0;i<32;i++){
           const x=this.p.x+Math.round(r*Math.cos(i*Math.PI/16))
@@ -58,15 +61,15 @@ export class Game{
         }
       }
     }
-    if(stage.survey)this.survey=surveyStops(outside(stage.region))
-    this.boxes=outside(stage.region).boxes.map(([x,y])=>({x,y,hp:3}))
+    if(stage.survey&&!this.roaming)this.survey=surveyStops(outside(stage.region))
+    this.boxes=this.roaming?[]:outside(region).boxes.map(([x,y])=>({x,y,hp:3}))
     this.cam=camera
     this.cam.snap(this.p,this.m,this.partner)
   }
-  get partner(){return this.stage.actor&&!this.stage.fight&&!this.m.room&&this.here?this.center:undefined}
+  get partner(){return !this.roaming&&this.stage.actor&&!this.stage.fight&&!this.m.room&&this.here?this.center:undefined}
   get center(){return xy(this.stage.at)}
   get timeLeft(){return (this.stage.seconds||0)*(this.run.hard?.85:this.assist?1.5:1)-this.t}
-  get here(){return this.m.room===(this.stage.room||'')}
+  get here(){return !this.roaming&&this.m.room===(this.stage.room||'')}
   get remaining(){return this.survey.filter(stop=>!this.run.finds.includes(stop.label))}
   get targets():Pt[]{
     const s=this.stage
@@ -75,6 +78,11 @@ export class Game{
       if(this.m.room&&this.m.room!==pre.nextRoom)return [xy(inside)]
       if(!this.m.room&&pre.nextRoom)return [xy(exterior(this.m.door(pre.nextRoom)))]
       return [pre.nextPoint]
+    }
+    if(this.roaming){
+      if(this.m.room)return [xy(inside)]
+      const find=this.m.finds.find(f=>!this.run.finds.includes(f.label))
+      return [find||{x:this.p.x,y:this.p.y}]
     }
     if(s.survey){
       const stops=this.m.room?this.m.finds.filter(o=>!this.run.finds.includes(o.label)):this.remaining
@@ -258,14 +266,14 @@ export class Game{
       const st=this.m.stairs.find(x=>x.to===a.id)
       if(!st)return
       this.guidedStop=undefined
-      this.m=interior(s.region,st.to)
+      this.m=interior(this.m.region,st.to)
       Object.assign(this.p,xy(st.spawn),{dodge:0,dir:st.dir==='up'?0:Math.PI})
       this.bolts=[];this.fallen=[];this.sparks=[];this.orbs=[];this.slashFx=[];this.parryFx=[];this.repath=0
       this.cam.snap(this.p,this.m,this.partner)
       this.info(this.m.room)
     }else if(a.action==='door'||a.action==='exit'){
       this.guidedStop=undefined
-      this.m=a.action==='door'?interior(s.region,a.id):outside(s.region)
+      this.m=a.action==='door'?interior(this.m.region,a.id):outside(this.m.region)
       const point=this.m.room?inside:exterior(this.m.door(exitDoorName(a.id)))
       Object.assign(this.p,xy(point),{dodge:0,dir:this.m.room?-Math.PI/2:Math.PI/2})
       this.bolts=[];this.fallen=[];this.sparks=[];this.orbs=[];this.slashFx=[];this.parryFx=[];this.repath=0
@@ -344,11 +352,11 @@ export class Game{
     if(this.here&&s.relic&&i.press.has('burst')&&distance(p,this.center)<80){
       this.awakening=.01;this.sound('burst');return
     }
-    if(s.fight&&!s.escort&&!s.pins&&!this.begun&&this.here&&distance(p,this.center)<98){
+    if(!this.roaming&&s.fight&&!s.escort&&!s.pins&&!this.begun&&this.here&&distance(p,this.center)<98){
       this.begun=true;spawn(this,s.fight[this.wave++],this.center)
     }
     if(!this.m.room){
-      if(s.collapse&&Math.floor(this.t/1.64)>Math.floor((this.t-dt)/1.64))this.strikes.push({x:p.x,y:p.y,t:.79})
+      if(!this.roaming&&s.collapse&&Math.floor(this.t/1.64)>Math.floor((this.t-dt)/1.64))this.strikes.push({x:p.x,y:p.y,t:.79})
       enemies(this,dt)
       if(!p.hp)return
       combat(this,i,dt)
@@ -363,7 +371,7 @@ export class Game{
         if(a.t<=0&&distance(a,p)<27)this.hurt(21)
       }
       this.strikes=this.strikes.filter(a=>a.t>-.18)
-      for(const [x,y] of s.hazards||[]){
+      if(!this.roaming)for(const [x,y] of s.hazards||[]){
         const ph=cycleTime(this.t,x)
         cue(x,y,ph<.8?-ph:3-ph)
         if(ph<.8&&distance({x,y},p)<42)this.hurt(18)
@@ -389,6 +397,7 @@ export class Game{
       p.hp=Math.min(p.max,p.hp+29);this.points+=10;this.fx(o.x,o.y,'#65ffcc',11);this.sound('get')
       return false
     })
+    if(this.roaming)return
     if(this.gate<=0)this.fail(this.escort?'Escort overwhelmed':'Gate lost')
     if(s.seconds&&this.timeLeft<=0)this.fail('Missed extraction')
     if(this.status!=='active'||this.foes.length)return

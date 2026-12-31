@@ -7,7 +7,7 @@ import {realityOrder,hasTier,isFppLocked,tierLabel,tierHint} from './reality.ts'
 import {cinematicReplayList} from './cinematics.ts'
 import {dailySummary,skyReadings,localInspects,stagePrereqs} from './daily.ts'
 import {timeOfDay} from './lighting.ts'
-import {planetIds,planetStatus,targetStageForPlanet,transitUnlocked,type PlanetId} from './starmap.ts'
+import {planetIds,planetStatus,canTravelTo,activePlanet,currentPlanet,transitUnlocked,type PlanetId} from './starmap.ts'
 import {t,locAction,locFocus,locMedal,locNotice,locRecord,locRegion,locRoom,locStage,locView,bladeNames,bladeDesc,planetNames,planetDesc,planetStatusLabel,creativeOptions,weaponSlotNames,weaponLockHint} from './i18n.ts'
 
 const paths:Record<string,string>={
@@ -179,11 +179,17 @@ export function hotbar(r:Run,lang:Lang){
   }).join('')
 }
 
-export function starMapUI(run:Run,o:Settings,selected:PlanetId,warping:boolean){
+export function starMapUI(run:Run,o:Settings,selected:PlanetId,warping:boolean,inCombat=false,hasEscort=false){
   const s=t(o.lang)
   const st=planetStatus(selected,run)
-  const canTravel=targetStageForPlanet(selected,run)!==null
-  const hint=!transitUnlocked(run)&&selected!=='aven'?s.starMapLocked
+  const check=canTravelTo(selected,run,inCombat,hasEscort)
+  const canTravel=check.allowed
+  const cta=check.mode==='revisit'?s.starMapQuick+' · '+planetNames[o.lang][selected]+' ›'
+    :check.mode==='resume'?s.starMapResume+' · '+planetNames[o.lang][selected]+' ›'
+    :s.starMapTravel+' · '+planetNames[o.lang][selected]+' ›'
+  const hint=check.reason==='combat'?s.starMapCombatLock
+    :check.reason==='escort'?s.starMapEscortLock
+    :!transitUnlocked(run)&&selected!=='aven'?s.starMapLocked
     :st==='no_record'?s.starMapNoRecord
     :st==='locked'&&selected==='thalos'?s.starMapLockedThalos
     :st==='locked'&&selected==='veyra'?s.starMapLockedVeyra
@@ -191,7 +197,11 @@ export function starMapUI(run:Run,o:Settings,selected:PlanetId,warping:boolean){
   return `<section class="starmap-shell fade">
     <div class="starmap-top">
       <div><h3>OG · 4 ${s.starMapPlanets}</h3><h2>${s.starMap}</h2></div>
-      <div class="planet-pills">${planetIds.map(id=>`<button data-do="sm-planet-${id}" class="${selected===id?'active':''}">${planetNames[o.lang][id]}</button>`).join('')}</div>
+      <div class="planet-pills">${planetIds.map(id=>{
+        const ps=planetStatus(id,run)
+        const tag=ps==='current'?'●':ps==='available'?'◆':ps==='visited'?'✓':'🔒'
+        return `<button data-do="sm-planet-${id}" class="${selected===id?'active':''}">${tag} ${planetNames[o.lang][id]}</button>`
+      }).join('')}</div>
       ${btn('back',s.starMapClose)}
     </div>
     <div class="starmap-stage">
@@ -204,7 +214,7 @@ export function starMapUI(run:Run,o:Settings,selected:PlanetId,warping:boolean){
         <h3>${planetNames[o.lang][selected]} · ${planetStatusLabel[o.lang][st]}</h3>
         <p>${warping?s.starMapWarp+'…':hint}</p>
       </div>
-      ${warping?'':canTravel?btn('sm-travel',s.starMapTravel+' ›',true):`<small>${s.starMapHint}</small>`}
+      ${warping?'':canTravel?btn('sm-travel',cta,true):`<small>${s.starMapHint}</small>`}
     </div>
   </section>`
 }
@@ -217,17 +227,21 @@ export function hud(g:Game,o:Settings,notice:string){
   const stats=[s.seconds?clock(Math.ceil(g.timeLeft)):'',g.escort||s.guard?ui.protect+' '+Math.ceil(g.gate)+'%':''].filter(Boolean).join(' · ')
   let goal=st.goal
   const pre=stagePrereqs(s.id,r,o.lang)
-  if(pre&&!pre.complete)goal=pre.nextLabel+' · '+pre.done+'/'+pre.total
-  else if(!g.here)goal=g.m.room?ui.returnOutside:(ui.enter+' '+locRoom(o.lang,s.room!))
-  if(s.survey)goal=g.m.room?(g.m.finds.some(f=>!r.finds.includes(f.label))?ui.scanArchive:ui.returnOutside):
-    g.remaining.length?ui.discoveries+' · '+(g.survey.length-g.remaining.length)+' / '+g.survey.length:ui.returnCommand
-  else if(g.foes.length)goal=s.counter?ui.reflectFire+' · '+g.foes.length:boss?ui.defeat+' '+(boss.role==='warden'?ui.warden:ui.sentinel):ui.clearHostiles+' · '+g.foes.length
-  else if(g.escort)goal=ui.reachRing
-  else if(g.pending.length)goal+=' · '+g.pending.length
+  if(g.roaming){
+    goal=ui.starMapFreeRoam.replace('[G]',key(o.keys.starmap))+' · '+locRegion(o.lang,currentPlanet(s.id))
+  }else{
+    if(pre&&!pre.complete)goal=pre.nextLabel+' · '+pre.done+'/'+pre.total
+    else if(!g.here)goal=g.m.room?ui.returnOutside:(ui.enter+' '+locRoom(o.lang,s.room!))
+    if(s.survey)goal=g.m.room?(g.m.finds.some(f=>!r.finds.includes(f.label))?ui.scanArchive:ui.returnOutside):
+      g.remaining.length?ui.discoveries+' · '+(g.survey.length-g.remaining.length)+' / '+g.survey.length:ui.returnCommand
+    else if(g.foes.length)goal=s.counter?ui.reflectFire+' · '+g.foes.length:boss?ui.defeat+' '+(boss.role==='warden'?ui.warden:ui.sentinel):ui.clearHostiles+' · '+g.foes.length
+    else if(g.escort)goal=ui.reachRing
+    else if(g.pending.length)goal+=' · '+g.pending.length
+  }
   const msg=g.until>g.t?locNotice(o.lang,g.message):g.t<3?locNotice(o.lang,notice):''
-  const loc=g.m.room?locRoom(o.lang,g.m.room):o.lang==='hi'?locRegion(o.lang,s.region):names[s.region]
-  const tod=s.region==='aven'&&!g.m.room?' · '+ui.tod[timeOfDay(s.region,s.id,r.board)]:''
-  const tip=st.tip&&g.t<11?hint(st.tip,o):g.foes.length&&!r.tutSteps?.includes('combo')?ui.tutCombo:g.stage.id==='range'&&!r.tutSteps?.includes('melee')?ui.tutScroll:cap(o.keys.map)+' '+ui.mapTip+' &nbsp; '+cap(o.keys.starmap)+' '+ui.starMap+' &nbsp; '+cap('Esc')+' '+ui.pauseTip+' &nbsp; '+cap('Tab')+' '+ui.journalTip+' &nbsp; • &nbsp; '+String(r.score+g.points).padStart(6,'0')
+  const loc=g.m.room?locRoom(o.lang,g.m.room):o.lang==='hi'?locRegion(o.lang,g.m.region):names[g.m.region]
+  const tod=g.m.region==='aven'&&!g.m.room?' · '+ui.tod[timeOfDay(g.m.region,g.roaming?'brief':s.id,r.board)]:''
+  const tip=!g.roaming&&st.tip&&g.t<11?hint(st.tip,o):!g.roaming&&g.foes.length&&!r.tutSteps?.includes('combo')?ui.tutCombo:!g.roaming&&g.stage.id==='range'&&!r.tutSteps?.includes('melee')?ui.tutScroll:cap(o.keys.map)+' '+ui.mapTip+' &nbsp; '+cap(o.keys.starmap)+' '+ui.starMap+' &nbsp; '+cap('Esc')+' '+ui.pauseTip+' &nbsp; '+cap('Tab')+' '+ui.journalTip+' &nbsp; • &nbsp; '+String(r.score+g.points).padStart(6,'0')
   return `<div class="health"><div class="row"><small>${o.lang==='hi'?'निक्रिस':'NICRIS'}</small><small>${p.hp} / ${p.max}</small></div>
   ${bar(p.hp/p.max)}${bar(1-p.cool/(r.upgrade==='flux'?.47:.88),true)}${bar((p.stamina??100)/100)}
   <small>${weaponSlotNames[o.lang][r.activeWeapon||'fists']}${r.parcel==='carried'?' · <b class="gold">'+ui.parcelTag+'</b>':''}${r.relic?' · '+ui.relic+' ['+key(o.keys.burst)+'] '+Math.floor(g.energy)+'%':''}</small></div>

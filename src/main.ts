@@ -17,7 +17,7 @@ import {read,write,defaults,checkpoint,fresh,actions,clock,preferences,type Acti
 import {btn,guide,panel,title,settings,hud,journal,cap,key,armory,designLab,starMapUI,hotbar,scenesPanel,observePanel} from './ui.ts'
 import {Camera,views} from './camera.ts'
 import {hasTier,isFppLocked,unlockedViews,nextUnlockedView,nextLockedViewHint,viewTier,syncRealityUnlocks,migrateReality,tierLabel,tierDesc,tierHint,type RealityTier} from './reality.ts'
-import {StarMapView,currentPlanet,targetStageForPlanet,transitUnlocked,revealedPlanets,planetIds,type PlanetId} from './starmap.ts'
+import {StarMapView,currentPlanet,activePlanet,canTravelTo,transitUnlocked,revealedPlanets,planetIds,type PlanetId} from './starmap.ts'
 import {contextualNpcReply,dailySummary,npcGreetings,stagePrereqs} from './daily.ts'
 import {timeOfDay} from './lighting.ts'
 import {skipFractureTransition} from './fracture.ts'
@@ -159,17 +159,16 @@ function apply(){
   const nextV=nextUnlockedView(curV,run?.reality)
   const canMore=unlockedViews(run?.reality).length>1
   const badge:Record<typeof nextV,string>={exploration:'↔ 2D',cinematic:'↔ 2.5D',retro3d:'↔ 3D'}
-  cameraButton.querySelector('span')!.textContent=locView(opts.lang,curV,views[curV])
+  const effPersp=effectivePersp()
+  cameraButton.querySelector('span')!.textContent=curV==='retro3d'&&effPersp==='first'?(opts.lang==='hi'?'3D प्रथम व्यक्ति':'3D First-Person'):locView(opts.lang,curV,views[curV])
   cameraButton.querySelector('small')!.textContent=canMore?badge[nextV]:'🔒'
   cameraButton.querySelector('kbd')!.textContent=shortcut
   cameraButton.title=canMore?(s.switchTo+' '+locView(opts.lang,nextV,views[nextV])+' ('+shortcut+')'):(nextLockedViewHint(run?.reality,opts.lang)||'')
   if(curV==='retro3d'){
-    const pMode=hasTier(run?.reality,'voxel3d')?opts.persp3d:'third'
-    cameraButton.title+=pMode==='first'?(opts.lang==='hi'?' · FPP · V से बदलें · [ ] घुमाएँ':' · FPP · V toggle · [ ] Turn'):(opts.lang==='hi'?' · V FPP · [ ] घुमाएँ · + − ज़ूम · R रीसेट':' · V FPP · [ ] Orbit · + − Zoom · R Reset')
+    cameraButton.title+=effPersp==='first'?(opts.lang==='hi'?' · FPP · V से बदलें · [ ] घुमाएँ':' · FPP · V toggle · [ ] Turn'):(opts.lang==='hi'?' · V FPP · [ ] घुमाएँ · + − ज़ूम · R रीसेट':' · V FPP · [ ] Orbit · + − Zoom · R Reset')
   }
-  cameraButton.setAttribute('aria-label',s.cameraAria+', '+locView(opts.lang,curV,views[curV]))
+  cameraButton.setAttribute('aria-label',s.cameraAria+', '+cameraButton.querySelector('span')!.textContent)
   cameraButton.setAttribute('aria-keyshortcuts',shortcut)
-  const effPersp=effectivePersp()
   if(g){
     g.cam.mode=curV;g.cam.autoFollow3d=opts.autoFollow3d;g.cam.followSmooth=opts.followSmooth
     g.cam.persp3d=effPersp;g.cam.fov3d=opts.fov3d;g.cam.comfort3d=opts.comfort3d
@@ -270,7 +269,7 @@ function show(state:string,html=''){
 }
 function home(){show('title',title(save,opts))}
 function store(){save=structuredClone(run);write('run',save)}
-function load(retry=false,camera=new Camera(effectiveView())){
+function load(retry=false,camera=new Camera(effectiveView()),skipIntro=false){
   run.reality=migrateReality(run.reality,run.stage,run.done)
   const effV=effectiveView()
   camera.mode=effV
@@ -292,9 +291,9 @@ function load(retry=false,camera=new Camera(effectiveView())){
   render.world3d.classList.toggle('realistic',render.r3d.effectivePack==='realistic')
   lastHud=""
   apply()
-  if(run.board){board();return}
+  if(run.board&&!g.roaming){board();return}
   if(retry)notice=t(opts.lang).checkpointRestored
-  beat(retry?undefined:stage.intro,()=>show('play'))
+  beat(retry||skipIntro||g.roaming?undefined:stage.intro,()=>show('play'))
 }
 function start(r:Run){
   run=structuredClone(r)
@@ -444,7 +443,7 @@ function returnToBoard(){
   store();board()
 }
 function renderStarMapUI(){
-  const html=starMapUI(run,opts,starmap.selected,Boolean(starmap.warp))
+  const html=starMapUI(run,opts,starmap.selected,Boolean(starmap.warp),Boolean(g?.foes.length),Boolean(g?.escort))
   show('starmap',html)
   if(smCanvas){
     smCanvas.onwheel=e=>{
@@ -466,13 +465,25 @@ function openStarMap(from:string){
   renderStarMapUI()
 }
 function travelToPlanet(dest:PlanetId){
-  const stageId=targetStageForPlanet(dest,run)
-  if(!stageId)return
-  const s=allStages.find(x=>x.id===stageId)!
-  run.board=false;run.stage=s.id;run.spawn=s.spawn||[782,953];run.room=''
-  if(!run.visited.includes(dest))run.visited.push(dest)
-  syncRealityUnlocks(run.reality,s.id,run.done)
-  notice=isFppLocked(run.reality)&&dest==='thalos'?t(opts.lang).fppLockedMsg:'';store();sound.play('arrive');load()
+  const check=canTravelTo(dest,run,Boolean(g?.foes.length),Boolean(g?.escort))
+  if(!check.allowed)return
+  if(check.mode==='advance'&&check.targetStage){
+    const s=allStages.find(x=>x.id===check.targetStage)!
+    run.board=false;run.stage=s.id;run.location='';run.spawn=s.spawn||check.spawn;run.room=''
+    if(!run.visited.includes(dest))run.visited.push(dest)
+    syncRealityUnlocks(run.reality,s.id,run.done)
+    notice=isFppLocked(run.reality)&&dest==='thalos'?t(opts.lang).fppLockedMsg:''
+  }else if(check.mode==='resume'){
+    const s=allStages.find(x=>x.id===run.stage)!
+    run.location='';run.spawn=s.spawn||check.spawn;run.room=''
+    notice=''
+  }else{
+    // Free revisit to any unlocked/visited world — preserves canonical run.stage, rewards & locks!
+    run.location=dest;run.spawn=[...check.spawn];run.room=''
+    if(!run.visited.includes(dest))run.visited.push(dest)
+    notice=t(opts.lang).starMapFreeRoam.replace('[G]',key(opts.keys.starmap))
+  }
+  store();sound.play('arrive');load(false,undefined,check.mode!=='advance')
 }
 function won(){
   const s=g.stage
@@ -610,16 +621,17 @@ function doAction(id:string){
   }
   else if(id==='sm-travel'){
     const dest=starmap.selected
-    if(targetStageForPlanet(dest,run)){
+    const check=canTravelTo(dest,run,Boolean(g?.foes.length),Boolean(g?.escort))
+    if(check.allowed){
       sound.play('warp')
-      starmap.startWarp(currentPlanet(run.stage),dest,opts.motion&&!reducedMotion.matches,travelToPlanet)
-      renderStarMapUI()
+      starmap.startWarp(activePlanet(run),dest,opts.motion&&!reducedMotion.matches,travelToPlanet)
+      if(starmap.warp)renderStarMapUI()
     }
   }
   else if(id==='sm-skip'){starmap.skipWarp()}
   else if(id==='continue'||id.startsWith('field-')){
     const s=id==='continue'?chapter[chapter.findIndex(a=>a.finish)+1]:commissions.find(a=>a.id===id.slice(6))!
-    run.board=false;run.stage=s.id;run.spawn=s.spawn||[782,953];run.room=''
+    run.board=false;run.stage=s.id;run.location='';run.spawn=s.spawn||[782,953];run.room=''
     notice='';store();load()
   }
   else if(id==='resume')show('play')
@@ -693,7 +705,7 @@ window.onkeydown=e=>{
     if(code==='Escape'||a==='starmap')back()
     else if(code==='Equal'||code==='NumpadAdd'){starmap.zoomBy(.18);sound.play('zoom')}
     else if(code==='Minus'||code==='NumpadSubtract'){starmap.zoomBy(-.18);sound.play('zoom')}
-    else if(code==='Enter'&&targetStageForPlanet(starmap.selected,run))doAction('sm-travel')
+    else if(code==='Enter'&&canTravelTo(starmap.selected,run,Boolean(g?.foes.length),Boolean(g?.escort)).allowed)doAction('sm-travel')
     else if(code==='ArrowRight'||code==='ArrowLeft'){
       const i=planetIds.indexOf(starmap.selected)
       starmap.selected=planetIds[(i+(code==='ArrowRight'?1:3))%planetIds.length]
@@ -823,7 +835,7 @@ function tick(now:number){
         lastStepBeat=beat
         if(g.p.sprinting)sound.play('sprintStep')
         else{
-          const mat=audioSurfaceFor(g.stage.region,g.m.room)
+          const mat=audioSurfaceFor(g.m.region,g.m.room)
           sound.play(mat==='wood'?'stepWood':mat==='metal'?'stepMetal':mat==='stone'?'stepStone':'stepGrass')
         }
       }
@@ -888,7 +900,7 @@ if(location.search.includes('qa=1')){
     texPack3d:opts.texPack3d,
     reality:{unlocked:[...run.reality.unlocked],fppLocked:isFppLocked(run.reality),persp3d:g?.cam.persp3d||'third',fov3d:opts.fov3d,sens3d:opts.sens3d,comfort3d:opts.comfort3d},
     target:g&&{...g.target},
-    path:g?.path.map(p=>[...p]),focus:g?.focus,zone:g?.stage.region,room:g?.m.room,bolts:g?.bolts.map(b=>({...b})),
+    path:g?.path.map(p=>[...p]),focus:g?.focus,zone:g?.stage.region,region:g?.m.region,roaming:Boolean(g?.roaming),room:g?.m.room,bolts:g?.bolts.map(b=>({...b})),
     foes:g?.foes.map(e=>({...e})),t:g?.t,run:structuredClone(run),line:dialogue[idx]?.id,energy:g?.energy,
     lang:opts.lang,blade:run.loadout.blade,activeWeapon:run.activeWeapon,unlockedBlades:[...run.unlockedBlades],sidearmUnlocked:Boolean(run.sidearmUnlocked),
     trailOn:g?.trailOn,minimap:{visible:!minimapWrap.hidden,on:opts.minimap,size:opts.minimapSize,zoom:opts.minimapZoom},
@@ -900,7 +912,7 @@ if(location.search.includes('qa=1')){
     fracture:g&&{phase:g.fracture.phase,beat:g.fracture.beat,chain:g.fracture.chain,fx:g.fractureFx,d3:g.fracture3d},
     impact:g&&{on:opts.impactFrames,active:g.impact.active?{seq:g.impact.active.seq,kind:g.impact.active.kind,motif:g.impact.active.motif,major:g.impact.active.major}:null,counts:{...g.impact.counts}},
     bossShift:g?.bossShift?{...g.bossShift}:null,
-    starmap:{zoom:starmap.zoom,selected:starmap.selected,revealed:revealedPlanets(starmap.zoom+.06),unlocked:transitUnlocked(run)},
+    starmap:{zoom:starmap.zoom,selected:starmap.selected,revealed:revealedPlanets(starmap.zoom+.06),unlocked:transitUnlocked(run),location:run.location||'',activePlanet:activePlanet(run)},
     audio:{volume:opts.volume,musicVol:opts.musicVol,voiceVol:opts.voiceVol,muted:opts.muted,cue:sound.currentCue}
   })})
   // Non-gameplay diagnostic trigger strictly for QA fallback / context-loss recovery tests.

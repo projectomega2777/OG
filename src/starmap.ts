@@ -48,24 +48,38 @@ export function currentPlanet(stageId:string):PlanetId{
   return s.region
 }
 
+export const dockSpawn:Record<PlanetId,[number,number]>={
+  aven:[782,953],neris:[166,714],thalos:[193,774],veyra:[186,750]
+}
+export function activePlanet(run:Run):PlanetId{
+  if(run.location&&planetIds.includes(run.location))return run.location
+  return currentPlanet(run.stage)
+}
+export function isRoaming(run:Run):boolean{
+  return Boolean(run.location&&run.location!==currentPlanet(run.stage))
+}
 export function planetStatus(id:PlanetId,run:Run):PlanetStatus{
-  const cur=currentPlanet(run.stage)
+  const cur=activePlanet(run)
+  const canon=currentPlanet(run.stage)
   const idx=stageIndex(run.stage)
   const cliffhanger=['chart','logs','signal'].includes(run.stage)
   if(id==='veyra'&&cliffhanger)return 'no_record'
   if(id===cur)return 'current'
   if(!transitUnlocked(run))return 'locked'
-  if(id==='aven')return idx>briefIndex?'visited':'current'
+  if(id==='aven')return (idx>briefIndex||run.visited.includes('aven')||canon!=='aven')?'visited':'current'
   if(id==='neris'){
     if(run.board&&idx<=briefIndex)return 'available'
-    return idx>stageIndex('extraction')||run.packets>=1?'visited':'available'
+    if(canon==='neris')return 'visited'
+    return idx>stageIndex('extraction')||run.packets>=1||run.visited.includes('neris')?'visited':'available'
   }
   if(id==='thalos'){
-    if(run.packets>=1||idx>=relayIndex)return idx>stageIndex('recording')||run.packets>=3?'visited':'available'
+    if(canon==='thalos')return 'visited'
+    if(run.packets>=1||idx>=relayIndex)return idx>stageIndex('recording')||run.packets>=3||run.visited.includes('thalos')?'visited':'available'
     return 'locked'
   }
   // veyra
-  if(run.packets>=3||idx>=festivalIndex)return idx>stageIndex('departure')||run.relic?'visited':'available'
+  if(canon==='veyra')return 'visited'
+  if(run.packets>=3||idx>=festivalIndex)return idx>stageIndex('departure')||run.relic||run.visited.includes('veyra')?'visited':'available'
   return 'locked'
 }
 
@@ -80,6 +94,35 @@ export function targetStageForPlanet(id:PlanetId,run:Run):string|null{
   if(id==='thalos')return 'relay'
   if(id==='veyra')return 'festival'
   return null
+}
+
+export interface TravelCheck {
+  allowed:boolean
+  mode:'advance'|'resume'|'revisit'|'blocked'
+  reason:'ok'|'current'|'combat'|'escort'|'locked_transit'|'locked_planet'|'no_record'
+  targetStage:string|null
+  spawn:[number,number]
+}
+// Central single source of truth for travel eligibility (shared by UI, keys, quick travel & ship).
+export function canTravelTo(dest:PlanetId,run:Run,inCombat=false,hasEscort=false):TravelCheck{
+  const spawn=dockSpawn[dest]
+  if(inCombat)return {allowed:false,mode:'blocked',reason:'combat',targetStage:null,spawn}
+  if(hasEscort)return {allowed:false,mode:'blocked',reason:'escort',targetStage:null,spawn}
+  const cur=activePlanet(run)
+  if(dest===cur)return {allowed:false,mode:'blocked',reason:'current',targetStage:null,spawn}
+  const st=planetStatus(dest,run)
+  if(st==='no_record')return {allowed:false,mode:'blocked',reason:'no_record',targetStage:null,spawn}
+  if(!transitUnlocked(run))return {allowed:false,mode:'blocked',reason:'locked_transit',targetStage:null,spawn}
+  if(st==='locked')return {allowed:false,mode:'blocked',reason:'locked_planet',targetStage:null,spawn}
+  if(st==='available'){
+    return {allowed:true,mode:'advance',reason:'ok',targetStage:targetStageForPlanet(dest,run),spawn}
+  }
+  // Returning to the canonical mission world cleanly resumes run.stage without resetting progress!
+  if(dest===currentPlanet(run.stage)){
+    return {allowed:true,mode:'resume',reason:'ok',targetStage:run.stage,spawn}
+  }
+  // Free revisit to any previously unlocked/visited world (never moves run.stage backward!).
+  return {allowed:true,mode:'revisit',reason:'ok',targetStage:null,spawn}
 }
 
 // Lightweight deterministic 2D noise on sphere coordinates (original procedural texture).
@@ -176,8 +219,8 @@ export class StarMapView {
     x:(i*97)%640,y:(i*53)%360,s:i%7===0?2:1,b:.3+(i%5)*.16
   }))
   reset(run:Run){
-    this.selected=currentPlanet(run.stage)
-    this.zoom=this.targetZoom=1.0
+    this.selected=activePlanet(run)
+    this.zoom=this.targetZoom=transitUnlocked(run)?0.28:1.0
     this.warp=null
   }
   setZoom(val:number){
