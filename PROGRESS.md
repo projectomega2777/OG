@@ -1,5 +1,13 @@
 # OG · Development Progress
 
+## 31 December 2026 · Codex (GPT-6) · Release checkpoint and gated visual review
+
+Source `2457156` on `development/codex-showcase-20261231`, based on untouched `8c88cfe`. Staged materials, Realistic surface and rig work, flight deck, steering and destination approaches. [Play](http://127.0.0.1:46205/) · [Compare captures, ten clips and pacing](http://127.0.0.1:46208/review.html). Isolated station review `b2d3e91` on `preview/codex-stations-20261231` at port 46206. No external assets, publishing, submission or merge.
+
+Release build and 101 unit tests passed. Chrome completed 43 stages, 114 dialogue lines and six boss phases in 660.824 s automated with zero deaths. 44 stop checks, 20 camera poses, 12 directed flights, quick travel, reload, recovery, retro, menus and wheel passed. Creator reported 0.000 units over two seconds on the physical Alt+Tab check. Sample build passed 101 tests and both station scenes, eight verified impact frames and low/medium/high timing. A busy loading test timed out waiting for worker telemetry. Its isolated rerun passed. Startup still takes seconds and warm frames have spikes.
+
+See [handoff](HANDOFF.md) for exact verification, unresolved performance, deferred content, audio, authorship and the creator approval gate. Full-world style integration and human playtesting remain pending.
+
 ## 31 December 2026 · Input, camera, flight and district verification
 
 **Current branch** `development/codex-flight-20261231` · **Source** `05a5c09` · **QA** `e0d9a95` · **Build** `index-1G1bNp8l.js`

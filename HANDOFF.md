@@ -1,5 +1,75 @@
 # OG · Development Handoff
 
+## 31 December 2026 IST · Local showcase and review gate · OpenAI Codex (GPT-6)
+
+**Current release candidate** on `development/codex-showcase-20261231` at source `2457156` builds `index-AM3IRpKS.js` in `qa-output/showcase-20261231/build`. The previous handoff below is historical. The branch retains mixed-tool ancestry and unconfirmed submission eligibility. No publication, submission, new dependency, external asset generation, spending, creator storage edit or DeepSeek project access. Keep `development/codex-flight-20261231` at `8c88cfe` and its build on port 46203. Preserve the original Astra and Codex checkpoints.
+
+[Play release](http://127.0.0.1:46205/) · [Gallery and timings](http://127.0.0.1:46208/review.html) · [Local files](qa-output/showcase-20261231/review.html) · [Release logs](qa-output/showcase-20261231/after/status.txt) · [Prior build](http://127.0.0.1:46203/) · [Original comparison](http://127.0.0.1:46204/review.html)
+
+### Implemented in the release branch
+
+- `src/materials.worker.ts`, `src/textures3dRealistic.ts`, `src/main.ts`, `src/render3d.ts`, `src/style.css` prepare Realistic materials on a worker where supported, reuse GPU uploads and Classic resources and present actual loading with Escape cancellation. The fallback uses the existing synchronous path. Realistic shaders add surface relief, roughness, foliage lighting, road wear and water variation. Interior plans and anchors stay in place. This pass does not replace all props or rebuild all 47 rooms.
+- `src/rig3d.ts` and `src/render3d.ts` refine connected fingers, cuffs, elbow motion and step weight, plus guard/rusher and boss telegraphs. No gun, damage, hitbox, stamina, quest, save format or story edits. Classic retains its pack. The character rig is shared.
+- `src/shipMesh.ts`, `src/flightDeck.ts` and `src/spaceship.ts` add modeled windshield depth, a vented nose, instrument housing, canopy response, surface detail, steering response and destination-specific approaches. The ship remains a constrained orbital transfer with player thrust, steering, boost, shields and powered alignment. Some instruments and distant objects remain canvas layers.
+- The previous input fix remains. Per-key state, release capture and transition cleanup handle dropped keyup and physical aliases. Movement coast used to include normal walking and the FPP eye could lag behind. No autonomous movement reproduced from clean idle. There is no gamepad reader. The game uses right drag, while tests also take and release real browser pointer lock. Sprint, dodge, knockback and auto-follow remain enabled.
+- Verification files are `tests/flight_base.mjs`, `flight_perf.mjs`, `flight_pixels.mjs`, `showcase_focus.mjs`, `showcase_rooms.test.mjs`, `showcase_routes.mjs`, `showcase_loading.mjs`, `showcase_review.mjs`, `showcase_serve.mjs` and `showcase_gallery_check.mjs`. Root evidence is `qa-output/showcase-20261231/`. The gallery distinguishes the original pre-fix build in `before`, previous checkpoint in `baseline`, release in `after` and separate prototypes in `samples`. MP4s are silent browser screencasts with real timestamps, resampled at 24 FPS. Frame delivery can vary. No offline animation was substituted for gameplay.
+
+### Verified
+
+- `npm.cmd run build -- --outDir qa-output/showcase-20261231/build` passed with Vite's large chunk warning. `npm.cmd test` passed 101/101, including 45 exterior door interactions in and out and Command HQ stairs to cover all 47 plans. These are game simulation interactions. Browser checks sample interiors. No claim of individual visual review for every room.
+- Chrome 159.0.8154.113, Intel Core i5-7200U, 8 GB RAM, ANGLE Intel HD Graphics 620 D3D11. The tests used new browser contexts. Set URL to http://127.0.0.1:46205/, OG_EVIDENCE to qa-output/showcase-20261231, TAG to after and OG_QA_ROOT to qa-output/showcase-20261231/after. Run `node tests/<name>.mjs` for flight_perf, p5_ship_qa, showcase_routes, input_live, flight_views, flight_pixels, flight_field, p2_travel_qa, p3_wheel_qa, p4_menus_qa, phase1_qa, phase2_qa, step2_qa, camera, recovery and retro3d. All passed. Retro output uses OG_RETRO_OUT under after/retro3d. Covered camera and tier locks, 2D/2.5D parity, mouse, keyboard, narrow settings, wheel, live battle, fallback after context loss, reload, death, retry and reset.
+- All 44 Aven/Neris stop checks read zero movement. The original prototype moved up to 36.4 units in one missed-release example. The 8c88cfe and current builds both stayed still. Creator reported **0.000 units** over two seconds in the isolated physical Shift+S, Alt+Tab, release outside, resume check on port 46207. This is creator-reported manual evidence. All 20 Neris/Thalos matched positions, signed pitch, visible blade and sky pixel checks passed. Gallery also covers five melee loadouts, both packs, both permitted perspectives and extreme FPP pitch. Images cannot rule out every transient clip.
+- All twelve directed unlocked flights passed arrival, no duplicated progress and reload on low Classic with reduced motion. Quick travel passed all four revisits. Aven to Neris recording measured 58.76 FPS with p50/p95/max 16.7/17.5/93.8 ms. Main browser flight scenarios include the cabin, rear, cockpit, hazards, approach and landing.
+- `node tests/play.mjs --story` with OG_STORY_DIR under after/story completed 43/43 stages, all 114 lines and Warden 1–3 and Sentinel 1–3 with zero deaths. Automated wall time 660.824 seconds, game clock 645.87 seconds, 56 FPS reported, 10 rescues, 36,900 points. This timing includes periods of concurrent test load. It is not a human playtime estimate.
+- `node tests/showcase_loading.mjs` first timed out waiting for the worker measure during concurrent browser tests. The isolated rerun passed, Escape returned to title in 23 ms, the completed worker did not resume play, and prepared start took 578 ms with zero drift at [341,464]. See after/showcase_loading-busy.log and after/showcase_loading.log. The exact cause of the missed measure is unresolved. The code uses a 15 second worker timeout and a synchronous fallback.
+
+### Frame pacing and visual assessment
+
+Time in ms. Cold rows include startup and background work. A maximum frame interval is not total time to play. Measurements include browser overhead. Results vary with machine load.
+
+| Scenario | Previous max | New p50 | New p95 | New max |
+|---|---:|---:|---:|---:|
+| Aven cold | 4631.0 | 16.7 | 80.2 | 786.9 |
+| Neris cold | 2995.2 | 16.6 | 33.5 | 658.4 |
+| Estate cold | 3870.2 | 16.7 | 28.6 | 807.4 |
+| First Classic switch | 357.4 | 16.8 | 20.6 | 31.4 |
+| Aven walk | 19.4 | 16.7 | 23.5 | 84.6 |
+| Neris walk | 18.1 | 16.6 | 18.8 | 132.9 |
+| Neris low walk | 19.7 | 16.7 | 60.2 | 174.5 |
+| Depot combat | 95.6 | 16.7 | 21.6 | 56.2 |
+
+Realistic Aven and Neris worker times were 4.33 and 4.38 seconds, depot 7.71 seconds. Corresponding measured material uploads were about 44, 38 and 34 ms. Settings DOM timing peaked at about 32 ms in the switch sample. The performance table reports CPU shader and submission costs. Walk event-to-motion samples were 15.6–21.5 ms on Aven and 20.4–96.3 ms on Neris. The worst cold stalls improved. Warm walking and estate entry regressed in this run. Investigate overlapping Classic preparation, GC and GPU upload work with repeated isolated traces. Stable 60 FPS remains unverified.
+
+Subjective review on a 10-point scale, based on browser captures. The cockpit earns 7 for clearly framed instruments and hazard depth, with a flat lower fascia and bounded movement remaining. FPP hands and weapons earn 7 for joined forearms and readable blades, with stiff fingers and repetitive poses. Cosmic earns 7 for the ringed sky and observatory silhouette, Neon 7 for skyline and lantern contrast. Both still have simple character surfaces, shared structural shells and detail intersections. These are review judgments, not approval or competition scores.
+
+### Separate review branch · do not merge
+
+[Thalos / Cosmic](http://127.0.0.1:46206/?sample=cosmic) · [Veyra / Neon](http://127.0.0.1:46206/?sample=neon) · [Sample notes](qa-output/showcase-20261231/stations/STATION-REVIEW.md)
+
+`preview/codex-stations-20261231` at `b2d3e91` in `qa-output/showcase-20261231/stations`, bundle `index-D1bBcDpz.js`. This branch uses the same OG simulation and stage data in memory. The sample query disables writes. H resets, I then E enters the real room, N selects a sword encounter, P a fist encounter and B a boss. K attacks, U uses a special. Right drag looks around. Append `&base=1` for matched Realistic reference, `&quality=0&still=1` for reduced motion on low.
+
+`npm.cmd run build`, `npm.cmd test` (101/101) and `node tests/station_browser.mjs` passed on this branch with title-to-FPP entry, actual movement, comparison views, door round trip, ordinary and boss strikes, misses, locked camera, three quality tiers, reduced motion, empty local storage and console checks. `node tests/station_contact.mjs` sampled eight native WebGL frames with a detailed scene through each hit and no GL errors. A prototype RGBA copy of a non-alpha buffer lost scene detail. The current RGB copy is verified. A first test incorrectly expected projectile Arc Wave to count as melee. It now exercises Palm Breaker, preserving the confirmed-hit rule. Normal shifts last 440 ms, finishers 590 ms. Early captures and logs in trial, practice and first-samples are superseded. The chapter, flight and travel suite ran on the main branch. No claim of a full integrated campaign in these preview styles.
+
+Isolated Chrome walk in `samples/pacing.json` with 120 frame intervals per tier. Low uses reduced motion. Cosmic low/medium/high averaged 60.10/59.49/60.28 FPS with p95 18.9/19.4/20.3 ms. Neon averaged 59.96/59.97/59.51 FPS with p95 19.3/19.7/19.3 ms and a 41.9 ms worst high frame. High internally renders at 960 × 540. These short samples do not predict full-world or sustained combat performance. The separate capture-session measurements remain in the gallery. The gallery browser check verified 240 URL entries and decoded 10 clips. A test redirection temporarily truncated its own linked log, so the final passing check wrote to a different file before copying its result. Status files retain attempt history. Use the last row per script.
+
+### Reopen the local builds
+
+From D:\Gaming\og run each command separately. All servers bind to loopback only.
+
+```powershell
+node node_modules/vite/bin/vite.js preview --host 127.0.0.1 --port 46205 --strictPort --outDir qa-output/showcase-20261231/build --bypass-lock
+node node_modules/vite/bin/vite.js preview --host 127.0.0.1 --port 46206 --strictPort --outDir qa-output/showcase-20261231/stations/dist --bypass-lock
+node tests/showcase_review.mjs
+node tests/showcase_serve.mjs
+node tests/showcase_gallery_check.mjs
+```
+
+### Pending / blocked
+
+Stop at the creator's two-scene visual review. No deployment. No competition readiness claim. The creator tested physical focus only. A full human playthrough and signed-out verification still need to happen before submission. Organizer eligibility for mixed-tool ancestry remains unconfirmed. No licensed music, new VO or cinematic files were supplied. Existing Web Audio SFX, music slots and static fallbacks remain.
+
+After visual approval, address sample-art intersections, add collision mapping for any retained structures, improve face/hand anatomy, review animation clips through complete parry, fall and recovery cycles, test tier transitions and fallbacks, and repeat all regressions with integrated art. Continue the phased target of up to 20 meaningful enemy behaviors without removing Warden or Sentinel phases. Keep 43 stages, 114 lines, peaceful Aven chores, Neris first attack/rescue and all quest markers intact. Keep the eight station jobs, exploration, world memory, worker routines, meaningful choices, collectibles, upgrades, identity-safe customization and possible Lina/Rook/Ivara roles on the roadmap. Preserve the existing five settings categories, remapping, accessibility, controls and deferred gun scope. Audio balance, original licensed music with provenance, richer cues, EN/HI VO, creator cinematics, tutorial, menu, HUD and credits review remain future work.
+
 ## Current checkpoint · 31 December 2026 IST · Codex
 
 **Use `development/codex-flight-20261231` at source `05a5c09` with QA `e0d9a95`.** The verified build is `qa-output/flight-20261231/build/assets/index-1G1bNp8l.js` with `index-BidaeHjy.css`. Older sections below are historical. This pass is local only.
