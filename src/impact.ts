@@ -2,6 +2,7 @@
 // Pure original OG visual language (cyan diamond / amber chevron / violet crest / ink lines).
 // Zero copied IP, zero per-frame spam, strictly <= 2.8 major accents/sec (under 3 flashes/sec!).
 
+import {ink} from './impact3d.ts'
 import type {Game} from './game.ts'
 import type {Camera} from './camera.ts'
 import {projections} from './camera.ts'
@@ -113,7 +114,7 @@ export function stepImpact(g:Game,dt:number):boolean{
 // Crisp screen-space comic/ink accent renderer drawn on transparent #fx-overlay
 // BELOW #hud so health, goal, telegraphs and controls stay 100% readable!
 export function renderImpactOverlay(
-  canvas:HTMLCanvasElement,g:Readonly<Game>,cam:Camera,enabled:boolean,motion:boolean
+  canvas:HTMLCanvasElement,g:Readonly<Game>,cam:Camera,enabled:boolean,motion:boolean,level=0
 ){
   const ev=g.impact.active
   const c=canvas.getContext('2d')
@@ -149,6 +150,11 @@ export function renderImpactOverlay(
     return
   }
 
+  if(level>0){
+    const ahead=projections.retro3d.project(cam,{x:ev.x+Math.cos(ev.angle)*10,y:ev.y+Math.sin(ev.angle)*10},14)
+    ink(c,ev,px,py,Math.atan2((ahead.y-proj.y)*h,(ahead.x-proj.x)*w),level)
+    return
+  }
   // Peak 1–3 expressive comic framing accents (strictly subtle opacity, zero whiteout strobe!)
   const isPeak=ev.major&&u<0.46
   if(isPeak){

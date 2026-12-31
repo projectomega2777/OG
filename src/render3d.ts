@@ -1,3 +1,4 @@
+import {cinematicLevel,crest,shock,contact,bossMarks} from './impact3d.ts'
 import {rooms} from './rooms3d.ts'
 import {SunTarget,sunMatrix,sunVertex,sunFragment,sunlight} from './sun3d.ts'
 import {impacts,stroke,topple} from './combatMotion.ts'
@@ -1280,6 +1281,7 @@ export class Render3D {
     void uStart
   }
 
+  private fxLevel=0
   private emitEnemy(g:Game,t:number){
     const d=this.dyn,u=this.dynUnlit
     const draw=(e:Game['foes'][number],down=0)=>{
@@ -1292,8 +1294,27 @@ export class Render3D {
       const yaw=e.role==='target'?Math.atan2(g.p.y-e.y,g.p.x-e.x):e.dir
       const eFallYaw=down>0&&Math.abs(Math.sin(yaw-g.cam.yaw))<.7?g.cam.yaw+(Math.cos(yaw-g.cam.yaw)<0?Math.PI/2:-Math.PI/2):yaw
       this.shadow(e.x,e.y,boss?18:10,eFallYaw,down)
+      const q=this.fxLevel,ward=e.role==='warden'
+      const sign=hexRGB(ward?'#70ebe8':boss?'#ffad62':e.role==='guard'?'#fb985e':'#ff6e58')
+      const lobes=boss?(ward?3:4)+e.phase:e.role==='scout'?3:5
+      if(q&&e.hp){
+        if(e.warning>0||e.charge>0){
+          const f=e.charge?1:wind
+          crest(u,e.x,e.y,1,(boss?36:20)*(1-.33*f),t*(ward?2:-2),lobes,3+8*f,1.35,sign)
+          if(q>1)crest(u,e.x,e.y,5,16+f*9,-t*3,lobes,5+10*f,.85,hot)
+        }
+        if(e.release>0){
+          const f=1-e.release/.26
+          shock(u,e.x,e.y,1,12+f*(boss?45:20),f,lobes,sign,hot,q)
+        }
+      }
       if(e.warning>0){
-        if(boss&&e.step%3===2){
+        if(q&&boss&&e.step%3===2){
+          for(const mark of bossMarks(e)){
+            u.ring(mark.x,.62,mark.y,24.7,27,32,hexRGB('#ff6845'))
+            crest(u,mark.x,mark.y,.85,25-wind*15,t*2,lobes,3,1,hexRGB('#ffc169'))
+          }
+        }else if(boss&&e.step%3===2){
           for(let k=1-e.phase;k<e.phase;k++){
             u.ring(e.aim.x+k*45,0.5,e.aim.y,22,27,16,hexRGB('#ff8b5a'))
           }
@@ -1388,8 +1409,14 @@ export class Render3D {
           if(e.shift>0){
             const sr=26+(1-Math.min(1,e.shift/.88))*48
             const scol=hexRGB(e.role==='warden'?'#6ef6f6':'#ff9c6e')
+            if(q){
+              const f=1-e.shift/(g.bossShift?.dur||.88)
+              shock(u,e.x,e.y,1.4,sr,f,lobes,scol,sign,q)
+              crest(u,e.x,e.y,15+f*42,sr*.58,t*3,lobes,14*(1-f),2.35*(1-f),scol)
+            }else{
             u.ring(e.x,1.4,e.y,sr-4,sr,24,scol)
             u.ring(e.x,20*sc,e.y,sr*.6,sr*.6+3,18,scol)
+            }
           }
         }
       }
@@ -1436,7 +1463,8 @@ export class Render3D {
       }
       if(!e.hp)return
       if(armored(e)){
-        u.ring(e.x,boss?28:18,e.y,boss?31:19,boss?34:21,16,hexRGB('#ffcc72'))
+        if(q)crest(u,e.x,e.y,boss?26:15,boss?32:19,t*2,lobes,8,1.45,hexRGB('#ffcc72'))
+        else u.ring(e.x,boss?28:18,e.y,boss?31:19,boss?34:21,16,hexRGB('#ffcc72'))
       }
       if(!boss&&e.hp<e.max){
         const frac=Math.max(0,e.hp/e.max)
@@ -1455,6 +1483,28 @@ export class Render3D {
     const sweep=spec.arc*(s.step===3?1.15:1)
     const flip=s.step===2?-1:1
     const start=s.a-sweep*.5*flip,end=start+sweep*(.35+.65*p)*flip
+    if(this.fxLevel){
+      // A swinging weapon leaves a blade trail even when it misses. No contact
+      // light, shock front or particles originate in this branch.
+      const n=this.fxLevel===2?24:12,thrust=s.blade==='pike'
+      const emit=(i:number,outer:boolean,trail:number)=>{
+        const f=i/n,a=start+(end-start)*f
+        const span=Math.sin(f*Math.PI)*(1-p*.89),right=outer?1:-1
+        const r=s.r*(thrust?f*(.69+.31*p):.74+.22*Math.sin(f*Math.PI))-trail*3
+        const w=right*(s.step===3?5:3)*span
+        const side=thrust?w+trail*2:0
+        const angle=thrust?s.a:a
+        const dx=Math.cos(angle),dz=Math.sin(angle)
+        const y=16+flip*(f-.5)*(s.blade==='sabre'?30:13)+trail*4+w*.48
+        u.push(s.x+dx*(r+w)-dz*side,y,s.y+dz*(r+w)+dx*side,0,1,0,0,0,
+          outer?col:hexRGB(trail?'#e0c9ff':'#615486'))
+      }
+      for(let trail=0;trail<(s.blade==='tonfa'?2:this.fxLevel);trail++)for(let j=0;j<n;j++){
+        emit(j,true,trail);emit(j,false,trail);emit(j+1,true,trail)
+        emit(j+1,true,trail);emit(j,false,trail);emit(j+1,false,trail)
+      }
+      return
+    }
     const segs=10
     for(let i=0;i<segs;i++){
       const f0=i/segs,f1=(i+1)/segs
@@ -1476,6 +1526,8 @@ export class Render3D {
     const a=motion?t:0
     const m=g.m
 
+    this.fxLevel=cinematicLevel(this.effectivePack,true,g.impactFrames,motion,this.texQuality)
+    contact(u,g.impact.active,this.fxLevel,hexRGB)
     // Hero NICRIS
     this.emitHero(g,a,motion)
 
@@ -1532,7 +1584,8 @@ export class Render3D {
         const gold=hexRGB('#ffbc65')
         if(r===27)u.ring(x,.8,y,24,r,24,hexRGB(dt>0?'#ff6253':'#f0fafc'))
         if(dt>0){
-          u.ring(x,.94,y,Math.max(0,r*dt/.85-2),r*dt/.85,20,gold)
+          if(this.fxLevel)crest(u,x,y,1,Math.max(1,r*dt/.85),-t*4,5,6*dt,1.2,gold)
+          else u.ring(x,.94,y,Math.max(0,r*dt/.85-2),r*dt/.85,20,gold)
           this.dynShadow.ring(x,.37,y,0,11-7*dt,14,[.14,.07,.17])
           const pos=x-drift
           d.obox(pos,height,y,g.t*6,0,0,0,12,12,12,hexRGB('#85404a'),.68,g.t*4)
@@ -1544,7 +1597,8 @@ export class Render3D {
           }
         }else{
           const f=Math.min(1,-dt/(r===27?.18:.8))
-          u.ring(x,1,y,r*f,r*f+2,20,gold)
+          if(this.fxLevel)shock(u,x,y,1,r*f,f,6,gold,hexRGB('#ff875d'),this.fxLevel)
+          else u.ring(x,1,y,r*f,r*f+2,20,gold)
           for(let j=0;j<16;j++){
             const a=j*2.4,l=r*(.24+f*.7),size=1+(1-f)*(j%2?5:8)
             const h=2+Math.sin(Math.PI*f)*(j%2?21:7)
@@ -1631,12 +1685,14 @@ export class Render3D {
     if(g.p.hp)for(const s of g.slashFx)this.emitSlash(s)
     for(const pf of g.parryFx){
       const r=(1-pf.t/.26)*38+10
-      u.ring(pf.x,14,pf.y,r-3,r+3,18,hexRGB('#b8fffa'))
+      if(this.fxLevel)shock(u,pf.x,pf.y,11,r,1-pf.t/.26,4,hexRGB('#b8fffa'),hexRGB('#7efaf1'),this.fxLevel)
+      else u.ring(pf.x,14,pf.y,r-3,r+3,18,hexRGB('#b8fffa'))
     }
     // Relic awakening pulse
     if(g.pulse>0){
       const r=(.52-g.pulse)*310
-      u.ring(g.p.x,12,g.p.y,Math.max(1,r-5),r+5,24,hexRGB('#c689ff'))
+      if(this.fxLevel)shock(u,g.p.x,g.p.y,6,r,1-g.pulse/.52,7,hexRGB('#bd8bff'),hexRGB('#ffd391'),this.fxLevel)
+      else u.ring(g.p.x,12,g.p.y,Math.max(1,r-5),r+5,24,hexRGB('#c689ff'))
     }
     if(!m.room&&this.effectivePack==='realistic'){
       const q=this.texQuality

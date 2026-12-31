@@ -7,6 +7,7 @@ import {Game} from './game.ts'
 import {Cinema} from './cinema.ts'
 import {chart,Render} from './render.ts'
 import {MinimapRenderer} from './minimap.ts'
+import {cinematicLevel} from './impact3d.ts'
 import {renderImpactOverlay} from './impact.ts'
 import {Audio} from './audio.ts'
 import {portrait} from './actors.ts'
@@ -742,7 +743,8 @@ function tick(now:number){
   }else if(mode==='talk'){g?.ageRemnants(dt);sceneTime+=dt;type()}
   if(g&&!['title','confirm','complete','starmap','cinematic','clip'].includes(mode)&&(!['settings','guide','credits','designlab','scenes'].includes(mode)||parent!=='title')){
     render.play(g,opts.quality,opts.motion&&!reducedMotion.matches,opts.lang)
-    renderImpactOverlay(fxOverlay,g,g.cam,mode==='play'&&g.fracture.phase==='off'&&opts.impactFrames,opts.motion&&!reducedMotion.matches)
+    renderImpactOverlay(fxOverlay,g,g.cam,mode==='play'&&g.fracture.phase==='off'&&opts.impactFrames,opts.motion&&!reducedMotion.matches,
+      cinematicLevel(render.r3d.effectivePack,!render.world3d.hidden,opts.impactFrames,opts.motion&&!reducedMotion.matches,opts.quality))
   }else{
     if(fxOverlay.dataset.dirty==='1'){fxOverlay.getContext('2d')?.clearRect(0,0,fxOverlay.width,fxOverlay.height);fxOverlay.dataset.dirty='0'}
     if(!['starmap','cinematic'].includes(mode))render.title(opts.motion?now/1000:0,opts.quality)

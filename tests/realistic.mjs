@@ -55,7 +55,7 @@ const doors=async()=>{
       }
       await interact(name)
       const slug=name.toLowerCase().replaceAll(' ','-')
-      if(!before)await shot(slug+'-room')
+      if(!before&&name==='Vale Estate')await shot(slug+'-entry')
       await turn(9)
       const s=await read()
       assert.equal(s.p.x,288);assert.equal(s.p.y,260)
@@ -65,6 +65,16 @@ const doors=async()=>{
       assert.deepEqual([(await read()).p.x,(await read()).p.y],exterior(o))
       await interact(name)
       await interact('')
+      if(!before){
+        await interact(name)
+        await key.press('KeyR')
+        await key.down('KeyW')
+        await page.waitForFunction(()=>window.ogRead.p.y<176,null,{timeout:4500})
+        await key.up('KeyW')
+        await key.press('Minus');await key.press('Minus')
+        await frames()
+        await shot(slug+'-room')
+      }
       console.log('PASS',++visited,region,name,JSON.stringify(s.cam.view3d),s.tod)
     }
   }
