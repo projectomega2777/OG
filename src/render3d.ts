@@ -330,7 +330,16 @@ void main(){
   float dist=length(vWorld-uCamEye);
   if(uRealism>.5&&uUnlit<.5){
     float sun=1.-shade(vWorld,N)*.85;
-    lit=base*(amb*1.07+uSunCol*diff*sun+vec3(.125,.101,.11));
+    vec3 V=normalize(uCamEye-vWorld);
+    float rim=pow(1.-abs(dot(N,V)),3.);
+    vec2 edge=min(vUv,1.-vUv);
+    float piping=1.-smoothstep(.008,.055,min(edge.x,edge.y));
+    float weave=sin(vUv.x*57.)*sin(vUv.y*73.);
+    float alloy=smoothstep(.32,.76,base.b)*smoothstep(.21,.52,base.g);
+    float glint=pow(max(0.,dot(N,normalize(V+uSunDir))),15.);
+    vec3 face=base*(.98+.035*weave+(.11+.09*alloy)*piping);
+    lit=face*(amb*1.07+uSunCol*diff*sun+vec3(.125,.101,.11));
+    lit+=vec3(.6,.76,1.)*rim*(.045+.07*alloy)+alloy*sun*glint*.14;
   }
   float fog=clamp((dist-uFogNear)/(uFogFar-uFogNear),0.0,0.90);
   gl_FragColor=vec4(mix(lit,uFogCol,fog*(1.0-uUnlit*0.65)),uAlpha);
@@ -882,7 +891,9 @@ export class Render3D {
     const fallYaw=down>0&&Math.abs(Math.sin(yaw-g.cam.yaw))<.7?g.cam.yaw+(Math.cos(yaw-g.cam.yaw)<0?Math.PI/2:-Math.PI/2):yaw
     const cs=Math.cos(yaw),sn=Math.sin(yaw)
     const body=d.len,gear=u.len,hem=this.cape.len
-    const bob=(moving?Math.abs(walk)*1.3:anim.breath*.42)-dodge*6-hurt*2-parry*2-down*2
+    const rich=this.effectivePack==='realistic'
+    const settle=rich&&motion&&strike?[-1.8,-1.1,0,.65,.3,-.8,-1,-.5][phase]:0
+    const bob=settle+(moving?Math.abs(walk)*1.3:anim.breath*.42)-dodge*6-hurt*2-parry*2-down*2
     const box=(x:number,y:number,z:number,w:number,h:number,depth:number,col:ReturnType<typeof hexRGB>,angle=0)=>
       d.obox(p.x,0,p.y,yaw,x,y,z,w,h,depth,col,.88,angle)
     const link=(x:number,y:number,z:number,y2:number,z2:number,w:number,col:ReturnType<typeof hexRGB>)=>
@@ -895,6 +906,10 @@ export class Render3D {
       const foot=1.7+Math.max(0,walk*side)*2.5+(side<0?3*dodge:0)
       const knee=8.3+bob*.45,front=z*.54+1.3+dodge*3+hurt*1.5
       box(x,foot,z+.7,4.4,3.4,6.4,boot)
+      if(rich){
+        box(x,foot-.94,z+.78,4.58,.84,6.55,hexRGB('#201b2c'))
+        box(x,knee-1,front+2.23,1.8,.82,.42,silverHi)
+      }
       link(x,knee,front,foot,z,3.85,boot)
       box(x,knee-1,front,4.3,1.35,4.4,side<0?silver:leather)
       link(x,15+bob,0,knee,front,4.55,trousers)
@@ -908,6 +923,18 @@ export class Render3D {
     box(5.8,15.3+bob,1.3,3.4,1.3,1.2,silver)
     box(0,16+bob,4.25,3,2.2,1,hexRGB('#f5c88e'))
     for(let j=0;j<6;j++)box(-4.5+j*1.65,25+bob-j*1.45,3.9,2.5,2,.85,leather)
+    if(rich){
+      const brass=hexRGB('#dfaa6c')
+      for(const s of [-1,1]){
+        box(s*4.6,20.5+bob,3.78,.46,6.6,.34,hexRGB('#856b99'))
+        box(s*3.6,15.8+bob,4.18,.68,2.64,.55,brass)
+        box(s*3.45,13.8+bob,.14,4.6,2.4,7.97,cloth)
+      }
+      box(0,16+bob,4.86,1.7,1.12,.32,leather)
+      for(let i=0;i<6;i++)box(-4.65+1.65*i,25.6+bob-1.45*i,4.39,1.55,.38,.28,brass)
+      for(let i=0;i<3;i++)box(2.8,24+bob-1.58*i,4,.74,.72,.54,silver)
+      box(0,26.9+bob,4.51,7.7,.64,.6,hexRGB('#b78acf'))
+    }
     box(0,27+bob,0,11,3.8,8.7,hexRGB('#6f4387'))
     box(0,28.6+bob,0,10.6,1.1,8.9,hexRGB('#ac7cc5'))
     box(-3.5,26.6+bob,4.5,2.2,2.2,1,silverHi)
@@ -925,6 +952,11 @@ export class Render3D {
       box(x,25.5+bob,0,5.2,3.6,6.6,silver)
       box(x,27.35+bob,0,3.8,1,4.8,silverHi)
       box(x,24.1+bob,0,5.25,1.1,6.7,hexRGB('#726581'))
+      if(rich){
+        box(x,handY+.7,handZ,3.9,.75,4.12,right?prism:leather)
+        for(const i of [-1,1])box(x+i*1.62,25.45+bob,3.36,.7,2.3,.45,hexRGB('#817988'))
+        box(x,24.5+bob,3.4,4.45,.54,.42,hexRGB('#d29b60'))
+      }
       if(!right)continue
       const wx=p.x-sn*x+cs*handZ,wz=p.y+cs*x+sn*handZ
       u.diamond(wx-sn*2,handY+1,wz+cs*2,1.95,prism)
@@ -940,6 +972,11 @@ export class Render3D {
         d.obox(wx,handY,wz,turn,0,0,1,6,2,2,silver)
         const edge=(col:ReturnType<typeof hexRGB>,r:number,dy:number,buf:DynBuf)=>
           buf.obox(wx,handY,wz,turn,0,dy-Math.sin(pitch)*len/2,Math.cos(pitch)*len/2+1,r,r,len,col,.89,pitch)
+        if(rich){
+          d.obox(wx,handY,wz,turn,0,0,1,blade==='sabre'?10:7,1.1,3,hexRGB('#d59657'))
+          d.obox(wx,handY,wz,turn,0,Math.sin(pitch)*3,-Math.cos(pitch)*3,2.1,2.1,6,leather,.8,pitch)
+          edge(blade==='pike'?leather:hexRGB('#5e5978'),1.8,-.94,d)
+        }
         edge(silver,2.6,0,d);edge(hexRGB(blades[blade].color),1.15,1.1,u)
       }
     }
@@ -953,6 +990,20 @@ export class Render3D {
       box(5*side,33+bob,0,1.25,2.8,2.4,skin)
       box(2.27*side,33.58+bob,4.86,1.69,blink?.59:2.28,.5,hexRGB('#25182b'))
       if(!blink)box(2.27*side-.29,34.12+bob,5.18,.78,.81,.4,silverHi)
+    }
+    if(rich){
+      for(const side of [-1,1]){
+        const x=side*2.27
+        box(x,35.27+bob,5.03,2.38,.56,.5,hair)
+        box(side*1.28,35.04+bob,5,.67,.5,.47,hair)
+        if(!blink)box(x,33.1+bob,5.19,1.07,.64,.21,hexRGB('#78b2bf'))
+        box(side*3.27,32.5+bob,4.75,1.7,.59,.28,hexRGB('#c47259'))
+        box(side*4.12,31+bob,4.28,1.45,1.4,.93,skin)
+        box(side*5.4,32.4+bob,.54,.64,.73,1.5,side>0?prism:silver)
+      }
+      box(0,32.77+bob,4.88,1.06,1.36,.8,hexRGB('#cb7f59'))
+      for(let i=0;i<5;i++)box(-4+i*1.54,36.9+bob+(i%3)*.53,5.77,1.19,1.87,.53,
+        i===4?silver:hexRGB(i%2?'#382b48':'#483853'),.26)
     }
     box(0,31.45+bob,4.78,1.9,.58,.42,hexRGB('#8c433c'))
     box(0,38.4+bob,-.4,11.5,4.6,11.5,hair)
@@ -981,7 +1032,7 @@ export class Render3D {
       this.cape.capeQuad(p.x,0,p.y,yaw,edge(a),edge(b),-4-a*a*billow,-4-b*b*billow,
         10+a*7,10+b*7,sway*a*a,sway*b*b,a,b,[1,1,1])
     }
-    const lean=(moving?.095:0)+drive*.24+dodge*.77-kick*.16-hurt*.36+parry*.12
+    const lean=(rich&&motion&&strike?[-.15,-.04,.12,.09,.03,-.04,-.085,0][phase]:0)+(moving?.095:0)+drive*.24+dodge*.77-kick*.16-hurt*.36+parry*.12
     for(const [buf,start] of [[d,torso],[u,gear],[this.cape,hem]] as const){
       buf.bend(start,p.x,15+bob,p.y,yaw+anim.bodyTwist,lean)
       buf.bend(buf===d?body:start,p.x,0,p.y,fallYaw,-down*1.53,down*6.3)
@@ -1051,6 +1102,29 @@ export class Render3D {
       if(name==='Ivara'){
         d.obox(x,torY+6,y,yaw,-tw*.56,0,0,4.8,2.6,6.6,trim)
         d.obox(x,torY+6,y,yaw,tw*.56,0,0,4.8,2.6,6.6,trim)
+      }
+    }
+    const detailed=this.effectivePack==='realistic'&&pDist<325
+    if(detailed){
+      const gold=hexRGB('#ecc281'),apron=['Bram','Florist','Miller','Gardener','Innkeeper','Carpenter'].includes(name)
+      const front=apron?td*.42+1.26:td*.5+(bl>.08?1.36:.48)
+      const stitch=(dx:number,h:number,w:number,ht:number,c:typeof trim)=>
+        d.obox(x,torY+h,y,yaw,dx,0,front,w,ht,.46,c)
+      if(apron){
+        stitch(.6,-2.6,5.6,3.3,trim)
+        stitch(.6,-2.1,4.8,1.7,cloth)
+        for(const s of [-1,1])stitch(s*3,2.1,.9,4.1,trim)
+      }else{
+        for(const s of [-1,1])stitch(s*tw*.34,-1,.62,8,trim)
+        for(let i=0;i<4;i++)stitch(0,2.3-i*1.9,.98,.84,gold)
+      }
+      stitch(-2.4,3.25,2.36,1.4,gold)
+      stitch(-2.4,2.32,1.2,.68,trim)
+      if(id.skirt)for(const h of [3.4,4.7])d.obox(x,h+bob,y,yaw,0,0,0,10.8*swW+bl*2,.65,8.4+bl*2,trim)
+      if(name==='Nera'||name==='Survivor'||name==='Rook'||name==='Dock operator'||name==='Porter'){
+        for(let j=0;j<7;j++)stitch(-4+j*1.28,3.3-j*1.16,2,1.8,hexRGB('#804839'))
+        d.obox(x,hipY+1,y,yaw,tw*.46,0,3,4.6,5,3.5,hexRGB('#a66849'))
+        d.obox(x,hipY+1,y,yaw,tw*.46,0,4.9,1.25,1.8,.54,gold)
       }
     }
     // Animated occupation arms & greeting wave (single cohesive shoulder-sleeve-cuff-hand chain!)
@@ -1170,6 +1244,32 @@ export class Render3D {
     }else if(name==='Ranger'){
       d.obox(x,20*hs+bob,y,yaw,armX+0.8,0,0,1.8,36*hs,1.8,hexRGB('#664638'))
     }
+    if(detailed){
+      const feature=(dx:number,h:number,z:number,w:number,ht:number,depth:number,c:typeof skin)=>
+        d.obox(x,headY+h*hdS,y,yaw,dx*hdS,0,headD*.5+z,w*hdS,ht*hdS,depth,c)
+      const brow=id.brows==='heavy'||id.brows==='bushy'?.78:.46
+      const blush=skin.map((v,i)=>v*[.98,.81,.79][i]) as typeof skin
+      const sheen=hair.map(v=>Math.min(1,v*1.28+.05)) as typeof hair
+      for(const s of [-1,1]){
+        feature(s*2,1.28,.32,2.25,brow,.48,hair)
+        feature(s*1.22,id.brows==='angled'?.98:1.37,.37,.62,brow,.49,hair)
+        if(!na.blink){
+          feature(s*2,-.18,.56,.75,.87,.26,hexRGB(id.iris))
+          feature(s*2-.2,.25,.68,.44,.42,.2,linen)
+        }
+        feature(s*2.83,-1.33,.08,1.86,.66,.32,blush)
+        if(id.freckles||id.wrinkles||id.age==='elder')feature(s*3,-1,.27,1.09,.25,.17,hair)
+        if(!id.hat||id.hat==='none')for(let j=0;j<3;j++)
+          feature(s*(1.32+j*1.42),3.7+Math.sin(j+variant+s)*.79,.28,1.35,2.5,.87,j===1?sheen:hair)
+      }
+      feature(0,-.95,.23,.9,1.18,.74,blush)
+      if(na.greet>.3||name==='Lina')for(const s of [-1,1])feature(s,-1.94,.29,.56,.54,.41,hexRGB('#874038'))
+      if(name==='Lina')for(let i=0;i<6;i++){
+        feature(-4.75+(i%2)*.75,-1.8-i*1.58,-.64+i*.39,2.2,2,2.1,i===5?trim:i%2?hair:sheen)
+      }
+      if(id.eyepiece||['Sol','Sera','Scholar','Rook'].includes(name))
+        for(const s of [-1,1])feature(s*2.2,name==='Sera'?3.72:.34,1.09,1.3,.44,.28,linen)
+    }
     if(na.headYaw)d.bend(headStart,x,headY-headH*.4,y,yaw+na.headYaw,0)
     if(id.stoop>0.03)d.bend(bodyStart,x,hipY,y,yaw,id.stoop*.85)
     void uStart
@@ -1288,8 +1388,45 @@ export class Render3D {
           }
         }
       }
+      if(this.effectivePack==='realistic'){
+        const ward=e.role==='warden'
+        const trim=hexRGB(ward?'#a9d1df':boss?'#eda966':'#c39071')
+        const dark=hexRGB('#241d35')
+        const part=(x:number,y:number,z:number,w:number,h:number,l:number,c:typeof trim,glow=false)=>
+          (glow?u:d).obox(e.x,y*sc+bob,e.y,yaw,x*sc,0,z*sc,w*sc,h*sc,l*sc,c)
+        if(e.role==='target'){
+          for(const s of [-1,1])part(9*s,22,2,1.6,20,1,trim)
+        }else if(e.role==='turret'||e.role==='scout'){
+          for(const side of [-1,1])for(let j=0;j<3;j++)
+            part(side*6.3,17+j*2,8,1.9,.85,1.1,j===2?hot:dark,j===2)
+          part(0,26,0,9,1.6,11,armor)
+        }else{
+          part(0,37.9,1,12,2,10,armor)
+          part(0,36.5,5.35,10,1.2,1.7,trim)
+          part(0,31.8,5.2,6,1.4,1.4,dark)
+          for(const side of [-1,1]){
+            part(4.95*side,33,5.27,1.5,5,1.55,armor)
+            part(3.55*side,22,6.16,1.28,9,1.18,trim)
+            for(let i=0;i<3;i++){
+              part(side*6.1,17+i*3.7,6.32,3.35,2.6,1.7,plate)
+              part(side*(11+i*.37),25+i*2,5.42,7.1,1.4,1.3,i===2?trim:armor)
+            }
+            if(boss){
+              part(side*9.4,30,0,2,2.9,10,trim)
+              for(let i=0;i<e.phase;i++){
+                part(side*(12+i*2.35),31+i*(ward?1.36:2),-3,1.68,ward?5:8,4.5,plate)
+                part(side*(12+i*2.35),32+i*(ward?1.36:2),-.54,.73,ward?3:5,.81,hot,true)
+              }
+              part(side*2.55,34,6,.72,2.85,.45,dark)
+            }
+          }
+          part(0,22,7.22,2.7,3,.7,dark)
+          part(0,22,7.65,1.57,1.99,.45,hot,true)
+          if(e.hp&&shielding(e))for(const s of [-1,1])part(8*s,20,12.9,2,21,1,trim)
+        }
+      }
       for(const [buf,start] of [[d,hull],[u,lights]] as const){
-        buf.bend(start,e.x,0,e.y,yaw,lean+(boss?phaseFlare*.12:0))
+        buf.bend(start,e.x,0,e.y,yaw,lean+(this.effectivePack==='realistic'&&g.cam.motion?-.105*wind+.085*kick:0)+(boss?phaseFlare*.12:0))
         buf.bend(start,e.x,0,e.y,eFallYaw,-down*1.53,down*(e.role==='target'?2.5:7)*sc)
       }
       if(!e.hp)return
