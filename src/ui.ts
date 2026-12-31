@@ -44,8 +44,8 @@ export function title(save:Run|null,o:Settings){
   </section>`
 }
 
-export function panel(tag:string,name:string,inner:string,wide=false){
-  return `<div class="shade"><section class="panel ${wide?'wide':''} fade"><h3>${tag}</h3><h2>${name}</h2>${inner}</section></div>`
+export function panel(tag:string,name:string,inner:string,wide=false,foot=''){
+  return `<div class="shade"><section class="panel ${wide?'wide':''} fade"><header class="panel-head"><h3>${tag}</h3><h2>${name}</h2></header><div class="panel-scroll">${inner}</div>${foot?`<footer class="panel-foot">${foot}</footer>`:''}</section></div>`
 }
 
 export function settings(o:Settings,bind?:Action){
@@ -66,9 +66,8 @@ export function settings(o:Settings,bind?:Action){
   ${toggle('impactFrames',s.impactFrames)}${toggle('cinematics',s.cinematics)}
   ${toggle('fractureFx',s.fractureFx)}${toggle('fracture3d',s.fracture3d)}${btn('camera',s.camera+' <b>'+locView(o.lang,o.camera,views[o.camera])+'</b>')}
   ${btn('texPack3d',s.texPack3d+' <b>'+s.texPackLevels[o.texPack3d]+(o.texPack3d==='realistic'?' · '+s.effectsLevels[o.quality]:'')+'</b>')}
-  </div><div class="stack">${actions.map(a=>btn('key-'+a,locAction(o.lang,a,labels[a])+cap(bind===a?'…':o.keys[a]))).join('')}</div></div>
-  <p>${bind?s.rebindPrompt:s.rebindHint}</p>
-  <div class="row">${btn('back',s.back,true)}${btn('defaults',s.restoreDefaults)}</div>`,true)
+  </div><div class="stack">${actions.map(a=>btn('key-'+a,locAction(o.lang,a,labels[a])+cap(bind===a?'…':o.keys[a]))).join('')}</div></div>`,true,
+  `<p>${bind?s.rebindPrompt:s.rebindHint}</p><div class="row">${btn('back',s.back,true)}${btn('defaults',s.restoreDefaults)}</div>`)
 }
 
 export function guide(o:Settings){
@@ -76,15 +75,15 @@ export function guide(o:Settings){
   return panel('OG   /   '+s.fieldGuide,s.envoyTraining,`<div class="grid">${actions.map(a=>'<div class="row">'+locAction(o.lang,a,labels[a])+cap(o.keys[a])+'</div>').join('')}</div>
   <p>${s.guideP1}</p>
   <p>${s.guideP2}</p>
-  <p>${cap('Esc')} ${s.pauseMenu} &nbsp; ${cap('Tab')} ${s.logMenu} &nbsp; ${cap('Q')} ${s.skipKey} &nbsp; ${cap('Enter')} ${s.advanceKey}</p>
-  <div class="row">${btn('back',s.back,true)}${btn('designlab',s.designLab)}${btn('credits',s.credits)}</div>`,true)
+  <p>${cap('Esc')} ${s.pauseMenu} &nbsp; ${cap('Tab')} ${s.logMenu} &nbsp; ${cap('Q')} ${s.skipKey} &nbsp; ${cap('Enter')} ${s.advanceKey}</p>`,true,
+  `<div class="row">${btn('back',s.back,true)}${btn('designlab',s.designLab)}${btn('credits',s.credits)}</div>`)
 }
 
 export function designLab(o:Settings){
   const s=t(o.lang)
   return panel('OG   /   '+s.designLab,s.designLab,`<p>${s.designLabNote}</p><div class="stack">`+
     creativeOptions.map(item=>`<div class="lab-item ${item.favored?'favored':''}"><b>${o.lang==='hi'?item.hi:item.en}</b><p>${o.lang==='hi'?item.descHi:item.descEn}</p></div>`).join('')+
-    `</div><div class="row">${btn('back',s.back,true)}</div>`,true)
+    `</div>`,true,`<div class="row">${btn('back',s.back,true)}</div>`)
 }
 
 export function armory(r:Run,o:Settings){
@@ -101,7 +100,7 @@ export function armory(r:Run,o:Settings){
         ${btn('equip-'+k,eq?s.bladeEquipped:unlocked?s.equip:s.locked,eq,!unlocked||eq)}
       </div>`
     }).join('')+
-    `</div><div class="row">${btn('back',s.back,true)}</div>`,true)
+    `</div>`,true,`<div class="row">${btn('back',s.back,true)}</div>`)
 }
 
 export function journal(r:Run,g:Game,lang:Lang){

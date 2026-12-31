@@ -38,7 +38,7 @@ export const recordHi:Record<string,string>={
 }
 
 export const actionHi:Record<Action,string>={
-  left:'पश्चिम',right:'पूर्व',up:'उत्तर',down:'दक्षिण',dash:'डॉज',fire:'फ़ायर',
+  left:'पश्चिम',right:'पूर्व',up:'उत्तर',down:'दक्षिण',sprint:'दौड़ें',dash:'डॉज',fire:'फ़ायर',
   strike:'हल्का वार / पैरी',heavy:'भारी वार',special:'विशेष हमला',act:'बात / उपयोग',burst:'नल रेलिक',map:'नक़्शा',camera:'कैमरा बदलें',starmap:'स्टार मैप'
 }
 

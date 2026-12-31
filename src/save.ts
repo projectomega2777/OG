@@ -2,9 +2,9 @@ import {chapter,allStages,medals,type Region,type XY} from './data.ts'
 import {bladeKeys,weaponSlots,standard,type BladeKey,type Loadout,type WeaponSlot} from './equipment.ts'
 import type {View} from './camera.ts'
 export type Lang='en'|'hi'
-export const defaultKeys={left:'KeyA',right:'KeyD',up:'KeyW',down:'KeyS',dash:'Space',fire:'KeyJ',strike:'KeyK',heavy:'KeyL',special:'KeyU',act:'KeyE',burst:'KeyF',map:'KeyM',camera:'KeyC',starmap:'KeyG'}
+export const defaultKeys={left:'KeyA',right:'KeyD',up:'KeyW',down:'KeyS',sprint:'ShiftLeft',dash:'Space',fire:'KeyJ',strike:'KeyK',heavy:'KeyL',special:'KeyU',act:'KeyE',burst:'KeyF',map:'KeyM',camera:'KeyC',starmap:'KeyG'}
 export type Action=keyof typeof defaultKeys
-export const labels:Record<Action,string>={left:'West',right:'East',up:'North',down:'South',dash:'Dodge',fire:'Fire',strike:'Light / parry',heavy:'Heavy strike',special:'Weapon special',act:'Interact',burst:'Null Relic',map:'Map',camera:'Switch camera',starmap:'Star map'}
+export const labels:Record<Action,string>={left:'West',right:'East',up:'North',down:'South',sprint:'Sprint',dash:'Dodge',fire:'Fire',strike:'Light / parry',heavy:'Heavy strike',special:'Weapon special',act:'Interact',burst:'Null Relic',map:'Map',camera:'Switch camera',starmap:'Star map'}
 export const actions=Object.keys(defaultKeys) as Action[]
 export const defaults={
   volume:40,musicVol:55,voiceVol:85,muted:false,quality:2,motion:true,type:true,large:false,assist:false,
@@ -55,7 +55,11 @@ export function preferences(saved:Partial<Settings>):Settings{
     const free=[...'UIOHNBVRZTP'].map(k=>'Key'+k).find(k=>!used(opts.keys).includes(k))
     opts.keys={...opts.keys,special:free||'KeyU'}
   }
-  if(!opts.keys||actions.some(a=>!/^(Key[A-Z]|Digit\d|ShiftLeft|Space)$/.test(opts.keys[a])))opts.keys={...defaults.keys}
+  if(opts.keys&&!opts.keys.sprint){
+    const free=['ShiftLeft','ShiftRight',...[...'VZBTRQNOPL'].map(k=>'Key'+k)].find(k=>!used(opts.keys).includes(k))
+    opts.keys={...opts.keys,sprint:free||'ShiftLeft'}
+  }
+  if(!opts.keys||actions.some(a=>!/^(Key[A-Z]|Digit\d|ShiftLeft|ShiftRight|Space)$/.test(opts.keys[a])))opts.keys={...defaults.keys}
   return opts
 }
 export function fresh(hard=false){

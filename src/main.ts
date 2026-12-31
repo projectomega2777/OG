@@ -177,7 +177,16 @@ function show(state:string,html=''){
   cameraButton.hidden=state!=='play'
   hotbarEl.hidden=state!=='play'
   minimapWrap.hidden=state!=='play'||!opts.minimap
+  const sameMode=state===mode
+  const prevScroll=sameMode?overlay.querySelector<HTMLElement>('.panel-scroll')?.scrollTop??0:0
+  const prevFocus=sameMode?(document.activeElement as HTMLElement|null)?.getAttribute('data-do')||null:null
   mode=state;overlay.innerHTML=html;info.innerHTML='';timer=0
+  if(sameMode)overlay.querySelector('.panel')?.classList.remove('fade')
+  if(prevScroll>0){const sc=overlay.querySelector<HTMLElement>('.panel-scroll');if(sc)sc.scrollTop=prevScroll}
+  if(prevFocus){
+    const el=overlay.querySelector<HTMLElement>(`[data-do="${prevFocus}"]`)
+    if(el)el.focus({preventScroll:true})
+  }
   smCanvas=state==='starmap'?overlay.querySelector<HTMLCanvasElement>('#starmap-canvas'):null
   if(state==='play')updateHotbar()
   if(g)sound.setAmbience(state==='play'&&!g.m.room)
@@ -556,7 +565,7 @@ overlay.oninput=e=>{
   else{opts.volume=v;el.parentElement!.firstChild!.textContent=t(opts.lang).sfx+' '+v+'%'}
   apply()
 }
-const action=(code:string)=>actions.find(a=>opts.keys[a]===code)??({ArrowLeft:'left',ArrowRight:'right',ArrowUp:'up',ArrowDown:'down',ShiftRight:'dash',ShiftLeft:'dash'} as Record<string,Action>)[code]
+const action=(code:string)=>actions.find(a=>opts.keys[a]===code)??({ArrowLeft:'left',ArrowRight:'right',ArrowUp:'up',ArrowDown:'down',ShiftRight:'sprint'} as Record<string,Action>)[code]
 window.onkeydown=e=>{
   const code=e.code,a=action(code)
   if(e.ctrlKey||e.metaKey||e.altKey)return
@@ -565,7 +574,7 @@ window.onkeydown=e=>{
   sound.unlock()
   if(bind){
     if(code==='Escape')bind=undefined
-    else if(/^(Key[A-Z]|Digit\d|ShiftLeft|Space)$/.test(code)&&code!=='KeyQ'){
+    else if(/^(Key[A-Z]|Digit\d|ShiftLeft|ShiftRight|Space)$/.test(code)&&code!=='KeyQ'){
       if(a)opts.keys[a]=opts.keys[bind]
       opts.keys[bind]=code;bind=undefined;apply()
     }
@@ -625,7 +634,8 @@ window.onkeydown=e=>{
   if(code==='Enter'||code==='Space')buttons[Math.max(0,n)]?.click()
   if(code==='ArrowDown'||code==='ArrowUp'||code==='Tab'){
     const d=code==='ArrowUp'||e.shiftKey?-1:1
-    buttons[n<0?0:(n+d+buttons.length)%buttons.length]?.focus()
+    const next=buttons[n<0?0:(n+d+buttons.length)%buttons.length]
+    if(next){next.focus();next.scrollIntoView({block:'nearest'})}
   }
 }
 window.onkeyup=e=>{const a=action(e.code);if(a)input.held.delete(a)}

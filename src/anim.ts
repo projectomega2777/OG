@@ -20,8 +20,9 @@ export interface HeroAnimState {
   bladeLift:number    // vertical weapon angle modifier per blade
   armLead:number      // forward hand extension modifier per blade
   victory:number      // 0..1 celebratory stance when chapter/stage won
-  moveSpeed:number    // normalized 0..1 speed for heel/toe planting
+  moveSpeed:number    // normalized 0..1.52 speed for heel/toe planting (walk=1, sprint~1.52)
   walkCycle:number    // sin(run) -1..1
+  sprinting:boolean   // true during active Shift sprint
 }
 
 export interface NpcAnimState {
@@ -69,7 +70,9 @@ const bladeFeel:Record<BladeKey,{twist:number;lift:number;reach:number}>={
 export function heroAnim(g:Game,motion=true):HeroAnimState{
   const base=heroPose(g)
   const p=g.p
-  const speed=clamp(Math.hypot(p.vx,p.vy)/104,0,1)
+  const rawSpeed=Math.hypot(p.vx,p.vy)/104
+  const sprinting=Boolean(p.sprinting&&rawSpeed>1.05)
+  const speed=clamp(rawSpeed,0,1.52)
   const walkCycle=Math.sin(p.run)
   const blade=g.run.loadout?.blade||'pulse'
   const feel=bladeFeel[blade]
@@ -97,7 +100,8 @@ export function heroAnim(g:Game,motion=true):HeroAnimState{
     armLead:strike?feel.reach:1,
     victory,
     moveSpeed:speed,
-    walkCycle
+    walkCycle,
+    sprinting
   }
 }
 

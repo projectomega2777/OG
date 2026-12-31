@@ -58,12 +58,21 @@ html[lang="hi"] .menu button{font-weight:700;letter-spacing:0;font-size:1.38cqw}
 .foot small{font-size:1.03cqw;letter-spacing:.12cqw;color:#d4c4e3}
 html[lang="hi"] .foot small{letter-spacing:0}
 .foot b{color:var(--gold)}
-.shade{display:grid;place-items:center;height:100%;background:#08071ab3}
+.shade{display:grid;place-items:center;height:100%;padding:2.2% 2.5%;background:#08071ab3;overflow:hidden}
 .panel,.talk,.glass{background:var(--panel);border:.14cqw solid var(--line);box-shadow:0 .4cqw 0 #08061699;position:relative}
-.panel{width:44cqw;padding:2.3cqw;display:grid;gap:1.05cqw;border-top:.28cqw solid var(--ice)}
-.panel.wide{width:70cqw;padding:1.65cqw 2.1cqw;gap:.72cqw}
-.panel.wide button{padding-block:.38cqw;font-size:1.22cqw}
-.panel.wide .stack{gap:.32cqw}
+.panel{width:44cqw;max-width:96%;max-height:100%;padding:1.6cqw 2cqw;display:flex;flex-direction:column;gap:.85cqw;border-top:.28cqw solid var(--ice);overflow:hidden;min-height:0}
+.panel.wide{width:74cqw;padding:1.35cqw 1.9cqw;gap:.6cqw}
+.panel-head{flex-shrink:0;display:grid;gap:.18cqw;padding-bottom:.45cqw;border-bottom:1px solid #63577266}
+.panel-scroll{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;display:grid;gap:.75cqw;padding:.2cqw .8cqw .25cqw 0;scrollbar-gutter:stable;pointer-events:auto}
+.panel-scroll::-webkit-scrollbar{width:11px;height:11px}
+.panel-scroll::-webkit-scrollbar-track{background:#181526;border:1px solid #3f3652;border-radius:6px}
+.panel-scroll::-webkit-scrollbar-thumb{background:#c8ab78;border:2px solid #181526;border-radius:6px}
+.panel-scroll::-webkit-scrollbar-thumb:hover{background:#f5dba8}
+.panel-foot{flex-shrink:0;display:grid;gap:.55cqw;padding-top:.55cqw;border-top:1px solid #63577288;background:linear-gradient(0deg,#191825f8,#19182500)}
+.panel-foot p{font-size:max(10px,1.08cqw)}
+.panel.wide button{padding-block:max(5px,.42cqw);font-size:max(11px,1.18cqw);min-height:28px}
+.panel.wide .stack{gap:.38cqw}
+@media(max-height:520px){.panel{padding:8px 14px;gap:6px}.panel h2{font-size:20px}.panel h3,.panel small{font-size:11px}.panel-scroll{gap:6px}.panel.wide button{font-size:12px;padding:6px 10px;min-height:30px}.panel-foot p{font-size:11px}}
 .atlas{display:grid;grid-template-columns:1fr 19cqw;gap:1.4cqw;align-items:center}
 .atlas canvas{background:#17152c;border:.12cqw solid #635580}
 .atlas p{font-size:1.2cqw;margin:.7cqw 0}

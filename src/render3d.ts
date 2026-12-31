@@ -885,7 +885,7 @@ export class Render3D {
     const prism=hexRGB('#5cf6f4')
     const anim=heroAnim(g,motion)
     const {pose,progress,down}=anim
-    const moving=pose==='walk',walk=moving?anim.walkCycle:0
+    const moving=pose==='walk',sprint=anim.sprinting?1:0,walk=moving?anim.walkCycle*(1+sprint*.38):0
     const dodge=pose==='dodge'?Math.sin(progress*Math.PI):0
     const kick=pose==='recoil'?(1-progress)**2:0
     const parry=pose==='parry'?1-progress*.5:0
@@ -899,7 +899,7 @@ export class Render3D {
     const body=d.len,gear=u.len,hem=this.cape.len
     const rich=this.effectivePack==='realistic'
     const settle=rich&&motion&&strike?[-1.8,-1.1,0,.65,.3,-.8,-1,-.5][phase]:0
-    const bob=settle+(moving?Math.abs(walk)*1.3:anim.breath*.42)-dodge*6-hurt*2-parry*2-down*2
+    const bob=settle+(moving?Math.abs(walk)*(1.3+sprint*.25):anim.breath*.42)-dodge*6-hurt*2-parry*2-down*2-sprint*.6
     const box=(x:number,y:number,z:number,w:number,h:number,depth:number,col:ReturnType<typeof hexRGB>,angle=0)=>
       d.obox(p.x,0,p.y,yaw,x,y,z,w,h,depth,col,.88,angle)
     const link=(x:number,y:number,z:number,y2:number,z2:number,w:number,col:ReturnType<typeof hexRGB>)=>

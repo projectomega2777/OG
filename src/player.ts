@@ -7,7 +7,7 @@ export function player(x:number,y:number,max:number){
   return {
     x,y,vx:0,vy:0,max,hp:max,dir:Math.PI/2,dodge:0,cool:0,inv:0,swing:0,swingSpan:1,shot:0,
     run:0,hit:0,roll:0,combo:0,comboTimer:0,stopT:0,sway:0,squash:0,lean:0,
-    stamina:100,staminaDelay:0,dodgeCounterT:0,heavyCd:0,specialCd:0
+    stamina:100,staminaDelay:0,dodgeCounterT:0,heavyCd:0,specialCd:0,sprinting:false
   }
 }
 export function move(g:Game,i:Input,dt:number){
@@ -15,7 +15,7 @@ export function move(g:Game,i:Input,dt:number){
   for(const key of ['dodge','cool','inv','swing','shot','hit','comboTimer','stopT','staminaDelay','dodgeCounterT','heavyCd','specialCd'] as const){
     p[key]=Math.max(0,p[key]-dt)
   }
-  if(p.staminaDelay<=0){
+  if(p.staminaDelay<=0&&!p.sprinting){
     const idleRegen=Math.hypot(p.vx,p.vy)<12?52:38
     p.stamina=Math.min(100,p.stamina+dt*idleRegen)
   }
@@ -44,17 +44,26 @@ export function move(g:Game,i:Input,dt:number){
   }
 
   if(p.dodge){
+    p.sprinting=false
     slide(g.m,p,Math.cos(p.roll)*350*dt,Math.sin(p.roll)*350*dt)
     p.run+=dt*14
     g.fx(p.x,p.y-8,'#86fff5',1)
     p.sway+=(-Math.sign(Math.cos(p.roll)||1)*.85-p.sway)*Math.min(1,dt*14)
     p.lean+=(Math.cos(p.roll)-p.lean)*Math.min(1,dt*18)
   }else{
-    // Snappy acceleration & deceleration (~35ms start, ~48ms stop) so controls remain
-    // razor-sharp while gaining believable foot planting, turns, and follow-through!
-    const targetVx=moving?Math.cos(a)*104:0
-    const targetVy=moving?Math.sin(a)*104:0
-    const rate=moving?38:28
+    // Independent Sprint (Hold Shift) ramps to 158 u/s (~1.52× walk 104 u/s), drains gentle stamina,
+    // shares exact slide() collision authority, and never substitutes for Dodge (Space).
+    const wantSprint=moving&&i.held.has('sprint')&&!p.swing&&p.shot<.04
+    const canSprint=wantSprint&&(p.sprinting?p.stamina>0.5:p.stamina>=8)
+    p.sprinting=canSprint
+    if(canSprint){
+      p.stamina=Math.max(0,p.stamina-dt*18)
+      p.staminaDelay=0.35
+    }
+    const maxSpeed=canSprint?158:104
+    const targetVx=moving?Math.cos(a)*maxSpeed:0
+    const targetVy=moving?Math.sin(a)*maxSpeed:0
+    const rate=moving?(canSprint?22:38):28
     const blend=Math.min(1,1-Math.exp(-dt*rate))
     // Subtle reversal dust & brake pose on sharp direction snaps
     if(moving&&wasMoving&&(u*p.vx+v*p.vy)<-180){
@@ -68,12 +77,13 @@ export function move(g:Game,i:Input,dt:number){
     const speed=Math.hypot(p.vx,p.vy)
     if(speed>1){
       slide(g.m,p,p.vx*dt,p.vy*dt)
-      p.run+=dt*(speed/104)*12.5
+      p.run+=dt*(speed/104)*(canSprint?13.6:12.5)
+      if(canSprint&&Math.floor(p.run*2)%5===0)g.fx(p.x,p.y-1,'#d8cbb6',1)
       const drag=Math.max(-1,Math.min(1,p.vx/104))
-      p.sway+=(drag*.78-p.sway)*Math.min(1,dt*11)
-      p.lean+=(drag*.45-p.lean)*Math.min(1,dt*12)
+      p.sway+=(drag*(canSprint?1.08:.78)-p.sway)*Math.min(1,dt*11)
+      p.lean+=(drag*(canSprint?.72:.45)-p.lean)*Math.min(1,dt*12)
     }else{
-      p.run=0
+      p.run=0;p.sprinting=false
       p.sway*=Math.exp(-dt*10);if(Math.abs(p.sway)<.01)p.sway=0
       p.lean*=Math.exp(-dt*10);if(Math.abs(p.lean)<.01)p.lean=0
     }
