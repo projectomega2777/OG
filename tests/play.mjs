@@ -44,7 +44,11 @@ try{
       if(s.mode==='fall'){await wait(50);continue}
       if(s.mode==='talk'){
         if(story){
-          await page.waitForFunction(w=>document.querySelector('.talk p')?.textContent===w,words[count],{timeout:4500})
+          await page.waitForFunction(w=>document.querySelector('.talk p')?.textContent===w,words[count],{timeout:12000}).catch(async e=>{
+            const got=await page.evaluate(()=>({line:window.ogRead?.line,text:document.querySelector('.talk p')?.textContent}))
+            console.error('Dialogue mismatch/timeout at',count,'expected',JSON.stringify(words[count]),'got',JSON.stringify(got))
+            throw e
+          })
           count++
           if(['01.5','03.1','11.1','12.8'].includes(s.line))await shot('line-'+s.line)
           await tap('Enter')

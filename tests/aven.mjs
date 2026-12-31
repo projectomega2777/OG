@@ -2,6 +2,7 @@ import {chromium} from 'playwright-core'
 import {mkdirSync} from 'node:fs'
 import assert from 'node:assert/strict'
 import {fresh,defaults} from '../src/save.ts'
+import {allPlayableReality} from '../src/reality.ts'
 const out='qa-output/aven-district'
 mkdirSync(out,{recursive:true})
 const browser=await chromium.launch({channel:process.env.BROWSER||'chrome'})
@@ -22,7 +23,7 @@ try{
     await page.evaluate(({settings,run})=>{
       localStorage.setItem('og.district.2.settings',JSON.stringify(settings))
       localStorage.setItem('og.district.2.run',JSON.stringify(run))
-    },{settings:{...defaults,muted:true,camera,lang:name==='market'?'hi':'en'},run:{...fresh(),stage,spawn:[x,y]}})
+    },{settings:{...defaults,muted:true,camera,lang:name==='market'?'hi':'en'},run:{...fresh(),stage,spawn:[x,y],reality:allPlayableReality()}})
     await page.reload()
     await page.locator('[data-do=start]').click()
     if(await page.locator('.talk').count())await page.keyboard.press('KeyQ')

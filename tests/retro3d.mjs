@@ -2,6 +2,7 @@ import {chromium} from 'playwright-core'
 import {mkdirSync} from 'node:fs'
 import assert from 'node:assert/strict'
 import {fresh,defaults} from '../src/save.ts'
+import {allPlayableReality} from '../src/reality.ts'
 import {views,otherView} from '../src/camera.ts'
 import {distance} from '../src/physics.ts'
 import {project3d} from '../src/math3d.ts'
@@ -37,7 +38,7 @@ async function stageSave(stage,x,y,camera='retro3d',lang='en',room=''){
   await page.evaluate(({settings,run})=>{
     localStorage.setItem('og.district.2.settings',JSON.stringify(settings))
     localStorage.setItem('og.district.2.run',JSON.stringify(run))
-  },{settings:{...defaults,muted:true,camera,lang},run:{...fresh(),stage,spawn:[x,y],room}})
+  },{settings:{...defaults,muted:true,camera,lang},run:{...fresh(),stage,spawn:[x,y],room,reality:allPlayableReality()}})
   await page.reload()
   await page.locator('[data-do=start]').click()
   await wait(250)
@@ -47,9 +48,10 @@ async function stageSave(stage,x,y,camera='retro3d',lang='en',room=''){
 }
 
 try{
-  // 1. Fresh load -> 2D -> 2.5D -> 3D -> 2D state parity + matched opening shots!
+  // 1. Pre-unlocked 2D -> 2.5D -> 3D -> 2D state parity + matched opening shots
+  // (fresh-save strict locks are verified in tests/phase2_qa.mjs).
   await page.goto(url)
-  await page.evaluate(()=>localStorage.clear())
+  await page.evaluate(r=>{localStorage.clear();localStorage.setItem('og.district.2.run',JSON.stringify(r))},{...fresh(),reality:allPlayableReality()})
   await page.reload()
   await page.locator('[data-do=start]').click()
   await page.waitForFunction(()=>window.ogRead?.mode==='talk')

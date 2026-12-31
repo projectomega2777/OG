@@ -4,7 +4,8 @@ import assert from 'node:assert/strict'
 import {outside,xy} from '../src/world.ts'
 import {distance,route} from '../src/physics.ts'
 import {views,otherView} from '../src/camera.ts'
-import {defaults} from '../src/save.ts'
+import {defaults,fresh} from '../src/save.ts'
+import {allPlayableReality} from '../src/reality.ts'
 
 const out='qa-output/camera'
 mkdirSync(out,{recursive:true})
@@ -73,6 +74,10 @@ async function assertAim(){
 }
 try{
   await page.goto((process.env.URL||'http://127.0.0.1:46129/')+'?qa=1')
+  // Stage pre-unlocked reality tiers so multi-view camera switching tests run cleanly
+  // (fresh-save strict locks are tested in tests/phase2_qa.mjs).
+  await page.evaluate(r=>localStorage.setItem('og.district.2.run',JSON.stringify(r)),{...fresh(),reality:allPlayableReality()})
+  await page.reload()
   await page.locator('[data-do=start]').click()
   await skip();await wait(400)
   const before=await read()
