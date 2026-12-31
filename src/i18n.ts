@@ -25,7 +25,10 @@ export const roomHi:Record<string,string>={
   Windmill:'पवनचक्की',Greenhouse:'काँच घर',Granary:'अनाजघर','East Tavern':'पूर्वी सराय','Carpenter Shop':'बढ़ई कार्यशाला',
   'Lantern Guild':'लालटेन गिल्ड',Bookbindery:'जिल्दसाज़ी','Orchard Villa':'बाग़ विला','Cliffside Chapel':'चट्टानी गिरजाघर',
   'South Gatehouse':'दक्षिणी द्वार','Tea House':'चायघर','River Cottage':'नदी कुटीर','Botanist Lodge':'वनस्पति लॉज','Guard Post':'रक्षक चौकी',
-  'Dock office':'डॉक कार्यालय','Festival Hall':'फ़ेस्टिवल हॉल','North shelter':'उत्तरी आश्रय',Station:'स्टेशन'
+  'Dock office':'डॉक कार्यालय','Festival Hall':'फ़ेस्टिवल हॉल','North shelter':'उत्तरी आश्रय',Station:'स्टेशन',
+  'Cargo Warehouse':'कार्गो गोदाम','Fuel Depot':'ईंधन डिपो','Rail Dispatch':'रेल डिस्पैच',
+  'Shipwright Hall':'जहाज़ निर्माण हॉल','Harbor Canteen':'बंदरगाह कैंटीन',
+  'Freight Exchange':'माल विनिमय केंद्र','Customs House':'सीमा शुल्क भवन','Sea Watch':'समुद्री निगरानी चौकी'
 }
 
 export const medalHi:Record<string,string>={
@@ -374,6 +377,8 @@ export const landmarkHi:Record<string,string>={
   'Vale Estate archive':'वेल एस्टेट संग्रह','Iris Row archive':'आइरिस रो संग्रह',
   'Lantern House archive':'लैंटर्न हाउस संग्रह','South Lodge archive':'साउथ लॉज संग्रह',
   'Dry dock':'ड्राई डॉक','Crane tower':'क्रेन टावर','Cryo array':'क्रायो एरे',
+  'East gantry':'पूर्वी गैन्ट्री','Fuel wharf':'ईंधन घाट','Lower slipway':'निचला स्लिपवे',
+  'Signal pier':'सिग्नल घाट','Freight plaza':'माल चौक','Outer seawall':'बाहरी समुद्री दीवार',
   'Deep receiver':'डीप रिसीवर','Outer terrace':'बाहरी छत','Festival bell':'उत्सव घंटी',
   'Landing apron':'लैंडिंग एप्रन','Service dock':'सर्विस डॉक'
 }

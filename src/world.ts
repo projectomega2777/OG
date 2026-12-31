@@ -146,6 +146,14 @@ export function interior(region:Region,name:string){
   else if(name==='South Gatehouse'||name==='Guard Post'){m.npc('Guard',236,135,'ctx:Guard');m.add('table',322,160,72,35)}
   else if(name==='Tea House'){m.npc('Innkeeper',236,135,'ctx:Innkeeper');m.add('table',322,160,72,35)}
   else if(name==='Botanist Lodge'){m.npc('Gardener',236,135,'ctx:Gardener');m.add('flower',322,160,72,35)}
+  else if(name==='Cargo Warehouse'){m.npc('Porter',236,135,'ctx:Porter');m.add('table',322,160,72,35)}
+  else if(name==='Fuel Depot'){m.npc('Guard',236,135,'ctx:Guard');m.add('screen',322,160,72,33)}
+  else if(name==='Rail Dispatch'){m.npc('Scholar',236,135,'ctx:Scholar');m.add('screen',322,160,72,33)}
+  else if(name==='Shipwright Hall'){m.npc('Carpenter',236,135,'ctx:Carpenter');m.add('table',322,160,72,35)}
+  else if(name==='Harbor Canteen'){m.npc('Innkeeper',236,135,'ctx:Innkeeper');m.add('table',322,160,72,35)}
+  else if(name==='Freight Exchange'){m.npc('Artisan',236,135,'ctx:Artisan');m.add('table',322,160,72,35)}
+  else if(name==='Customs House'){m.npc('Guard',236,135,'ctx:Guard');m.add('table',322,160,72,35)}
+  else if(name==='Sea Watch'){m.npc('Ranger',236,135,'ctx:Ranger');m.add('screen',322,160,72,33)}
   else{
     const family=name==='Vale Estate'
     m.npc(family?'Jan':'Resident',236,135,family?'01.1':'')
@@ -398,14 +406,16 @@ export function decorate(m:World,anchors:XY[],count:number){
     if(m.rings.some(([a,b])=>Math.hypot(x-a,y-b)<(a>1200?184:127)))continue
     if([...anchors,...m.boxes].some(([a,b])=>Math.hypot(x-a,y-b)<79))continue
     if([...m.npcs,...m.finds].some(a=>Math.hypot(x-a.x,y-a.y)<46))continue
-    if(m.region==='aven'){
+    if(m.region==='aven'||m.region==='neris'){
       // Keep every doorway approach, stall front and bridge apron completely unobstructed.
       if(m.props.some(o=>o.kind==='house'&&Math.abs(x-o.x)<o.w/2+26&&y>o.y-o.h-18&&y<o.y+54))continue
       if(m.props.some(o=>o.kind==='stall'&&Math.abs(x-o.x)<o.w/2+24&&y>o.y-o.h-14&&y<o.y+48))continue
       if(m.waters.some(w=>w.crossings.some(cy=>Math.abs(y-cy)<halfBridge+34&&x>w.left-48&&x<w.right+48)))continue
-      if(x>2040&&x<2540&&y>1200&&y<1540)continue
-      if(y>148&&y<210&&(Math.abs(x-514)<32||Math.abs(x-276)<32))continue
-      if(Math.abs(x-1440)<96&&y>2220)continue
+      if(m.region==='aven'){
+        if(x>2040&&x<2540&&y>1200&&y<1540)continue
+        if(y>148&&y<210&&(Math.abs(x-514)<32||Math.abs(x-276)<32))continue
+        if(Math.abs(x-1440)<96&&y>2220)continue
+      }
     }
     const kind:Kind=industrial?(r()<.44?'cargo':r()<.52?'pylon':'rock'):(r()<.16?'rock':r()<.54?'tree':'pine')
     m.add(kind,x,y,kind==='cargo'?34:19,kind==='cargo'?23:14)
@@ -420,7 +430,11 @@ function district(region:Region){
   const m=new World(region)
   m.w=1440;m.h=960
   if(region==='neris'){
-    m.river(630,808,221,536,816)
+    // Expanded 5x industrial harbor world (2880x1920, ~4.52M reachable outdoor sq units).
+    // Preserves ALL original NW harbor coordinates (0..1440, 0..960) & mission anchors intact.
+    m.w=2880;m.h=1920
+    m.river(630,808,221,536,816,1180,1520,1760)
+    // Original NW harbor roads & landmarks (untouched)
     m.road(68,[166,714],[218,599],[341,464],[198,235],[517,165],[640,221],[808,221],[1090,224],[1265,294],[1277,525],[1230,784])
     m.road(48,[166,714],[504,658],[509,535],[1000,536],[1080,393],[1090,224])
     m.road(44,[341,464],[509,535],[526,368],[517,165])
@@ -429,6 +443,54 @@ function district(region:Region){
     m.home('Dock office',412,299,125);m.npc('Dock operator',215,706)
     m.add('shuttle',1230,737,144,56);m.rings.push([341,464])
     m.find('Dry dock',1273,292);m.find('Crane tower',881,816)
+    // District 1: East Cargo Terminal & Fuel Yard
+    m.road(66,[1265,294],[1580,294],[1880,410],[2200,360],[2420,410],[2720,380],[2720,760],[2260,820],[1860,820],[1230,784])
+    m.road(58,[1277,525],[1620,560],[1880,560],[2260,560],[2720,560])
+    m.road(52,[1880,363],[1880,820])
+    m.road(52,[2420,363],[2420,560],[2260,783])
+    m.home('Cargo Warehouse',1880,340,164)
+    m.home('Fuel Depot',2420,340,148)
+    m.home('Rail Dispatch',2260,760,140)
+    m.add('stall',1720,515,84,32,'amber')
+    m.add('stall',2060,515,84,32,'teal')
+    m.add('pylon',1620,210,24,18);m.add('pylon',2140,210,24,18);m.add('pylon',2660,210,24,18)
+    m.npcs.push({label:'Porter',line:'ctx:Porter',outfit:'Porter',x:1840,y:440,errand:[1940,440]})
+    m.npcs.push({label:'Guard',line:'ctx:Guard',outfit:'Guard',x:2380,y:440,errand:[2460,440]})
+    m.npcs.push({label:'Carpenter',line:'ctx:Carpenter',outfit:'Carpenter',x:2220,y:850,errand:[2310,850]})
+    m.find('East gantry',2680,290);m.find('Fuel wharf',2680,760)
+    // District 2: South-West Dry Dock & Shipwright Yards (crossings 1180, 1520, 1760)
+    m.road(64,[166,714],[166,1180],[340,1360],[560,1180],[860,1180])
+    m.road(60,[166,1180],[166,1540],[340,1760],[580,1760],[860,1760])
+    m.road(56,[560,1180],[560,1520],[860,1520])
+    m.road(50,[340,1303],[340,1520],[560,1520])
+    m.road(50,[340,1703],[340,1760])
+    m.home('Shipwright Hall',340,1280,152)
+    m.home('Harbor Canteen',340,1680,136)
+    m.add('bench',440,1410,30,12);m.add('bench',220,1790,30,12)
+    m.npcs.push({label:'Carpenter',line:'ctx:Carpenter',outfit:'Carpenter',x:300,y:1375,errand:[390,1375]})
+    m.npcs.push({label:'Innkeeper',line:'ctx:Innkeeper',outfit:'Innkeeper',x:300,y:1770,errand:[390,1770]})
+    m.find('Lower slipway',250,1560);m.find('Signal pier',520,1800)
+    // District 3: South-East Freight Market & Outer Lighthouse
+    m.road(68,[860,1180],[1140,1180],[1440,1360],[1820,1360],[2120,1400],[2560,1400],[2720,1160],[2720,760])
+    m.road(62,[860,1520],[1180,1520],[1440,1520],[1840,1560],[2120,1760],[2560,1760],[2720,1660],[2720,1400])
+    m.road(58,[860,1760],[1440,1760],[2120,1760])
+    m.road(54,[1440,816],[1440,1180],[1440,1360])
+    m.road(52,[1440,1303],[1440,1520],[1440,1760])
+    m.road(52,[2120,1343],[2120,1760])
+    m.road(52,[2260,820],[2120,1140],[2120,1320])
+    m.home('Freight Exchange',1440,1280,156)
+    m.home('Customs House',2120,1320,148)
+    m.home('Sea Watch',2560,1660,132)
+    m.add('stall',1180,1460,84,32,'rose')
+    m.add('stall',1660,1460,84,32,'violet')
+    m.add('stall',1920,1460,84,32,'plum')
+    m.add('bench',1310,1610,30,12);m.add('bench',2280,1610,30,12)
+    m.add('pylon',1020,1040,24,18);m.add('pylon',1880,1040,24,18);m.add('pylon',2680,1800,24,18)
+    m.npcs.push({label:'Artisan',line:'ctx:Artisan',outfit:'Artisan',x:1400,y:1375,errand:[1490,1375]})
+    m.npcs.push({label:'Guard',line:'ctx:Guard',outfit:'Guard',x:2075,y:1410,errand:[2170,1410]})
+    m.npcs.push({label:'Ranger',line:'ctx:Ranger',outfit:'Ranger',x:2515,y:1750,errand:[2605,1750]})
+    m.npcs.push({label:'Scholar',line:'ctx:Scholar',outfit:'Scholar',x:1640,y:1560,errand:[1740,1560]})
+    m.find('Freight plaza',1680,1560);m.find('Outer seawall',2745,1780)
   }else if(region==='thalos'){
     m.road(62,[193,774],[323,515],[350,215],[702,154],[1071,199],[1258,462],[1083,764],[697,679],[193,774])
     m.road(56,[323,515],[550,420],[731,450],[930,392],[1258,462])
@@ -461,10 +523,10 @@ function district(region:Region){
   }
   const anchors=chapterAnchors(region)
   for(const road of m.roads)for(const [x,y] of road.points){
-    if(!m.solid(x+39,y+31,14)&&anchors.every(([u,v])=>Math.hypot(x+39-u,y+31-v)>28))m.add('lamp',x+39,y+31,7,7)
+    if(!m.solid(x+39,y+31,14)&&anchors.every(([u,v])=>Math.hypot(x+39-u,y+31-v)>28)&&m.finds.every(f=>Math.hypot(x+39-f.x,y+31-f.y)>28))m.add('lamp',x+39,y+31,7,7)
   }
   m.boxes=m.roads.flatMap(a=>a.points).filter((p,i)=>i%4===1&&!m.solid(p[0],p[1]+28,15)).map(([x,y])=>[x,y+28])
-  decorate(m,anchors,149)
+  decorate(m,anchors,region==='neris'?280:149)
   return m
 }
 export function outside(region:Region){

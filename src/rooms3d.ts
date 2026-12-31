@@ -43,7 +43,16 @@ export const rooms:Record<string,Plan>={
   Station:plan(iron,iris,[277,159,203,110],'console','bench','lamps','parcels','bench','engine','engine','console'),
   'Command HQ':plan(tile,gold,[288,168,268,144],'archive','console','lamps','rack','desk','flowers','console','desk'),
   'Command HQ F2':plan(iron,jade,[288,166,260,136],'archive','console','engine','rack','bench','lamps','console','press'),
-  'Command HQ F3':plan(iron,blue,[288,168,248,148],'archive','console','herbs','archive','desk','flowers','console','orrery')
+  'Command HQ F3':plan(iron,blue,[288,168,248,148],'archive','console','herbs','archive','desk','flowers','console','orrery'),
+  // Expanded Neris 5x industrial harbor interiors (8 unique station layouts, clear thresholds)
+  'Cargo Warehouse':plan('tarmac',gold,[288,170,256,120],'parcels','parcels','grain','rack','parcels','bench','parcels','desk'),
+  'Fuel Depot':plan(iron,rose,[288,168,240,128],'engine','console','engine','rack','engine','lamps','console','engine'),
+  'Rail Dispatch':plan(iron,blue,[288,166,244,132],'archive','console','lamps','console','desk','parcels','console','orrery'),
+  'Shipwright Hall':plan(oak,gold,[288,170,252,130],'rack','bench','press','bench','rack','grain','press','bench'),
+  'Harbor Canteen':plan(oak,rose,[288,170,248,136],'pantry','feast','tea','hearth','feast','pantry','oven','tea'),
+  'Freight Exchange':plan(tile,gold,[288,168,260,136],'archive','desk','parcels','pantry','desk','lamps','archive','feast'),
+  'Customs House':plan(iron,iris,[288,168,248,132],'archive','console','rack','desk','archive','lamps','console','parcels'),
+  'Sea Watch':plan(iron,jade,[288,166,236,136],'rack','console','lamps','desk','bench','engine','orrery','console')
 }
 
 export function drawStairs(m:World,get:Batch,light:Buf){
