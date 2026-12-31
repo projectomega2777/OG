@@ -2,12 +2,13 @@ import {chromium} from 'playwright-core'
 import {mkdirSync} from 'node:fs'
 import assert from 'node:assert/strict'
 import {fresh,defaults} from '../src/save.ts'
+import {allPlayableReality} from '../src/reality.ts'
 
 // Phase 1 QA: scrollable Settings UI (multiple viewports, EN & HI, wheel/scroll/focus persistence,
 // clicking last option 3D Texture Pack, no weapon cycling) + independent Sprint vs Dodge across 2D/2.5D/3D.
 const out='qa-output/phase1-20261231'
 mkdirSync(out,{recursive:true})
-const URL=process.env.URL||'http://127.0.0.1:46203/'
+const URL=process.env.URL||'http://127.0.0.1:46202/'
 const browser=await chromium.launch({channel:process.env.BROWSER||'chrome'})
 const page=await browser.newPage({viewport:{width:1280,height:720}})
 const errors=[],key=page.keyboard
@@ -26,7 +27,7 @@ try{
     await page.evaluate(({s,r})=>{
       localStorage.setItem('og.district.2.settings',JSON.stringify(s))
       localStorage.setItem('og.district.2.run',JSON.stringify(r))
-    },{s:{...defaults,muted:true,lang,camera:'exploration'},r:{...fresh(),unlockedBlades:['pulse','sabre']}})
+    },{s:{...defaults,muted:true,lang,camera:'exploration'},r:{...fresh(),unlockedBlades:['pulse','sabre'],reality:allPlayableReality()}})
     await page.reload()
     await page.locator('[data-do=settings]').click()
     await wait(150)
@@ -82,7 +83,7 @@ try{
     await page.evaluate(({s,r})=>{
       localStorage.setItem('og.district.2.settings',JSON.stringify(s))
       localStorage.setItem('og.district.2.run',JSON.stringify(r))
-    },{s:{...defaults,muted:true,lang:'en',camera:cam},r:{...fresh(),spawn:[394,338]}})
+    },{s:{...defaults,muted:true,lang:'en',camera:cam},r:{...fresh(),spawn:[2160,1520],reality:allPlayableReality()}})
     await page.reload()
     await page.locator('[data-do=start]').click()
     await page.waitForFunction(()=>['talk','play'].includes(window.ogRead?.mode))
@@ -94,15 +95,15 @@ try{
     await page.waitForFunction(t0=>window.ogRead.t>=t0+0.35,wA.t,{timeout:5000})
     const wB=await read()
     await key.up('KeyD')
-    const walkSpd=(wB.p.x-wA.p.x)/(wB.t-wA.t)
+    const walkSpd=Math.abs(wB.p.x-wA.p.x)/(wB.t-wA.t)
     await wait(240)
-    await key.down('ShiftLeft');await key.down('KeyD')
-    await page.waitForFunction(()=>window.ogRead.p.sprinting&&window.ogRead.p.vx>135,null,{timeout:3000})
+    await key.down('ShiftLeft');await key.down('KeyA')
+    await page.waitForFunction(()=>window.ogRead.p.sprinting&&Math.abs(window.ogRead.p.vx)>135,null,{timeout:3000})
     const sA=await read()
     await page.waitForFunction(t0=>window.ogRead.t>=t0+0.35,sA.t,{timeout:5000})
     const mid=await read()
-    await key.up('KeyD');await key.up('ShiftLeft')
-    const sprSpd=(mid.p.x-sA.p.x)/(mid.t-sA.t)
+    await key.up('KeyA');await key.up('ShiftLeft')
+    const sprSpd=Math.abs(mid.p.x-sA.p.x)/(mid.t-sA.t)
     assert.ok(sprSpd>walkSpd*1.35,`${cam}: sprint ${sprSpd.toFixed(1)} u/s not > 1.35x walk ${walkSpd.toFixed(1)} u/s`)
     assert.ok(mid.p.stamina<98,`${cam}: stamina did not drain during sprint`)
     // Space triggers Dodge (distinct from Sprint)

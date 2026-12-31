@@ -7,7 +7,7 @@ import {combat,type Bolt} from './combat.ts'
 import {enemies,spawn,type Enemy} from './enemies.ts'
 import {distance,route,angle,slide,visible} from './physics.ts'
 import {Camera} from './camera.ts'
-import {outside,interior,exterior,inside,xy,pos,surveyStops,type World} from './world.ts'
+import {outside,interior,exterior,inside,exitDoorName,xy,pos,surveyStops,type World} from './world.ts'
 import {gardenPlots,parcelSpot,observatoryConsole,watchtowerConsole,localInspects,liveNpcPos,stagePrereqs} from './daily.ts'
 import {createFracture,stepFracture,type FractureState} from './fracture.ts'
 import {createImpact,stepImpact,type ImpactState} from './impact.ts'
@@ -16,7 +16,7 @@ export interface BossShift {role:'warden'|'sentinel';phase:number;t:number;dur:n
 
 export interface SlashFx {x:number;y:number;a:number;r:number;t:number;max:number;blade:BladeKey;step:number}
 export interface ParryFx {x:number;y:number;t:number}
-export type FocusAction='door'|'exit'|'use'|'find'|'npc'|'water'|'parcel-pick'|'parcel-deliver'|'observe'|'watchtower'|'inspect'|'browse'
+export type FocusAction='door'|'exit'|'stair'|'use'|'find'|'npc'|'water'|'parcel-pick'|'parcel-deliver'|'observe'|'watchtower'|'inspect'|'browse'
 type Focus=Pt&{label:string,action:FocusAction,id:string}
 export class Game{
   stage:Stage;run:Run;sound:(id:string)=>void
@@ -112,6 +112,9 @@ export class Game{
       return {...xy(s.at),label:'Talk to '+s.actor,action:'use',id:s.id}
     }
     if(m.room&&near(xy(inside)))return {...xy(inside),label:'Go outside',action:'exit',id:m.room}
+    if(m.room&&!this.foes.length&&!this.escort){
+      for(const st of m.stairs)if(near(st,30))return {x:st.x,y:st.y,label:st.label,action:'stair',id:st.to}
+    }
     if(!this.foes.length&&!this.escort){
       // Optional Observatory sky observation (harmless 4-world sweep, no spoilers).
       if(m.region==='aven'&&m.room==='Observatory'&&!this.run.observed&&near(observatoryConsole,42)){
@@ -251,10 +254,19 @@ export class Game{
       const pre=stagePrereqs(s.id,this.run)
       if(pre&&!pre.complete){this.info(pre.hint);return}
     }
-    if(a.action==='door'||a.action==='exit'){
+    if(a.action==='stair'){
+      const st=this.m.stairs.find(x=>x.to===a.id)
+      if(!st)return
+      this.guidedStop=undefined
+      this.m=interior(s.region,st.to)
+      Object.assign(this.p,xy(st.spawn),{dodge:0,dir:st.dir==='up'?0:Math.PI})
+      this.bolts=[];this.fallen=[];this.sparks=[];this.orbs=[];this.slashFx=[];this.parryFx=[];this.repath=0
+      this.cam.snap(this.p,this.m,this.partner)
+      this.info(this.m.room)
+    }else if(a.action==='door'||a.action==='exit'){
       this.guidedStop=undefined
       this.m=a.action==='door'?interior(s.region,a.id):outside(s.region)
-      const point=this.m.room?inside:exterior(this.m.door(a.id))
+      const point=this.m.room?inside:exterior(this.m.door(exitDoorName(a.id)))
       Object.assign(this.p,xy(point),{dodge:0,dir:this.m.room?-Math.PI/2:Math.PI/2})
       this.bolts=[];this.fallen=[];this.sparks=[];this.orbs=[];this.slashFx=[];this.parryFx=[];this.repath=0
       this.cam.snap(this.p,this.m,this.partner)

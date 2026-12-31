@@ -19,6 +19,7 @@ export const regionHi:Record<Region,string>={
 
 export const roomHi:Record<string,string>={
   'Vale Estate':'वेल एस्टेट',Observatory:'वेधशाला',Command:'कमांड हॉल',
+  'Command HQ':'कमांड मुख्यालय','Command HQ F2':'कमांड मुख्यालय · तल 2','Command HQ F3':'कमांड मुख्यालय · तल 3',
   'Iris Row':'आइरिस रो','Lantern House':'लैंटर्न हाउस','South Lodge':'साउथ लॉज',
   'Market Hall':'बाज़ार हॉल','Cliff Bakery':'चट्टानी बेकरी','Courier House':'डाकघर','Watchtower':'निगरानी मीनार',
   Windmill:'पवनचक्की',Greenhouse:'काँच घर',Granary:'अनाजघर','East Tavern':'पूर्वी सराय','Carpenter Shop':'बढ़ई कार्यशाला',
@@ -476,6 +477,13 @@ export function locFocus(lang:Lang,action:string,label:string){
     if(label==='Check dispatch log')return 'डाक सूची देखें'
   }
   if(action==='exit')return s.goOutside
+  if(action==='stair'){
+    if(label==='Up to Floor 2')return 'तल 2 पर जाएँ'
+    if(label==='Up to Floor 3')return 'तल 3 पर जाएँ'
+    if(label==='Down to Floor 1')return 'तल 1 पर जाएँ'
+    if(label==='Down to Floor 2')return 'तल 2 पर जाएँ'
+    return label
+  }
   if(action==='door')return s.enter+' '+locRoom('hi',label.slice(6))
   if(action==='find')return s.discover+' '+locLandmark('hi',label.slice(9))
   if(action==='npc')return s.talkTo+' '+locSpeaker('hi',label.slice(8))

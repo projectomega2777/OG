@@ -63,10 +63,10 @@ function getBase(m:World){
   // Buildings + readable doorway ticks (or interior furniture when inside a room)
   for(const o of m.props){
     if(o.kind==='house'){
-      c.fillStyle='#5c4c63'
+      c.fillStyle=o.label==='Command HQ'?'#7c5c94':'#5c4c63'
       c.fillRect((o.x-o.w/2)*scale,(o.y-o.h)*scale,Math.max(2,o.w*scale),Math.max(2,o.h*scale))
-      c.strokeStyle='#b9a2b8'
-      c.lineWidth=1
+      c.strokeStyle=o.label==='Command HQ'?'#ffcc79':'#b9a2b8'
+      c.lineWidth=o.label==='Command HQ'?1.5:1
       c.strokeRect((o.x-o.w/2)*scale,(o.y-o.h)*scale,Math.max(2,o.w*scale),Math.max(2,o.h*scale))
       c.fillStyle='#7efaf1'
       c.fillRect(o.x*scale-1.5,o.y*scale-1,3,2.5)
@@ -135,10 +135,14 @@ export class MinimapRenderer {
       offX,offY,vw*s,vh*s
     )
 
-    // Exit mat marker inside interiors
+    // Exit mat & staircase indicators inside interiors
     if(m.room){
       c.fillStyle='#7efaf1'
       c.fillRect(wx(288)-4,wy(263)-2,8,4)
+      for(const st of m.stairs){
+        c.fillStyle=st.dir==='up'?'#7efaf1':'#ffcc79'
+        c.fillRect(wx(st.x)-4,wy(st.y)-3,8,6)
+      }
     }
 
     // Only already-discovered finds shown (zero secret spoilers!)

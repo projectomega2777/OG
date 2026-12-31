@@ -1,7 +1,7 @@
 // Real low-poly pixel-textured 3D geometry builder driven directly by OG's World data.
 // Zero separate collision or map data: every building, road, bridge, river, cliff, stall,
 // lamp, wall, tree and room comes straight from World.
-import {rooms,entrance,furnish} from './rooms3d.ts'
+import {rooms,entrance,furnish,drawStairs} from './rooms3d.ts'
 import {type World,type Prop,halfBridge} from './world.ts'
 import type {TexKey} from './textures3d.ts'
 import {rand,pen} from './paint.ts'
@@ -334,9 +334,94 @@ function addTree(
   }
 }
 
+function addCommandHQ(o:Prop,get:(k:TexKey)=>Buf,emissive:Buf){
+  const ashlar=get('ashlar'),timber=get('timber'),win=get('windowLit'),door=get('doorWood')
+  const cap=get('stoneCap'),slate=get('slate'),teal=get('tealRoof')
+  const cx=o.x,cz=o.y-o.h*.5,frontZ=o.y,backZ=o.y-o.h,w=o.w,d=o.h
+  const wingW=(w-140)/2,wallH=118,centerH=134
+  const brass:RGB=[1.08,.84,.48]
+  // Broad stepped civic plinth + main masonry block
+  cap.box(cx,0,cz,w+18,8,d+16,40,[.89,.85,.88])
+  cap.box(cx,8,cz,w+8,4,d+8,36,[.94,.90,.92])
+  // Twin 3-story flanking wings
+  for(const sx of [-1,1]){
+    const wx=cx+sx*(70+wingW/2)
+    ashlar.box(wx,12,cz,wingW,wallH-12,d,48,WHITE,0.82)
+    for(const fy of [48,84,wallH-2])cap.box(wx,fy,cz,wingW+5,4,d+5,32,[.95,.91,.90])
+    for(const qx of [-1,1])for(const qz of [-1,1]){
+      cap.box(wx+qx*(wingW/2-3),12,cz+qz*(d/2-3),10,wallH-12,10,28,[.96,.92,.90])
+    }
+    // Hipped slate wing roofs + chimneys + front dormers
+    slate.hippedRoof(wx,wallH,cz,wingW+4,d+6,42,9,24,38)
+    ashlar.box(wx+sx*(wingW*.3),wallH+10,cz-8,16,42,16,26)
+    cap.box(wx+sx*(wingW*.3),wallH+52,cz-8,20,5,20,20)
+    ashlar.box(wx,wallH+10,frontZ-10,24,22,22,28)
+    win.quad(wx-7,wallH+13,frontZ+1.6,wx+7,wallH+13,frontZ+1.6,wx+7,wallH+28,frontZ+1.6,wx-7,wallH+28,frontZ+1.6,0,1,1,0)
+    slate.pitchedRoof(wx,wallH+31,frontZ-8,28,26,14,4,26,WHITE,ashlar)
+    // 3 full stories of arched windows on South, North & outer side walls
+    for(const ry of [18,55,90]){
+      for(const off of [-wingW*.26,wingW*.26]){
+        for(const axis of ['S','N'] as const){
+          const wz=axis==='S'?frontZ:backZ,s=axis==='S'?1:-1
+          cap.box(wx+off,ry-1,wz+s*1.2,19,2.4,4,26)
+          cap.box(wx+off,ry+23,wz+s*1.2,20,2.4,4,26)
+          if(axis==='S')win.quad(wx+off-8,ry,wz+.7,wx+off+8,ry,wz+.7,wx+off+8,ry+23,wz+.7,wx+off-8,ry+23,wz+.7,0,1,1,0)
+          else win.quad(wx+off+8,ry,wz-.7,wx+off-8,ry,wz-.7,wx+off-8,ry+23,wz-.7,wx+off+8,ry+23,wz-.7,0,1,1,0)
+        }
+      }
+      const ex=wx+sx*(wingW/2)
+      if(sx>0)win.quad(ex+.7,ry,cz+8,ex+.7,ry,cz-8,ex+.7,ry+22,cz-8,ex+.7,ry+22,cz+8,0,1,1,0)
+      else win.quad(ex-.7,ry,cz-8,ex-.7,ry,cz+8,ex-.7,ry+22,cz+8,ex-.7,ry+22,cz-8,0,1,1,0)
+    }
+    // Royal banners between wing piers
+    addBanner(wx,wallH-6,frontZ+2.6,0,16,38,timber,get('bannerPurple'))
+    // Entry flank planters
+    cap.box(wx,0,frontZ+7,32,10,10,24,[.90,.86,.86])
+    get('flowerBed').card(wx,10,frontZ+7,28,14,0,WHITE,.1)
+  }
+  // Central monumental pavilion
+  ashlar.box(cx,12,cz,144,centerH-12,d+10,48,[1,.98,.96],0.84)
+  for(const fy of [48,84,centerH-4])cap.box(cx,fy,cz,150,5,d+16,32,[.96,.92,.90])
+  // Grand pillared entrance portico & double arched doors (door contact stays right at frontZ+23!)
+  for(const px of [-54,-24,24,54]){
+    cap.box(cx+px,0,frontZ+10,10,8,10,24,[.92,.88,.88])
+    cap.cylinder(cx+px,8,frontZ+10,4.6,4.2,40,8,28,[.98,.95,.92])
+    cap.box(cx+px,48,frontZ+10,11,4,11,22,brass)
+  }
+  cap.box(cx,52,frontZ+9,126,6,14,28,[.96,.92,.90])
+  slate.pitchedRoof(cx,58,frontZ+10,130,20,16,4,28,WHITE,ashlar)
+  for(let i=0;i<3;i++)cap.box(cx,0,frontZ+6+i*4.5,64+i*10,(3-i)*1.4,6,28,[.94,.90,.88])
+  const dw=38,dh=42
+  door.quad(cx-dw/2,4,frontZ+5.8,cx+dw/2,4,frontZ+5.8,cx+dw/2,4+dh,frontZ+5.8,cx-dw/2,4+dh,frontZ+5.8,0,1,1,0,[1.08,1.02,.98])
+  cap.box(cx-dw/2-3,4,frontZ+6.2,5,dh+2,4,20,brass)
+  cap.box(cx+dw/2+3,4,frontZ+6.2,5,dh+2,4,20,brass)
+  cap.box(cx,4+dh+3,frontZ+6.5,dw+12,5,5,20,brass)
+  // Upper central arched rose/command windows
+  for(const ry of [62,96]){
+    for(const ox of [-36,0,36]){
+      win.quad(cx+ox-9,ry,frontZ+5.8,cx+ox+9,ry,frontZ+5.8,cx+ox+9,ry+24,frontZ+5.8,cx+ox-9,ry+24,frontZ+5.8,0,1,1,0)
+      win.quad(cx+ox+9,ry,backZ-5.8,cx+ox-9,ry,backZ-5.8,cx+ox-9,ry+24,backZ-5.8,cx+ox+9,ry+24,backZ-5.8,0,1,1,0)
+    }
+  }
+  addBanner(cx-64,centerH-8,frontZ+7,0,15,40,timber,get('bannerRose'))
+  addBanner(cx+64,centerH-8,frontZ+7,0,15,40,timber,get('bannerRose'))
+  // Soaring 3rd-tier octagonal Observatory Rotunda & teal-slate dome + brass beacon spire
+  ashlar.cylinder(cx,centerH,cz,54,50,42,10,44,[.96,.94,.96])
+  cap.cylinder(cx,centerH+40,cz,58,58,6,10,32,brass)
+  for(let k=0;k<8;k++){
+    const a=k*Math.PI/4,nx=Math.cos(a),nz=Math.sin(a)
+    const rx=cx+nx*52,rz=cz+nz*52,tx=-nz*7,tz=nx*7
+    win.quad(rx-tx,centerH+8,rz-tz,rx+tx,centerH+8,rz+tz,rx+tx,centerH+32,rz+tz,rx-tx,centerH+32,rz-tz,0,1,1,0)
+  }
+  teal.dome(cx,centerH+46,cz,54,44,12,5,[.88,1.0,1.0])
+  cap.box(cx,centerH+90,cz,6,22,6,14,brass)
+  emissive.box(cx,centerH+112,cz,10,8,10,14,[.46,.98,.98])
+}
+
 function addHouse(
-  o:Prop,get:(k:TexKey)=>Buf,region:World['region']
+  o:Prop,get:(k:TexKey)=>Buf,region:World['region'],emissive?:Buf
 ){
+  if(o.label==='Command HQ'){addCommandHQ(o,get,emissive||get('stoneCap'));return}
   const ashlar=get('ashlar'),timber=get('timber'),win=get('windowLit'),door=get('doorWood')
   const cap=get('stoneCap')
   const {label,w,h:d}=o
@@ -719,6 +804,7 @@ export function buildWorldMesh(m:World,rich=false):WorldMesh{
       cap.box(wx,22,33,54,4,6,20)
     }
     entrance(m,get,emissive,rich)
+    drawStairs(m,get,emissive)
     if(!layout)for(const o of m.props){
       if(o.kind==='shelf')get('bookshelf').box(o.x,0,o.y-o.h/2,o.w,56,o.h,44)
       else if(o.kind==='table'){
@@ -881,7 +967,7 @@ export function buildWorldMesh(m:World,rich=false):WorldMesh{
       const cx=o.x,cz=o.y-o.h*.5
       const ch=chunkAt(cx,cz)
       const cget=ch.get,timber=cget('timber'),cap=cget('stoneCap'),ashlar=cget('ashlar'),ccliff=cget('cliff')
-      if(o.kind==='house')addHouse(o,cget,m.region)
+      if(o.kind==='house')addHouse(o,cget,m.region,ch.emissive)
       else if(o.kind==='stall')addStall(o,cget)
       else if(o.kind==='tree'||o.kind==='pine')addTree(o,timber,ch.foliage,aven)
       else if(o.kind==='lamp')addLamp(cx,0,cz,timber,cap,ch.emissive,aven?46:34)

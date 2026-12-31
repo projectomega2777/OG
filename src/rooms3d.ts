@@ -40,7 +40,54 @@ export const rooms:Record<string,Plan>={
   'Dock office':plan('tarmac',blue,[233,172,121,176],'parcels','console','engine','rack','parcels','parcels','archive','console'),
   'Festival Hall':plan(tile,rose,[288,155,292,174],'lamps','feast','flowers','pantry','feast','lamps','shrine','flowers'),
   'North shelter':plan(tile,blue,[285,155,108,132],'cot','cot','grain','cot','cot','lamps','pantry','tea'),
-  Station:plan(iron,iris,[277,159,203,110],'console','bench','lamps','parcels','bench','engine','engine','console')
+  Station:plan(iron,iris,[277,159,203,110],'console','bench','lamps','parcels','bench','engine','engine','console'),
+  'Command HQ':plan(tile,gold,[288,168,268,144],'archive','console','lamps','rack','desk','flowers','console','desk'),
+  'Command HQ F2':plan(iron,jade,[288,166,260,136],'archive','console','engine','rack','bench','lamps','console','press'),
+  'Command HQ F3':plan(iron,blue,[288,168,248,148],'archive','console','herbs','archive','desk','flowers','console','orrery')
+}
+
+export function drawStairs(m:World,get:Batch,light:Buf){
+  if(!m.stairs.length)return
+  const wood=get('timber'),cap=get('stoneCap'),metal=get('steelPlate')
+  const brass:Tint=[1.15,.83,.45]
+  for(const st of m.stairs){
+    const up=st.dir==='up',dir=up?1:-1
+    const baseZ=st.y
+    // Outer stone landing & brass side balustrades framed strictly inside wall bounds
+    cap.box(st.x,0,baseZ,44,2.4,50,24,[.92,.89,.95])
+    if(up){
+      // 6 ascending timber/stone steps climbing toward the outer wall landing
+      for(let i=0;i<6;i++){
+        const h=5+i*7
+        const sx=st.x+(i-2.5)*6*dir
+        wood.box(sx,0,baseZ,7,h,40,26,[.92,.86,.82])
+        cap.box(sx,h,baseZ,7.4,1.6,41,22,brass)
+      }
+      // Flanking dark-iron & brass handrails
+      for(const sz of [-21,21]){
+        metal.box(st.x,0,baseZ+sz,44,22,3,24,[.34,.36,.48])
+        cap.box(st.x,22,baseZ+sz,46,2.5,4,18,brass)
+      }
+      light.box(st.x-dir*14,1.8,baseZ,2.4,1.4,34,12,[.38,.96,.98])
+    }else{
+      // Recessed descending stairwell landing with safety curb & glowing amber edge strip
+      cap.box(st.x,0,baseZ,44,3,48,22,[.20,.19,.28])
+      for(let i=0;i<5;i++){
+        const sx=st.x+(2-i)*6*dir
+        wood.box(sx,.6+i*.4,baseZ,6,1.2,36,20,[.42-.05*i,.36-.04*i,.36-.03*i])
+      }
+      for(const sz of [-22,22]){
+        metal.box(st.x,0,baseZ+sz,44,18,3,24,[.34,.36,.48])
+        cap.box(st.x,18,baseZ+sz,46,2.4,4,18,brass)
+      }
+      light.box(st.x-dir*15,2.2,baseZ,2.4,1.4,34,12,[1,.78,.38])
+    }
+    // Tall wall doorway/arch marker leading to next floor (winding faces inward!)
+    const archX=up?m.w-32:32
+    if(up)get('doorWood').quad(archX-.4,2,baseZ-18,archX-.4,2,baseZ+18,archX-.4,62,baseZ+18,archX-.4,62,baseZ-18,0,1,1,0,[1.2,1.15,1.12])
+    else get('doorWood').quad(archX+.4,2,baseZ+18,archX+.4,2,baseZ-18,archX+.4,62,baseZ-18,archX+.4,62,baseZ+18,0,1,1,0,[1.2,1.15,1.12])
+    cap.box(archX,62,baseZ,5,4,44,24,brass)
+  }
 }
 
 export const doorway={x:288,z:294,width:53,height:61}

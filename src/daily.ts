@@ -198,6 +198,10 @@ export const npcGreetings:Record<string,Record<'en'|'hi',string>>={
     en:'All six river bridges are open and lantern posts are stocked. Keep to the lit roads after sunset.',
     hi:'सभी छह नदी पुल खुले हैं और लालटेनें तैयार हैं। सूर्यास्त के बाद रोशनी वाले रास्तों पर रहें।'
   },
+  IvaraHQ:{
+    en:'Command HQ coordinates Aven’s watch, archives and field teams across all three wings. Use the stairs below whenever you wish to review operations.',
+    hi:'कमांड मुख्यालय तीनों तलों से एवेन की निगरानी, संग्रह और फ़ील्ड दलों का समन्वय करता है। जब चाहें नीचे की सीढ़ियों से कार्य देख सकते हैं।'
+  },
   Artisan:{
     en:'Brass lantern glass and sewn field ledgers—half the cliff-top shops carry our mark from the artisan ward.',
     hi:'पीतल के लालटेन और सिले हुए बहीखाते—पहाड़ी की आधी दुकानें हमारी कार्यशाला से आती हैं।'

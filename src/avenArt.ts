@@ -298,7 +298,48 @@ function chimney(c:Pen,r:Rng,x:number,y:number){
   box(c,x+4,y-23,4,26,'#55405466')
   ledge(c,x-9,y-26,19);box(c,x-6,y-27,13,2,ink)
 }
+function commandHQ(c:Pen,o:Prop,r:Rng){
+  const w=o.w,left=-Math.floor(w/2),wingW=Math.floor((w-136)/2),h=118,ch=134
+  box(c,left-6,-10,w+12,10,ink);ashlar(c,r,left-5,-9,w+10,8)
+  // Twin 3-story slate-roofed flanking wings
+  for(const sx of [-1,1]){
+    const wx=sx<0?left:68
+    box(c,wx-1,-h,wingW+2,h,ink);ashlar(c,r,wx,-h,wingW,h)
+    for(const y of [-10,-46,-82,-h+3])ledge(c,wx-2,y,wingW+4)
+    for(const ry of [-36,-72,-106]){
+      for(const off of [Math.round(wingW*.24),Math.round(wingW*.68)])glass(c,wx+off-7,ry,14,20)
+    }
+    roof(c,r,wx-6,-h-1,wingW+12,38,slate,16)
+    chimney(c,r,wx+(sx<0?20:wingW-36),-h-18)
+    dormer(c,wx+Math.round(wingW*.5),-h-6,slate)
+    pennon(c,wx+Math.round(wingW*.5),-h+8,42,'#663c74')
+    planter(c,r,wx+Math.round(wingW*.5)-16,-3,32,false)
+  }
+  // Central 3-story pavilion + grand portico + teal-domed observatory rotunda
+  box(c,-68,-ch,136,ch,ink);ashlar(c,r,-67,-ch,134,ch)
+  for(const y of [-10,-46,-82,-ch+4])ledge(c,-70,y,140)
+  for(const px of [-54,-24,24,54]){
+    box(c,px-4,-52,9,52,ink);box(c,px-3,-51,6,50,stone);box(c,px-3,-51,2,50,pale)
+  }
+  ledge(c,-62,-56,124);gable(c,0,-56,64,20,slate)
+  portal(c,0,0,36,42,true)
+  for(const ry of [-80,-114])for(const ox of [-36,0,36])glass(c,ox-7,ry,14,20)
+  pennon(c,-60,-ch+10,44,'#82374d');pennon(c,60,-ch+10,44,'#82374d')
+  // Rotunda drum + teal dome + glowing cyan beacon spire
+  box(c,-48,-ch-38,96,38,ink);ashlar(c,r,-47,-ch-36,94,36)
+  ledge(c,-51,-ch-39,102)
+  for(const ox of [-28,0,28])glass(c,ox-5,-ch-28,10,18)
+  const y=-ch-39
+  disk(c,0,y,48,ink)
+  for(let u=-47;u<=47;u++){
+    const v=Math.round(Math.sqrt(47*47-u*u))
+    box(c,u,y-v,1,v,teal[Math.max(0,Math.min(4,Math.floor((48-u)/21)))])
+    if(u%12===0)box(c,u,y-v,1,v,honey)
+  }
+  line(c,0,y-47,0,y-64,oak,3);disk(c,0,y-66,5,ink);disk(c,0,y-66,3,'#79e2e1')
+}
 function house(c:Pen,o:Prop,r:Rng){
+  if(o.label==='Command HQ'){commandHQ(c,o,r);return}
   const {label,w}=o
   const estate=label==='Vale Estate',market=label==='Market Hall',command=label==='Command'
   const bakery=label==='Cliff Bakery',tower=label==='Watchtower',obs=label==='Observatory'

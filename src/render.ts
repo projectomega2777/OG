@@ -99,7 +99,7 @@ function propImage(o:Prop,region:Region){
   let img=shapes.get(o)
   if(!img){
     const tree=region==='aven'&&(o.kind==='tree'||o.kind==='pine')
-    const off=pen(tree?224:Math.max(128,o.w+64),o.kind==='house'?252:tree?208:124)
+    const off=pen(tree?224:Math.max(128,o.w+64),o.label==='Command HQ'?286:o.kind==='house'?252:tree?208:124)
     off.translate(Math.floor(off.canvas.width/2),off.canvas.height-6);object(off,o,region)
     img=off.canvas;shapes.set(o,img)
   }
@@ -132,7 +132,7 @@ export function obscures(o:Prop,p:Pt,pitch:number){
   const roof=o.kind==='house'
   if(!roof&&o.kind!=='tree'&&o.kind!=='pine'&&o.kind!=='stall')return false
   const width=roof||o.kind==='stall'?o.w/2+12:o.kind==='pine'?38:crownSize(o)*1.29
-  const height=roof?(o.w>=135||o.label==='Watchtower'||o.label==='Windmill'?188:148):o.kind==='pine'?142:o.kind==='stall'?72:crownSize(o)*2.4
+  const height=roof?(o.label==='Command HQ'?252:o.w>=135||o.label==='Watchtower'||o.label==='Windmill'?188:148):o.kind==='pine'?142:o.kind==='stall'?72:crownSize(o)*2.4
   return p.y<o.y&&Math.abs(o.x-p.x)<width&&(o.y-p.y)*pitch<height
 }
 
@@ -360,7 +360,19 @@ export class Render implements WorldRenderer{
     }
     if(m.room==='Observatory'&&g&&!g.run.observed)marker(c,observatoryConsole.x,row(observatoryConsole.y)-22,a,cyan)
     if(m.room==='Watchtower'&&g&&!g.run.watchtowerChecked)marker(c,watchtowerConsole.x,row(watchtowerConsole.y)-22,a,gold)
-    if(m.room){ellipse(c,288,row(263),21,cyan,.53*pitch);marker(c,288,row(269),a,cyan)}
+    if(m.room){
+      ellipse(c,288,row(263),21,cyan,.53*pitch);marker(c,288,row(269),a,cyan)
+      for(const st of m.stairs){
+        const sy=row(st.y),col=st.dir==='up'?cyan:gold
+        rect(c,st.x-22,sy-20,44,40,'#1c182a')
+        for(let i=0;i<5;i++){
+          const x=st.x-18+i*7,shade=st.dir==='up'?`#${(42+i*14).toString(16)}${(38+i*14).toString(16)}${(64+i*16).toString(16)}`:`#${(84-i*12).toString(16)}${(74-i*12).toString(16)}${(96-i*12).toString(16)}`
+          rect(c,x,sy-16,6,32,shade)
+          rect(c,x,sy-16,1,32,col+'66')
+        }
+        marker(c,st.x,sy-12,a,col)
+      }
+    }
 
     // Subtle optional glowing walkable BFS route trail along actual streets
     const target=g?.target

@@ -5,6 +5,7 @@ export type Kind='house'|'tree'|'pine'|'lamp'|'wall'|'flower'|'rock'|'fountain'|
 export interface Prop extends Pt {kind:Kind;w:number;h:number;seed:number;label:string}
 export interface Road{points:XY[];width:number}
 export interface Landmark extends Pt{label:string}
+export interface Stair extends Pt{label:string;to:string;spawn:XY;dir:'up'|'down'}
 export type Npc=Landmark&{line:string;outfit?:'Florist'|'Porter'|'Ranger'|'Scholar'|'Miller'|'Gardener'|'Innkeeper'|'Carpenter'|'Guard'|'Artisan';errand?:XY}
 export interface Water{left:number;right:number;crossings:number[];falls:XY[]}
 export const halfBridge=37
@@ -13,7 +14,7 @@ export class World{
   region:Region;room:string
   w=1800;h=1240
   props:Prop[]=[];npcs:Npc[]=[];roads:Road[]=[];waters:Water[]=[];rings:XY[]=[]
-  finds:Landmark[]=[];boxes:XY[]=[]
+  finds:Landmark[]=[];stairs:Stair[]=[];boxes:XY[]=[]
   private grid?:Map<number,Prop[]>
   private indexedCount=-1
   private gridCols=0
@@ -57,6 +58,7 @@ export class World{
   }
   npc(label:string,x:number,y:number,line=''){this.npcs.push({label,x,y,line})}
   find(label:string,x:number,y:number){this.finds.push({label,x,y})}
+  stair(label:string,x:number,y:number,to:string,spawn:XY,dir:'up'|'down'){this.stairs.push({label,x,y,to,spawn,dir})}
   river(left:number,right:number,...crossings:number[]){this.waters.push({left,right,crossings,falls:[]})}
   water(x:number,y:number,r=0){
     return this.waters.some(b=>x>b.left-r&&x<b.right+r&&!b.crossings.some(v=>Math.abs(y-v)<halfBridge-r))
@@ -75,6 +77,7 @@ export class World{
 }
 export const exterior=(o:Prop):XY=>[o.x,o.y+23]
 export const inside:XY=[288,260]
+export const exitDoorName=(room:string)=>room.startsWith('Command HQ')?'Command HQ':room
 const operations=(s:string)=>s==='Command'||s==='Observatory'
 const coreSurveyHomes=['Vale Estate','Iris Row','Lantern House','South Lodge']
 const coreSurveyFinds=['West orchard','Star terrace','Old jetty','Glasswood','South overlook','River shrine']
@@ -87,6 +90,37 @@ export function surveyStops(m:World){
 export function interior(region:Region,name:string){
   const m=new World(region,name)
   m.w=576;m.h=324
+  // Three-floor Aven Command Headquarters (preserves all 28 prior interiors below untouched!)
+  if(name==='Command HQ'||name==='Command HQ F2'||name==='Command HQ F3'){
+    // Side bays sit at y=84, 156, 264 leaving wide y=156..240 corridors straight to East/West stairs.
+    if(name==='Command HQ'){
+      m.add('shelf',118,84,56,28);m.add('screen',118,156,56,28);m.add('pylon',118,264,32,22)
+      m.add('shelf',458,84,56,28);m.add('table',458,156,56,28);m.add('flower',458,264,32,22)
+      m.add('screen',288,78,112,28)
+      m.add('table',288,162,76,30)
+      m.npc('Guard',186,126,'ctx:Guard')
+      m.npc('Scholar',390,126,'ctx:Scholar')
+      m.stair('Up to Floor 2',494,202,'Command HQ F2',[134,202],'up')
+    }else if(name==='Command HQ F2'){
+      m.add('shelf',118,84,56,28);m.add('screen',118,156,56,28);m.add('pylon',118,264,32,22)
+      m.add('shelf',458,84,56,28);m.add('table',458,156,56,28);m.add('pylon',458,264,32,22)
+      m.add('screen',288,78,112,28)
+      m.add('table',288,162,76,30)
+      m.npc('Carpenter',192,126,'ctx:Carpenter')
+      m.npc('Guard',384,126,'ctx:Guard')
+      m.stair('Down to Floor 1',82,202,'Command HQ',[442,202],'down')
+      m.stair('Up to Floor 3',494,202,'Command HQ F3',[134,202],'up')
+    }else{
+      m.add('shelf',118,84,56,28);m.add('screen',118,156,56,28);m.add('flower',118,264,32,22)
+      m.add('shelf',458,84,56,28);m.add('table',458,156,56,28);m.add('flower',458,264,32,22)
+      m.add('screen',288,78,112,28)
+      m.add('table',288,162,76,30)
+      m.npc('Scholar',192,126,'ctx:Scholar')
+      m.npc('Ivara',384,126,'ctx:IvaraHQ')
+      m.stair('Down to Floor 2',82,202,'Command HQ F2',[442,202],'down')
+    }
+    return m
+  }
   const ops=operations(name)||name==='Watchtower'
   // Keep side furniture cleanly framed inside cutaway walls and both camera views (no clipping!).
   for(const x of [118,458]){
@@ -146,6 +180,9 @@ export function avenue(){
   m.home('Granary',2680,960,136)
   m.home('East Tavern',3180,1000,148)
   m.home('Carpenter Shop',2640,1400,124)
+  // Major Landmark: 3-Floor Aven Command Headquarters (~5.8x ordinary house footprint, open civic plaza)
+  m.add('house',2290,1410,380,126,'Command HQ')
+  for(const lx of [2290-174,2290+174,2290-48,2290+48])m.add('lamp',lx,1421,7,7)
   // Expanded South-East district: Harbor Terrace & Artisan Ward
   m.home('Lantern Guild',1520,1800,142)
   m.home('Bookbindery',2180,1820,128)
@@ -229,6 +266,10 @@ export function avenue(){
   m.road(56,[3240,540],[3240,740],[3480,920],[3480,1140],[3180,1100],[2960,1100],[2680,1080],[2380,1080],[2180,1080])
   m.road(54,[2160,760],[2440,760],[2760,740])
   m.road(52,[2680,983],[2680,1080],[2640,1260],[2520,1360],[2520,1460],[2640,1460])
+  // Grand civic forecourt connecting Aven Command Headquarters cleanly to west & east avenues
+  m.road(80,[2290,1433],[2290,1520])
+  m.road(56,[2020,1515],[2290,1520],[2520,1460])
+  m.road(54,[2060,1620],[2290,1520])
   m.road(50,[3180,1023],[3180,1100],[3240,1460],[2860,1520],[2640,1460])
   // Bridge 5 (y=1720) -> Artisan Ward -> Cliffside Chapel
   m.road(62,[590,1332],[580,1560],[520,1720],[700,1840],[820,1720],[1120,1720],[1340,1720],[1520,1900],[1840,1920],[2180,1920],[2640,1920],[2860,1920],[3180,1960],[3340,1980],[3480,1980])
@@ -296,7 +337,7 @@ export function avenue(){
     m.add('tree',x,224,21,14);m.add('flower',x,260,62,23)
     m.add('flower',x,416,84,27);m.add('lamp',x,389,7,6)
   }
-  for(const [x,y] of [[179,238],[607,198],[849,207],[818,397],[231,432],[443,461],[610,850],[515,960],[642,1105],[166,887],[295,827],[146,1055],[826,823],[615,304],[1745,270],[2150,310],[2210,640],[2120,1240],[1705,1390],[430,1380],[720,1395],[1180,1410]]){
+  for(const [x,y] of [[179,238],[607,198],[849,207],[818,397],[231,432],[443,461],[610,850],[515,960],[642,1105],[166,887],[295,827],[146,1055],[826,823],[615,304],[1745,270],[2150,310],[2210,640],[2045,1240],[1705,1390],[430,1380],[720,1395],[1180,1410]]){
     m.add('tree',x,y,19,15)
   }
   for(const [x,y] of [[300,364],[449,392],[610,349],[696,285],[170,658],[288,775],[452,683],[642,759],[816,779],[228,981],[552,926],[810,1020],[1122,795],[1103,314],[1314,960],[1820,528],[2144,580],[1848,990],[2025,1010],[1760,1245],[1460,1300],[1120,1300],[845,1300],[485,1272],
@@ -362,6 +403,7 @@ export function decorate(m:World,anchors:XY[],count:number){
       if(m.props.some(o=>o.kind==='house'&&Math.abs(x-o.x)<o.w/2+26&&y>o.y-o.h-18&&y<o.y+54))continue
       if(m.props.some(o=>o.kind==='stall'&&Math.abs(x-o.x)<o.w/2+24&&y>o.y-o.h-14&&y<o.y+48))continue
       if(m.waters.some(w=>w.crossings.some(cy=>Math.abs(y-cy)<halfBridge+34&&x>w.left-48&&x<w.right+48)))continue
+      if(x>2040&&x<2540&&y>1200&&y<1540)continue
       if(y>148&&y<210&&(Math.abs(x-514)<32||Math.abs(x-276)<32))continue
       if(Math.abs(x-1440)<96&&y>2220)continue
     }

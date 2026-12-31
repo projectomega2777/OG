@@ -38,7 +38,7 @@ const cameraButton=document.querySelector<HTMLButtonElement>('#camera')!
 const cinemaSkip=document.querySelector<HTMLButtonElement>('#cinema button')!
 const reducedMotion=window.matchMedia('(prefers-reduced-motion: reduce)')
 const input:Input={held:new Set(),press:new Set()}
-let opts=preferences(read('settings',{})),save=checkpoint(),run:Run=fresh(),g:Game
+let opts=preferences(read('settings',{})),save=checkpoint(),run:Run=save?structuredClone(save):fresh(),g:Game
 let mode='title',parent='title',bind:Action|undefined,notice='',timer=0,idx=0,dialogue:Line[]=[],after=()=>{},sceneTime=0
 let smCanvas:HTMLCanvasElement|null=null
 let activeCin:CinScene|null=null,cinTime=0,cinBeatIdx=-1,cinReturn='play',cinCam=new Camera('cinematic')
@@ -777,7 +777,7 @@ function tick(now:number){
         input.moveVec={x:f*cs-s*sn,y:f*sn+s*cs}
       }else delete input.moveVec
     }else delete input.moveVec
-    const found=run.finds.length,waterCount=run.watered.length,parcelPrev=run.parcel,inspCount=run.inspected.length
+    const found=run.finds.length,waterCount=run.watered.length,parcelPrev=run.parcel,inspCount=run.inspected.length,roomPrev=g.m.room
     const hadBoss=g.foes.some(e=>e.boss),hadFoes=g.foes.length>0
     while(acc>=1/120){
       const frozen=Boolean(g.impact.active?.hitstop||g.bossShift)
@@ -791,6 +791,9 @@ function tick(now:number){
       g.cam.alignRear(g.p.vx,g.p.vy,dt,aiming,reverse)
     }
     if(opts.minimap&&!minimapWrap.hidden)minimap.draw(minimapCanvas,g,opts.minimapZoom,now)
+    if(g.m.room!==roomPrev&&!g.foes.length&&!g.escort&&(g.m.room.startsWith('Command HQ')||roomPrev.startsWith('Command HQ'))){
+      run.room=g.m.room;run.spawn=[Math.round(g.p.x),Math.round(g.p.y)];store()
+    }
     if(run.finds.length>found||run.watered.length!==waterCount||run.parcel!==parcelPrev||run.inspected.length!==inspCount)store()
     if(hadBoss!==g.foes.some(e=>e.boss)||hadFoes!==(g.foes.length>0))sound.setMusic(pickCue())
     if(g.observePending){
