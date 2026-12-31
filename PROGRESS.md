@@ -1,5 +1,30 @@
 # OG · Development Progress
 
+## 31 December 2026 · Input, camera, flight and district verification
+
+**Current branch** `development/codex-flight-20261231` · **Source** `05a5c09` · **QA** `e0d9a95` · **Build** `index-1G1bNp8l.js`
+
+[Play locally](http://127.0.0.1:46203/) · [Screenshot and clip gallery](http://127.0.0.1:46204/review.html) · [Offline review](qa-output/flight-20261231/review.html) · [Handoff, timings, controls and files](HANDOFF.md)
+
+OpenAI Codex (GPT-6) continued from preserved mixed-tool checkpoint `4dc2ea3`. Its production bundle remains in `dist`. The new preview serves `qa-output/flight-20261231/build`. There was no publication, submission, third-party media import or change to the DeepSeek workspace.
+
+| Checkpoint | Work | Evidence |
+| --- | --- | --- |
+| `d7ac535` | Physical keys, camera, lock and focus cleanup, separate walking and dodge coast | Zero residual travel in all 44 Aven and Neris checks. Delayed release previously moved up to 36.4 units. |
+| `a979ec7` | Sky rays, independent FPP depth, linked gloves, limbs and weapons | 20 matched pitch poses and 40 Aven melee stills per build. The original 390-pixel step measured 8–9 pixels after correction. |
+| `5e0450d` | Walkable deck, hull, cockpit instruments, manual approach, effects and audio | 12 directed route simulations. Recorded Aven to Neris flight averaged 59.86 FPS and preserved score and reload. |
+| `68a9007` | Render and shadow culling, shared geometry uploads and noise grids | Aven warm walk fell from 375 to 173 draws per frame. The earlier Realistic FPP benchmark reran at 58 FPS, p95 17.6 ms, worst 33.5 ms and 154 ms to travel over two units. |
+| `05a5c09` | Eight field stations, travel and camera refinements | Thalos 4.69× and Veyra 5.14× reachable area. Four on-foot revisits preserved quest, score, lock and stationary reload. |
+| `e0d9a95` | Browser assertions, capture, comparison and performance tests | Build passed with a chunk warning. 100/100 unit tests, 43 stages, 114 dialogue lines, six boss phases, zero deaths, replay, 57 FPS and 639.677 s automated wall time. |
+
+The gallery includes 140 decoded screenshots and five silent gameplay clips. Browser settings, camera, travel, recovery, remapping and weapon checks passed. Initial pixel-check false positives and the final correction are retained in the [test history](qa-output/flight-20261231/after/status.txt). The [handoff](HANDOFF.md) lists the underlying commands, known regressions and outstanding creative decisions.
+
+**Next** measure cold start, texture menu and combat spikes on the creator’s hardware, then review physical Alt+Tab, cockpit depth and melee footage. The flight path remains bounded, with layered cockpit graphics. Human playtime, creator approval and mixed-tool contest eligibility remain open.
+
+---
+
+## Historical checkpoints
+
 31 December 2026 (IST) · **Active branch** `development/antigravity-polish-20261231` (source HEAD `d42e969`, tags `antigravity-p1-perf-20261231` → `p2-travel` → `p3-wheel` → `p4-menus` → `p5-ship`) · [Handoff](HANDOFF.md) · [Expansion and renderer contract](docs/14-World-And-Rendering.md)
 
 ## Priorities 1–5 — Movement Lag Fix, Planet Travel, Radial Weapon Wheel, 5-Tab Settings & Manual Spaceship · Antigravity (Gemini)

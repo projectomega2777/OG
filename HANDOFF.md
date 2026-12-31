@@ -1,5 +1,96 @@
 # OG · Development Handoff
 
+## Current checkpoint · 31 December 2026 IST · Codex
+
+**Use `development/codex-flight-20261231` at source `05a5c09` with QA `e0d9a95`.** The verified build is `qa-output/flight-20261231/build/assets/index-1G1bNp8l.js` with `index-BidaeHjy.css`. Older sections below are historical. This pass is local only.
+
+[Play](http://127.0.0.1:46203/) · [Review flight, combat, A/B stills and performance](http://127.0.0.1:46204/review.html) · [Offline gallery](qa-output/flight-20261231/review.html) · [Test history](qa-output/flight-20261231/after/status.txt) · [Original build](http://127.0.0.1:46202/)
+
+- **Rollback** remains `development/antigravity-polish-20261231` at `4dc2ea3`, source `d42e969`, with `dist/assets/index-CeILnsDz.js` intact. No creator save was reset or copied. The ports have separate browser storage. All tests use isolated profiles.
+- **Authorship** is OpenAI Codex (GPT-6) for `d7ac535` input, `a979ec7` sky and rig, `5e0450d` flight, `68a9007` renderer work, `05a5c09` stations and final fixes, `e0d9a95` verification and this documentation. The project retains mixed Codex/Astra and Antigravity ancestry. The independent Codex, camera and Astra checkpoints remain intact. No push, publishing, submission, installation, spending or DeepSeek workspace access.
+- **Assets** in this pass are runtime geometry, shaders, canvas drawing and synthesized Web Audio effects. No external image, music, voice, video or third-party asset was received or generated. Existing credits, cinematic slots and static fallbacks remain. The MP4s are silent Chrome gameplay captures with HUD and browser frame timestamps, encoded with the existing ffmpeg at 24 FPS. Browser capture may omit or repeat frames. In-game effects are audible with sound enabled.
+
+### Implemented
+
+**Stale movement.** The old held-action set could survive missed release on camera, visibility, modifier or pointer-lock boundaries. It also conflated key aliases. Ordinary walking decayed after keyup, and the FPP eye could trail the player. No indefinite motion reproduced from idle with all normal release events delivered. Each physical key now owns its original action until release. Capturing keyup, alias-aware release, pointer capture and cancel, blur, visibility, page hide, Alt/Meta, lock, menu, selection and camera cleanup discard stale intent. Ordinary walking stops on the next movement step. Committed dodge coast is separate. Sprint, knockback, collisions, hit timing, camera orientation and auto-follow remain. The game uses right-drag look and does not itself request pointer lock or poll a gamepad.
+
+**Sky and body.** The old pitch calculation shifted the horizon in the wrong direction and saturated it. The weapon shared world-oriented projection and depth. Sky rays now determine elevation and ridges. A separate depth pass draws a camera-relative first-person rig without narrowing ±0.52 rad pitch. Forearms, wrist prism, knuckles and gloves share sockets with the Pulse Blade, Vane Sabre, Rift Tonfas and Lumen Pike. The third-person rig joins shoulders, elbows, hips, knees and boots. Movement and attack state drive poses. Combat resolution, story unlock timing, the gun system and the Thalos lock remain unchanged.
+
+**Flight.** The existing travel gate handles story, revisits and resume. Quick travel remains. The 3D bay includes a walkable aisle, seats, consoles and pilot station. WebGL renders the hull, lights, engines, irregular rocks and docking geometry. Instruments, canopy, planet surfaces and distant sky use canvas layers. The original renderer remains a fallback. Flight is a bounded orbital transfer with controlled thrust, two-axis steering, boost, shield timing and a powered docking approach. It has no unrestricted six-axis navigation or surface flight.
+
+From G, select an available destination and pilot. Walk forward with W to the seat and interact with E. Hold E for thrust, steer with WASD or arrows, Shift to boost, Space to brace and C or V to change view. Steer during final approach, align with the dock and hold thrust. Enter confirms arrival. Escape aborts to the map. Bindings share movement, interaction, sprint, dodge and camera settings. Reduced motion and low quality change effects. The engine, boost, shield and impact effects follow sound settings.
+
+**Districts.** Four stations on each of Thalos and Veyra pair outlying discoveries with named workers and one-time return jobs. The journal and map carry the same numbers. Receipts use existing persistent run data. The 47 interior plans include the three existing Command floors and eight new stations. Reachable area sampled on an 8-unit grid grew from 1,025,792 to 4,810,048 on Thalos (4.69×) and from 968,704 to 4,982,080 on Veyra (5.14×). The original quest locations and sequence remain.
+
+### Verified
+
+All gameplay checks below used Chrome 159.0.8154.113 on the final bundle unless specifically comparing the old build. The local evidence root is `qa-output/flight-20261231/`. Keep its `before/`, `after/`, `build/` and `review.html` together. QA output is ignored by Git.
+
+- `npm.cmd run build -- --outDir qa-output/flight-20261231/build` passed with a Vite chunk-size warning (569.02 kB JS, 211.62 kB gzip). `npm.cmd test` passed 100/100. `node tests/area.mjs` returned the areas above. Logs are `after/build.log`, `after/units.log` and `after/area.log`.
+- `node tests/play.mjs --story` passed 43 stages, 114 exact dialogue lines, all three Warden and three Sentinel phases, 10 rescued, 35,980 points, zero deaths, chapter complete and replay. Wall time 639.677 s, game clock 624.00 s, mean 57 FPS. Mandatory Aven took 229.54 s wall. This measures automated play with prompt dialogue advancement. Human duration is unmeasured. See `after/story.log` and `after/story/`. A separate clean launch without the QA query passed start, skip, movement key, pause and resume with zero console errors (`after/entry.log`).
+- `node tests/input_live.mjs` passed 44/44 stationary checks with zero displacement and zero final velocity in Aven and Neris. Neris interrupted Alt+Tab previously moved 36.4 units over 300 ms, Aven lock exit moved 32.929 and 36.4 in two trials, and Neris Escape resume drifted 1.903. Compare `before/input.json` and `after/input.json`. Playwright sent keyboard, wheel and mouse events. Chrome supplied lock changes. The driver delayed releases, switched tabs, used frame focus where necessary and dispatched additional blur and visibility events. The Alt+Tab sequence was sent to Chrome. Physical OS switching was not tested. A missing keyup with no observable interruption cannot be inferred reliably.
+- `node tests/flight_views.mjs` captured 60 current stills, including 20 exact-location pitch comparisons against `before/views.log`. The older JSON was overwritten by a clip-only run, so the original log supplies coordinates. `node tests/flight_pixels.mjs` passed all 20 HUD and blade checks. At maximum pitch, the continuous horizontal step fell from 390 pixels to 8–9 across the same 390-pixel sample on both worlds and in both packs. The two initial diagnostic failures in `after/status.txt` counted disconnected cloud edges, then a lock notification. The final test excludes that overlay, measures contiguous steps and requires the old seam to reproduce. See `after/pixels-initial.log`, `after/pixels-hud.log` and `after/pixels.json`.
+- `node tests/p5_ship_qa.mjs` passed bay, abort, zero progress without thrust, steering, view switch, boost, shield, docking, arrival, score and reload. The session averaged 59.86 FPS over 1,616 sampled frames, with p50 16.7 ms, p95 17.1 ms and worst 82.7 ms. Only the Aven–Neris leg was flown end to end by the browser driver. Unit simulations covered all 12 directed routes. Earlier ship stills came from `qa-output/p5-ship-20261231/`. The new cockpit gives much clearer destination, speed and shield feedback. The canopy and bay still look angular and the cockpit dashboard is flat artwork over the 3D view.
+- `node tests/flight_field.mjs` captured actual Classic and Realistic Neris combat, verified four unlocked revisits and reloads with fixed story, score, packets and FPP lock, and opened two new rooms, the maps and journals. All eight job returns and one-time rewards were exercised in simulation. A close enemy can briefly fill the FPP viewport. Hands and weapons remain visible in the sampled frames.
+- The following scripts passed with `node tests/<file>.mjs` — `p2_travel_qa`, `p3_wheel_qa`, `p4_menus_qa`, `camera`, `recovery`, `phase1_qa`, `phase2_qa`, `step2_qa`, `retro3d`. These cover locked and unlocked travel, wheel, categorized settings, sprint, movement and camera remapping, load migration, context loss, three view modes, bilingual UI, failure, retry, restart, resize and zero reported browser errors. Legacy mouse-firing tests use a staged private unlocked fixture. Fresh-save locks and the full chapter run independently.
+- `node tests/flight_gallery.mjs` writes the gallery. `node tests/flight_review.mjs` verified desktop, mobile-width fit, 140 unique decoded screenshots, video playback and sampled frame sheets. See `after/gallery.log` and `after/http.log`. Actual recordings are `before/melee.mp4`, `after/melee.mp4`, `after/flight.mp4`, `after/fight.mp4` and `after/fight-classic.mp4`.
+
+### Measured performance
+
+`node tests/flight_perf.mjs` measured frame intervals, input-to-state changes, draw calls, texture submissions, shader calls, shadow passes and uploads. All times below are milliseconds. Cold includes reload, title and start. Input is keydown to first observed movement or swing. Shared-host load and small sample counts limit conclusions. See both `pacing.json` files. Aven walking draw calls fell from 375 to 173 per frame and shadow calls from 152 to 65. Work included offscreen culling, shared actor uploads and noise grids, and limiting the saved-3D title scene to its visible area.
+
+| Probe | Mean FPS | Old p50 / p95 / worst | New p50 / p95 / worst | Input samples, old → new |
+| --- | --- | --- | --- | --- |
+| aven cold | 4.26 → 4.3 | 16.9 / 744.1 / 5487.7 | 17 / 768.8 / 4631 | — → — |
+| aven walk | 59.77 → 59.99 | 16.5 / 19.9 / 39.1 | 16.8 / 18 / 19.4 | 22.3, 17.9 → 22, 25 |
+| aven sprint | 60.02 → 60.06 | 16.5 / 19.6 / 24 | 16.6 / 18.9 / 21.1 | 27.9, 20.8 → 20.5, 21.2 |
+| aven turn | 55.93 → 59.95 | 16.6 / 20.1 / 132.1 | 16.7 / 20.3 / 20.9 | — → — |
+| switch classic | 48.9 → 29.56 | 16.5 / 20.3 / 214.4 | 16.7 / 244 / 357.4 | — → — |
+| switch realistic | 59.07 → 58.89 | 16.7 / 21.1 / 27.8 | 16.7 / 22.1 / 31.6 | — → — |
+| neris cold | 4.35 → 8.95 | 16.6 / 740.8 / 5154.7 | 16.6 / 421.8 / 2995.2 | — → — |
+| neris walk | 59.99 → 59.99 | 16.6 / 19 / 19.9 | 16.8 / 17.6 / 18.1 | 26.4, 27.5 → 24.1, 19.7 |
+| neris sprint | 60.02 → 60.02 | 16.8 / 19.1 / 21.3 | 16.7 / 18.3 / 20.5 | 22.9, 26 → 19.4, 23.2 |
+| neris turn | 59.92 → 60.02 | 16.6 / 19.4 / 20.4 | 16.7 / 18.3 / 19.5 | — → — |
+| low cold | 5.65 → 12.53 | 16.4 / 537.3 / 4997 | 16.6 / 681.4 / 694.3 | — → — |
+| low walk | 60.06 → 59.99 | 16.5 / 18.7 / 19.2 | 16.6 / 18 / 19.7 | 18.7, 22.8 → 17.8, 22.9 |
+| low sprint | 60.02 → 60.02 | 16.8 / 18.6 / 18.8 | 16.8 / 18.3 / 21.1 | 22.5, 24.7 → 21.7, 18.4 |
+| low turn | 59.99 → 59.99 | 16.6 / 18.7 / 19.1 | 16.8 / 18.2 / 18.9 | — → — |
+| depot cold | 5.17 → 13.38 | 16.5 / 574.6 / 4717.1 | 16.7 / 97.1 / 3133.2 | — → — |
+| depot combat | 59.99 → 58.11 | 16.7 / 18.7 / 29.2 | 16.7 / 18.6 / 95.6 | 26, 21.3, 17.5, 23.5 → 22.2, 17.8, 16.9, 20.6 |
+| estate cold | 11.7 → 7.79 | 17.4 / 32.8 / 5849.2 | 17.3 / 401.3 / 3870.2 | — → — |
+| estate entry | 59.95 → 59.07 | 16.5 / 20.4 / 21.6 | 16.7 / 20.8 / 34.3 | — → — |
+
+- `node tests/perf_lag.mjs` reran the earlier route benchmark. Aven Realistic FPP averaged 58 FPS, 16.7 / 17.6 / 33.5 ms and 154 ms to exceed two movement units, compared with the creator's reported 39.4 FPS, 34.8 ms p95, 417 ms worst and 268 ms. Neris averaged 60 FPS with 16.7 / 17.0 / 19.2 ms and 200 ms to cross the threshold. This metric includes automation and travel time. The instrumented keydown samples above use a different threshold. See `after/perf-after.json`.
+- `node tests/flight_latency.mjs` measured right-drag to yaw at 5.7–8.4 ms before and 10.4–12.9 after. Door changes took 10.4–19.2 ms before and 13.2–24.2 after. Texture click through both automated menu exits took 128.5–380.1 ms before and 294.9–1,391 after. A repeat with `node tests/flight_switch.mjs` isolated the final Escape press to the first observed resumed frame at 11.2–148.5 ms before and 12.3–23.3 after. The repeat spans 73.4–275.5 ms for the full interaction on the new build. Menu, cold startup, Classic switch and combat spikes remain. No claim of constant 60 FPS or hardware-to-screen latency.
+
+### Reproduction and pending work
+
+From OG in PowerShell, launch the two previews in separate terminals if they have stopped. Use the environment below for the browser checks. Use a separate evidence directory for a future build to retain this comparison.
+
+```powershell
+node node_modules/vite/bin/vite.js preview --host 127.0.0.1 --port 46203 --strictPort --outDir qa-output/flight-20261231/build --bypass-lock
+node node_modules/vite/bin/vite.js preview --host 127.0.0.1 --port 46204 --strictPort --outDir qa-output/flight-20261231 --bypass-lock
+$env:URL='http://127.0.0.1:46203/'
+$env:TAG='after'
+$env:OG_QA_ROOT='qa-output/flight-20261231/after'
+$env:OG_STORY_DIR="$env:OG_QA_ROOT/story"
+$env:OG_RETRO_OUT="$env:OG_QA_ROOT/retro3d"
+```
+
+- **Next pass** profile cold startup and the first Classic switch separately from the settings DOM, then reduce combat outliers and repeat the same benchmarks and browser route. Check physical Alt+Tab with Shift released outside Chrome on the creator’s own machine. Assess cockpit depth, close enemy occlusion, near-camera weapon intersections, audio balance and Hindi flight labels with creator feedback. The current geometry remains stylized. Creator acceptance is pending.
+- **Backlog** retains 20 enemy designs and fair boss combinations, original mysterious music and additional SFX, doorway visibility and unique interiors, refinement of the three HQ floors, live routines and persistent consequences, playable NICRIS, Lina, Rook and Ivara with Iris as wrist AI, customization, collectibles and upgrades. Preserve creator dialogue, voice and cinematic slots, including empty boss clips. Cosmic and Neon treatments and hit-only reality shifts stay gated. Keep DeepSeek content separate.
+- **Blocked** publication and submission await creator authorization and organizer clarification of mixed-tool eligibility. No public link or signed-out deployment verification.
+
+**Changed files relative to `4dc2ea3`**
+
+- `src/` — `anim.ts`, `audio.ts`, `audioCues.ts`, `camera.ts`, `districts.ts`, `flightDeck.ts`, `game.ts`, `i18n.ts`, `main.ts`, `player.ts`, `render.ts`, `render3d.ts`, `rig3d.ts`, `rooms3d.ts`, `shipMesh.ts`, `spaceship.ts`, `style.css`, `textures3dRealistic.ts`, `ui.ts`, `world.ts`
+- `tests/` — `camera.mjs`, `flight.test.mjs`, `flight_base.mjs`, `flight_field.mjs`, `flight_gallery.mjs`, `flight_latency.mjs`, `flight_perf.mjs`, `flight_pixels.mjs`, `flight_review.mjs`, `flight_switch.mjs`, `flight_views.mjs`, `input_live.mjs`, `p2_travel_qa.mjs`, `p3_wheel_qa.mjs`, `p4_menus_qa.mjs`, `p5_ship.test.mjs`, `p5_ship_qa.mjs`, `perf_lag.mjs`, `phase1_qa.mjs`, `phase2_qa.mjs`, `phase3.test.mjs`, `play.mjs`, `realistic.test.mjs`, `recovery.mjs`, `retro3d.mjs`, `step2_qa.mjs`, `step3.test.mjs`
+- `HANDOFF.md` and `PROGRESS.md`
+
+---
+
+## Historical checkpoints
+
 31 December 2026 (IST) · **Active branch** `development/antigravity-polish-20261231` (source HEAD `d42e969`, tags `antigravity-p1-perf-20261231` → `p2-travel` → `p3-wheel` → `p4-menus` → `p5-ship`; branched from `647321f`) · Mixed-tool ancestry (**Codex/Astra** + **Antigravity (Gemini)**). Competition eligibility of non-ChatGPT modifications remains **unconfirmed**. Deadline: **31 December 2026, 11:59 PM IST**. No push, deployment, purchase, or submission. **Parallel DeepSeek workspace `D:\Gaming\OG-AssetDesign\World3-4-VisualPack` was NOT touched or imported.**
 
 ## Latest verified checkpoint — Priorities 1–5 (`d42e969`, bundle `dist/assets/index-CeILnsDz.js`)
