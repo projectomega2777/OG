@@ -1,49 +1,60 @@
-# OG · Boundary 01
+# OG: Boundary 01
 
-A browser-native, original elevated top-down 2.5D pixel-art sci-fi action RPG starring **NICRIS**. Features full **English and Hindi (हिन्दी)** support, dual switchable cameras with gentle lookahead, compact expressive characters with snappy locomotion & secondary cape sway, clean 64×64 portraits, an expanded **`2320×1520` cliff-top Aven neighborhood** with **morning/day/evening/night lighting**, culturally distinct **Neris docks**, **Thalos arctic array**, **Veyra festival world**, and **Outer Port** evacuation zones, **interactive daily-life morning routine**, a **5-slot mouse weapon hotbar**, a **glowing walkable quest trail**, bilingual **neighbor cinematics**, an interactive **4-planet Star Map**, layered audio/music/voice hooks, and the playable **Reality Fracture** cel-shaded 2D boss phase prototype on **Training Warden Phase 3** (`Fracture 3D` beta off by default).
+An original browser-native science-fiction action RPG with an evolving visual style, four explorable planets, melee combat and a playable spaceship. Follow NICRIS, a young envoy, as a strange signal draws him from the peaceful streets of Aven into a larger mystery.
 
-**Active branch:** `development/antigravity-visual-20261229` (non-submission Antigravity continuation of Astra's preserved `4ac58dd` visual pass). Codex checkpoints remain untouched on `development/codex` (`f5dfbae`), `checkpoint/codex-camera-20261229` (`7f85938`), and `checkpoint/astra-visual-20261229` (`4ac58dd`). No deployment or competition submission has been performed.
+## Play locally
 
-## Play Locally
+Requires Node.js and npm. A modern desktop browser with WebGL 2 is recommended for 3D. No game account or backend is required.
 
-Open [http://127.0.0.1:46129/](http://127.0.0.1:46129/) while preview is running, or start it in PowerShell:
+```sh
+npm ci
+npm run dev
+```
 
-```powershell
-Set-Location -LiteralPath 'D:\Gaming\og'
+Open the localhost address printed by Vite. To test a production build:
+
+```sh
 npm run build
 npm run preview
 ```
 
+The production output is in `dist/`. For portable static hosting, use `npx vite build --base=./` after the TypeScript check.
+
+## What is playable
+
+- Four distinct planets: Aven, Neris, Thalos and Veyra, plus the Outer Port.
+- Quest-driven progression, exploration, interiors, a three-level command headquarters, civilian rescues and two three-phase bosses.
+- Evolving 2D, 2.5D, Classic 3D and Realistic 3D modes, with first-person and third-person camera support subject to story progression.
+- Unarmed combat, unlockable melee weapons, sprint, dash, weapon wheel and layered impact effects.
+- Directly piloted spaceship with cockpit and rear cameras, interplanetary travel and optional quick travel to unlocked worlds.
+- English/Hindi UI and dialogue, categorized settings, minimap and a journal.
+
 ## Controls
 
 | Action | Default |
-|---|---|
-| Move | `WASD` or Arrow keys (8-way normalized, snappy accel/brake) |
-| Dodge / Resonance Evade | `Space` or `Shift` |
-| Select weapon | Click **Hotbar**, scroll **Mouse Wheel** (in play), or keys `1`–`5` (`Sidearm`, `Pulse Blade`, `Vane Sabre`, `Rift Tonfas`, `Lumen Pike`) |
-| Attack (mouse) | **Left-click** world (aimed ranged fire or directional melee combo) |
-| Ranged / Melee (keys) | `J` (auto-tracking fire) / `K` (3-hit melee combo, parry, **Resonance Break** in Fracture) |
-| Interact / Daily Routine | `E` (water plants, pick up/deliver parcel, Observatory sky sweep, Watchtower beacon, talk, doors, scan, discoveries) |
-| Null Relic | `F` (after Veyra acquisition, when charged) |
-| Switch camera | `C` or bottom-right button (**Exploration View** ↔ **Cinematic View**) |
-| District map & Trail toggle | `M` (toggle **Route trail** On/Off or jump to Star Map) |
-| Interactive Star Map | `G` (scroll or `+`/`−` to reveal **Aven → Neris → Thalos → Veyra**) |
-| Pause / Mission Log / Replay Scenes | `Esc` / `Tab` |
-| Settings | Toggle **Language (`EN`/`हिन्दी`)**, **Fracture FX**, **Fracture 3D (Beta)** (default Off), **Route trail**, **Cinematics**, and independent **SFX / Music / Voice** sliders |
-| Skip FX / Dialogue / Scenes | `Q` or `Esc` |
+| --- | --- |
+| Move | WASD or arrow keys |
+| Sprint / dash | Shift / Space |
+| Interact | E |
+| Attack | Left click or K for melee |
+| Select weapon | Scroll wheel or number keys |
+| Camera mode | C (unlocked modes) |
+| Map / Star Map | M / G |
+| Journal / pause | Tab / Esc |
+| Ship | WASD, E thrust, Shift boost, Space shield, C view |
 
-## Verification Commands
+The in-game Controls tab lists current bindings. Camera and weapon availability follow story progression.
 
-- `npm run build` — `tsc --noEmit && vite build`
-- `npm test` — 35 deterministic unit & route tests (incl. matte daylight invariants, interior clearances & once-only local inspections)
-- `npm run test:camera` · `npm run test:features` · `npm run test:fracture` · `npm run test:recovery` · `npm run test:media` (stabilized `route()` walker)
-- `node tests/polish_shots.mjs before|after` — 12-scene matched lighting, interior & animation-strip comparison (`qa-output/polish-20261229/`)
-- `node tests/gallery.mjs after` — 10-shot visual gallery (`qa-output/astra-visual-20261229/after/`)
-- `node tests/showcase.mjs before|after` — 16-shot matched showcase across Aven & all 5 locales (`qa-output/visual-v2/`)
-- `npm run test:story` — Full Chrome 43-stage playthrough (`114/114` lines, both 3-phase bosses, `0` deaths; automated game clock `~8m33s`)
+## Release status
 
-## Key Documents
+**0.1.0 release candidate, 31 December 2026.** Verified using the frozen local source checkpoint `37954a2`: 101 unit tests passed; full 43-stage automated story replay finished, including both bosses, with zero deaths and a 58 FPS average in that run. All 12 directed ship routes passed the rerun, along with input and sky/weapon regressions. Actual performance depends on hardware; occasional loading and frame-time spikes remain. Cosmic and Neon prototype worlds, expanded humanoid visual rigs, and future ultra-realistic art remain separate from this release candidate.
 
-- [HANDOFF.md](HANDOFF.md) · [PROGRESS.md](PROGRESS.md) · [AGENTS.md](AGENTS.md)
-- [docs/09-Future-Features.md](docs/09-Future-Features.md) (approved 3D spaceship flight & **The World Without You** notes) · [docs/10-Creative-Options.md](docs/10-Creative-Options.md)
-- [docs/11-Audio-And-Voice-Production.md](docs/11-Audio-And-Voice-Production.md) · [docs/12-Asset-Generation-Checklist.md](docs/12-Asset-Generation-Checklist.md) · [docs/13-Cinematic-Production-Manifest.md](docs/13-Cinematic-Production-Manifest.md)
+```sh
+npm test
+npm run build
+npm run test:story
+```
+
+Browser QA requires local Chromium setup. The project uses TypeScript, Vite, Canvas and WebGL with procedural art. Development has included OpenAI ChatGPT/Codex and Antigravity/Gemini contributions. Third-party font notices are under `public/licenses/`. The public repository preserves the development history with private internal conversation references excluded. The project is original; no additional license is granted by this README.
+
+> Development design documents may contain story spoilers.
