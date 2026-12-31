@@ -58,7 +58,7 @@ function pFbm(u:number,v:number,base:number,octaves:number,seed:number){
 }
 
 function makeCanvas(size:number):[HTMLCanvasElement,Pen]{
-  const c=document.createElement('canvas')
+  const c=typeof document==='undefined'?new OffscreenCanvas(size,size) as unknown as HTMLCanvasElement:document.createElement('canvas')
   c.width=size;c.height=size
   const ctx=c.getContext('2d')!
   return [c,ctx]

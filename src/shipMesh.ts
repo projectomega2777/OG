@@ -133,14 +133,54 @@ function deck(){
   p(0,4,-1,18,.28,22,gun)
   return m
 }
-function dock(){
+// Perspective windscreen. Layer rubber seals, the armoured spars and the
+// forward lip at distinct depths so the seat can move inside this frame.
+function windscreen(){
+  const m=new Model(),p=m.section.bind(m)
+  for(const side of [-1,1]){
+    for(const [x,w,h,color] of [[2.75,.55,.67,dark],[2.76,.42,.52,slate],[2.61,.084,.44,pale],[2.94,.06,.67,gun]]){
+      p(side*x,-.41,2.54,w,h,2.55,color,.92,side*.52,3.32)
+    }
+    for(let i=0;i<6;i++){
+      const t=i/6
+      p(side*(2.72+t*.52),-.41+3.32*t,2.54+2.55*t,.56,.12,.098,gun)
+      p(side*(2.61+t*.52),-.41+3.32*t,2.48+2.55*t,.064,.07,.068,i===1?gold:pale)
+    }
+    p(side*2.16,-.96,2.75,1.7,.85,1.7,gun,.96,side*.25,.31)
+    p(side*1.98,-.84,2.62,1.5,.15,1.25,slate,.91,side*.25,.38)
+    for(let i=0;i<10;i++)p(side*(1.43+.11*i),-.72,2.78,.064,.056,.77,i===3?cyan:dark,1,side*.08,.24,i===3?.9:0)
+    p(side*.9,-.87,2.78,.16,.12,1.12,gun,.7,side*.35,.36)
+  }
+  p(0,-1.35,2.78,5.62,.62,1.42,dark,1.3,0,.15)
+  p(0,-.89,3.82,3.36,.19,.53,slate,1,0,.04)
+  p(0,2.92,4.91,6.84,.36,.45,gun)
+  return m
+}
+function dock(world='neris'){
   const m=new Model(),p=m.section.bind(m)
   for(const s of [-1,1]){
     for(let i=0;i<8;i++){
       p(s*24,-4,i*13,16,6,12.9,slate)
       p(s*15,-.73,i*13,1,.47,10,cyan,1,0,0,1)
-      p(s*28,6,i*13,6,21,8,gun)
-      p(s*24,6,i*13,1,14,3,gold,1,0,0,.89)
+      const ice=world==='thalos',garden=world==='aven',sun=world==='veyra'
+      const lamp=ice?0x86efff:garden?0x89f5c1:sun?0xff7261:gold
+      const h=ice?18+(i%3)*8:sun?14+(i%2)*14:garden?12:21
+      p(s*28,h*.5-4,i*13,6,h,8,ice?pale:garden?0x477269:gun,ice?.29:1,ice?s*2:0,0)
+      p(s*24,3,i*13,1,10,3,lamp,1,0,0,.89)
+      if(ice){
+        p(s*37,14,i*13,11,28,11,0x7ca1bf,.13,s*4,9)
+        p(s*24,13,i*13,1,19,4,pale,.23,-s*8,9)
+      }else if(garden){
+        p(s*26,11,i*13,13,7,10,0x327764,.46,0,4)
+        p(s*30,10,i*13,11,6,9,0x609960,.66,0,3)
+        if(i%2===0)p(s*15,16,i*13,30,1.1,2,0xd3be88)
+      }else if(sun){
+        p(s*31,h-4,i*13,17,2,12,0xb35640,.7,0,1)
+        for(let j=0;j<3;j++)p(s*22,h-6-j*2,i*13,1,.33,10,lamp,1,0,0,1)
+      }else if(i%3===0){
+        p(s*23,18,i*13,20,2,2,slate)
+        p(s*15,14,i*13,1,9,1,gold)
+      }
     }
   }
   p(0,-7,-12,70,2,128,gun)
@@ -188,6 +228,13 @@ void main(){
   if(m<0.){
     tex*=.72+.29*h(floor(pos*6.))+.22*h(floor(pos*31.))+.17*h(floor(pos*100.));
   }
+  if(m>=0.&&m<.45){
+    float grain=h(floor(pos*55.));
+    vec2 panel=fract(vec2(pos.x+pos.y*.5,pos.z)*1.16);
+    float joint=step(.981,max(panel.x,panel.y));
+    tex*=.94+.12*grain-.19*joint;
+    tex+=vec3(.12,.21,.26)*pow(1.-abs(a.z),4.)*.48;
+  }
   vec3 result=tex*(vec3(.22,.26,.41)+vec3(1.16,1.02,.9)*lit)+vec3(.11,.27,.44)*rim;
   gl_FragColor=vec4(mix(result,tex,clamp(m,0.,1.)),1.);
 }`
@@ -208,7 +255,7 @@ class Hangar{
     if(!gl.getProgramParameter(program,gl.LINK_STATUS)){this.gl=null;return}
     gl.useProgram(program)
     const data:number[]=[]
-    for(const model of [shuttle(),deck(),dock(),rock(131),rock(344),rock(509),rock(17)]){
+    for(const model of [shuttle(),deck(),dock(),rock(131),rock(344),rock(509),rock(17),windscreen(),dock('aven'),dock('thalos'),dock('veyra')]){
       this.models.push({start:data.length/10,count:model.a.length/10})
       for(const v of model.a)data.push(v)
     }
@@ -237,14 +284,19 @@ class Hangar{
     if(s.phase==='bay')this.draw(1,(200-s.bx)/17,-.37,(s.by-208)/13+2.7)
     else{
       const behind=rear?19:0,dy=rear?-3.3:0
-      if(s.z<160)this.draw(2,-s.sx,dy+s.sy,behind-s.z)
+      const port=(id:string)=>id==='aven'?8:id==='thalos'?9:id==='veyra'?10:2
+      if(s.z<160)this.draw(port(s.from),-s.sx,dy+s.sy,behind-s.z)
       // The capture rail seats the ship only after the pilot lines up and powers down the strip.
       const final=Math.max(0,(s.z-1670)/130)
-      if(s.z>1040)this.draw(2,(s.portX-s.sx)*(1-final),(s.sy-s.portY)*(1-final)+dy+3.8*final,behind+1750-s.z)
+      if(s.z>1040)this.draw(port(s.to),(s.portX-s.sx)*(1-final),(s.sy-s.portY)*(1-final)+dy+3.8*final,behind+1750-s.z)
       for(const [i,m] of s.meteors.entries()){
         const z=m.z-s.z+behind
         if(z<0||z>(quality?1150:675)||m.hit)continue
         this.draw(3+i%4,m.x-s.sx,s.sy-m.y+dy,z,m.r,m.rot*.3,m.rot,i)
+      }
+      if(!rear){
+        gl.clear(gl.DEPTH_BUFFER_BIT)
+        this.draw(7,motion?-s.vx*.00074:0,motion?s.vy*.00049:0,0,1,0,0,motion?s.vx*.0003:0)
       }
       if(rear)this.draw(0,0,dy,behind,1,dock?-.08:-.31+s.vy*.0016,dock?1.06:motion?s.vx*.003:0,motion?-s.vx*.006:0)
     }

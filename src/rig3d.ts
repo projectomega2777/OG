@@ -39,6 +39,8 @@ export class Rig {
       this.tube(at(wrist,dir,a*s),at(wrist,dir,b*s),r*s,r*s,c,r2/r)
     }
     this.tube(elbow,wrist,2.78*s,2.72*s,0x49375e,.7)
+    segment(-2.32,-2.14,2.34,0x29263c,2.37)
+    segment(-2.10,-1.93,2.39,0x655678,2.4)
     segment(-1.94,-1.22,2.44,0x756192,2.29)
     segment(-1.3,-1.04,2.47,steel)
     segment(-1.08,-.27,2.39,0x302b46,2.25)
@@ -60,7 +62,8 @@ export class Rig {
       const x=(i-1.5)*.562,y=1.04-.105*Math.abs(i-1)-.13*(i===3?1:0)
       this.tube(p(x,y-.41,-.74),p(x,y,.32),.56*s,.76*s,0x392e47,.96)
       this.tube(p(x,y-.27,-.58),p(x,y+.04,.10),.48*s,.73*s,i===3?0x846878:0xa397ad,.85)
-      this.tube(p(x,y,.25),p(x*.9,-.28,.9),.57*s,.7*s,leather,.89)
+      this.tube(p(x,y,.25),p(x*.96,.38,.84),.57*s,.7*s,leather,.9)
+      this.tube(p(x*.96,.4,.83),p(x*.89,-.3,.81),.52*s,.63*s,0x372836,.84)
     }
     this.tube(p(-.88,-.54,-.15),p(-1.2,.45,.08),.89*s,.97*s,0x74515a,.89)
     this.tube(p(-1.2,.4,.06),p(-.78,.64,.57),.73*s,.84*s,leather,.92)
@@ -138,11 +141,12 @@ export function firstPerson(g:Game,lit:Buffer,light:Buffer,motion:boolean){
   for(const s of [-1,1]){
     const primary=s>0,armed=primary||slot==='tonfa',strike=s===rev?swing:0
     const drive=blade?(primary?swing:0):strike
-    const dy=bob+s*step*.58-roll*1.22+(anim.sprinting?-.48:0)
+    const carry=comfort?0:Math.min(1,Math.max(0,(anim.moveSpeed-1)*2))
+    const dy=bob+s*step*.58-roll*1.22-.48*carry+drive*(rev===-1?-.51:.14)
     const wrist:V=pole?at(thrust,axis,primary?0:9.7):
       [s*(5.68+.26*s*step-parry*1.45-drive*(blade?4.92:4.53)), -3.72+dy+drive*2.64+parry*1.35-(armed?0:.76),
        11.1-s*step+drive*(blade?2.7:6.3)+parry*.5]
-    const elbow:V=[s*(8.55+roll*.55),-8.9+dy*.4,3.92]
+    const elbow:V=[s*(8.55+roll*.55-drive*.89),-8.9+dy*.4+drive*.72,3.92+drive*.65]
     rig.glove(elbow,wrist,s,1.04,slot)
     if(!armed)continue
     const aim:V=pole?axis:slot==='tonfa'?[s*.05,.53+drive*.1,1]:

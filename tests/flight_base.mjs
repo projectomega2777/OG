@@ -3,7 +3,7 @@ import {mkdirSync,writeFileSync} from 'node:fs'
 import {fresh,defaults} from '../src/save.ts'
 import {allPlayableReality} from '../src/reality.ts'
 import assert from 'node:assert/strict'
-export const tag=process.env.TAG||'after',out='qa-output/flight-20261231/'+tag
+export const tag=process.env.TAG||'after',out=(process.env.OG_EVIDENCE||'qa-output/flight-20261231')+'/'+tag
 mkdirSync(out,{recursive:true})
 export const browser=await chromium.launch({channel:'chrome'})
 const context=await browser.newContext({viewport:{width:1280,height:720}})

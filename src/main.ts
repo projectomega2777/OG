@@ -272,6 +272,14 @@ function suspend(){
   if(mode==='play')pause()
 }
 function show(state:string,html=''){
+  if(state==='play'&&g&&g.cam.mode==='retro3d'&&effectivePack()==='realistic'){
+    const pending=render.r3d.prepare(g.m.region,opts.quality)
+    if(pending){
+      waitForWorld(pending,()=>show('play'))
+      return
+    }
+  }
+  const opened=state==='settings'?performance.now():0
   if(state!=='talk'&&state!=='cinematic')sound.stopVoice()
   if(state!=='play'||mode!=='play')clear()
   if(state!==mode){clearFlight();sound.engine(0,false)}
@@ -297,6 +305,19 @@ function show(state:string,html=''){
   if(state==='play')updateHotbar()
   if(g)sound.setAmbience(state==='play'&&!g.m.room)
   sound.setMusic(pickCue())
+  if(opened&&location.search.includes('qa=1'))performance.measure('OG settings · DOM',{start:opened})
+}
+let waiting=0
+function waitForWorld(pending:Promise<void>,next:()=>void){
+  const id=++waiting
+  const text=opts.lang==='hi'?'दृश्य तैयार हो रहा है':'Preparing terrain and materials'
+  show('loading','<div class="prep" role="status">'+text+'<progress></progress><kbd>Esc</kbd></div>')
+  pending.then(()=>{if(mode==='loading'&&waiting===id){prev=performance.now();next()}})
+}
+function prepareSave(){
+  if(effectiveView()!=='retro3d'||effectivePack()!=='realistic')return
+  const region=run.location||allStages.find(s=>s.id===run.stage)!.region
+  return render.r3d.prepare(region,opts.quality)
 }
 function home(){show('title',title(save,opts))}
 function store(){save=structuredClone(run);write('run',save)}
@@ -322,6 +343,12 @@ function load(retry=false,camera=new Camera(effectiveView()),skipIntro=false){
   render.world3d.classList.toggle('realistic',render.r3d.effectivePack==='realistic')
   lastHud=""
   apply()
+  if(effV==='retro3d'&&effectivePack()==='realistic'){
+    const region=g.m.region
+    const prime=()=>{if(g?.m.region===region)render.r3d.primeClassic(region)}
+    if(window.requestIdleCallback)window.requestIdleCallback(prime,{timeout:1400})
+    else setTimeout(prime,450)
+  }
   if(run.board&&!g.roaming){board();return}
   if(retry)notice=t(opts.lang).checkpointRestored
   beat(retry||skipIntro||g.roaming?undefined:stage.intro,()=>show('play'))
@@ -343,7 +370,10 @@ function start(r:Run){
   run.supplies??=[]
   run.inspected??=[]
   run.reality=migrateReality(r.reality,r.stage,r.done)
-  notice='';store();load()
+  notice='';store()
+  const pending=prepareSave()
+  if(pending)waitForWorld(pending,()=>load())
+  else load()
 }
 function beat(b:Beat|undefined,next:()=>void){
   if(!b){next();return}
@@ -757,6 +787,7 @@ window.onkeydown=e=>{
   if(e.altKey||e.metaKey||code.startsWith('Meta')||code.startsWith('Alt')){interrupt();return}
   if(e.ctrlKey||document.hidden)return
   if(['Space','Tab','ArrowDown','ArrowUp','Enter'].includes(code)||a)e.preventDefault()
+  if(mode==='loading'){if(code==='Escape'){waiting++;home()}return}
   if(e.repeat)return
   sound.unlock()
   if(bind){
@@ -1016,7 +1047,11 @@ function tick(now:number){
     g.downAge+=dt;g.ageRemnants(dt)
     if(g.downAge>=fallDuration)defeat()
   }else if(mode==='talk'){g?.ageRemnants(dt);sceneTime+=dt;type()}
-  if(g&&!['title','confirm','complete','starmap','ship','cinematic','clip'].includes(mode)&&(!['settings','guide','credits','designlab','scenes'].includes(mode)||parent!=='title')){
+  if(g&&!['loading','title','confirm','complete','starmap','ship','cinematic','clip'].includes(mode)&&(!['settings','guide','credits','designlab','scenes'].includes(mode)||parent!=='title')){
+    // Keep the current frame under the settings overlay during a pack change.
+    if((mode==='settings'||mode==='pause')&&effectiveView()==='retro3d'&&effectivePack()==='realistic'&&render.r3d.prepare(g.m.region,opts.quality)){
+      requestAnimationFrame(tick);return
+    }
     render.play(g,opts.quality,opts.motion&&!reducedMotion.matches,opts.lang)
     renderImpactOverlay(fxOverlay,g,g.cam,mode==='play'&&g.fracture.phase==='off'&&opts.impactFrames,opts.motion&&!reducedMotion.matches,
       cinematicLevel(render.r3d.effectivePack,!render.world3d.hidden,opts.impactFrames,opts.motion&&!reducedMotion.matches,opts.quality))
@@ -1058,3 +1093,4 @@ if(location.search.includes('qa=1')){
   Object.defineProperty(window,'ogRenderLineup3D',{value:(names:string[])=>render.r3d.renderLineup(names,1280,640)})
 }
 apply();home();requestAnimationFrame(tick)
+prepareSave()

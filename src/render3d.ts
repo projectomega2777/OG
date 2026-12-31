@@ -175,7 +175,14 @@ void main(){
     float bump=(abs(uUvScroll.y)>0.001?1.15:uAlphaCut>0.5?0.6:1.35);
     vec3 pert=vec3((h0-hx)*bump,0.0,(h0-hy)*bump);
     if(abs(N.y)<0.6)pert=vec3((h0-hx)*bump*N.z,(h0-hy)*bump*0.8,(hx-h0)*bump*N.x);
-    N=normalize(N+pert);
+    float grain=clamp((abs(hx-h0)+abs(hy-h0))*3.8,0.,1.);
+    vec3 patch=texture2D(uTex,bUv*.31+vec2(.38,.11)).rgb;
+    float stain=clamp(dot(patch,vec3(.27,.58,.15)),0.,1.);
+    if(uAlphaCut<.5&&uSpec<.23){
+      tex.rgb*=mix(vec3(.84,.86,.89),vec3(1.16,1.14,1.08),stain);
+      tex.rgb*=1.-grain*.065;
+    }
+    N=normalize(N+pert*(.88+.52*grain));
   }
   if(uRealism>.5 && uSpec>.3){
     vec2 water=vWorld.xz;
@@ -183,7 +190,8 @@ void main(){
                    cos(dot(water,vec2(-.11,.43))-uTime*2.3));
     vec3 bed=texture2D(uTex,water/81.+wave*.017-vec2(0.,uTime*.04)).rgb;
     tex.rgb=mix(tex.rgb,bed*vec3(.59,.91,.92),.54);
-    N=normalize(vec3(wave.x*.09,1.,wave.y*.15));
+    vec2 crossWave=vec2(sin(dot(water,vec2(.43,-.27))-uTime*1.35),cos(dot(water,vec2(.36,.51))+uTime*1.67));
+    N=normalize(vec3(wave.x*.075+crossWave.x*.046,1.,wave.y*.11+crossWave.y*.053));
     vec3 ray=reflect(normalize(vWorld-uCamEye),N);
     float ridge=smoothstep(.06,.29,ray.y+.07*sin(ray.x*20.));
     vec3 reflected=mix(uGroundAmb*.53,uFogCol,ridge);
@@ -203,7 +211,11 @@ void main(){
     vec3 direct=uSunCol*(.78*max(ndl,0.)+.07)*cloud;
     vec3 bounce=amb*mix(.86,1.0,N.y*.5+.5)+vec3(.055,.042,.052);
     lit=tex.rgb*vCol*(bounce*ao+direct*(1.-shadow*.94));
-    if(uAlphaCut>.5)lit+=tex.rgb*vec3(.16,.12,.08)*(1.-shadow);
+    if(uAlphaCut>.5){
+      float through=pow(max(0.,dot(normalize(vWorld-uCamEye),uSunDir)),3.);
+      lit+=tex.rgb*vec3(.19,.16,.075)*(1.-shadow)*(.72+through*1.4);
+      lit*=.84+.2*smoothstep(4.,38.,vWorld.y);
+    }
     if(uSpec>.23 && uSpec<.25){
       vec3 ray=reflect(normalize(vWorld-uCamEye),N);
       float skyGlass=smoothstep(-.22,.45,ray.y+sin(ray.x*13.)*.06);
@@ -214,7 +226,10 @@ void main(){
   if(uRealism>0.5&&uSpec>0.01&&uEmissive<0.5){
     vec3 V=normalize(uCamEye-vWorld);
     vec3 H=normalize(uSunDir+V);
-    float spec=pow(max(dot(N,H),0.0),abs(uUvScroll.y)>0.001?36.0:22.0)*uSpec;
+    float metal=1.-smoothstep(.002,.012,abs(uSpec-.22));
+    float rough=clamp(.88-.48*metal-.27*tex.g,.24,.92);
+    float spec=pow(max(dot(N,H),0.0),mix(68.,12.,rough))*uSpec;
+    lit+=metal*uSkyAmb*.105*pow(1.-clamp(dot(N,V),0.,1.),2.);
     lit+=uSunCol*spec*(1.-shadow)*.66;
     if(abs(uUvScroll.y)>0.001){
       float fres=pow(1.0-max(dot(N,V),0.0),3.0)*0.22;
@@ -282,7 +297,11 @@ void main(){
     float hY=dot(mix(gY,cY,road),vec3(0.299,0.587,0.114));
     vec3 nG=normalize(vec3((h0-hX)*1.4,1.0,(h0-hY)*1.4));
     microRelief=0.86+0.26*clamp(dot(nG,uSunDir)/max(0.25,uSunDir.y),0.4,1.35);
-    base=mix(base,base*0.92+vec3(0.015,0.012,0.008),0.18);
+    float tuft=smoothstep(.10,.48,patch.g+(grs.r-grs.b)*.4);
+    vec3 dry=mix(vec3(.78,.88,.91),vec3(1.16,1.07,.87),tuft);
+    float verge=smoothstep(.15,.48,road)*(1.-smoothstep(.49,.88,road));
+    base*=mix(dry,vec3(1.03,1.,.97),road)*(1.-verge*.18);
+    base*=1.-.11*clamp((abs(h0-hX)+abs(h0-hY))*3.,0.,1.);
   }
   vec3 lit=base*(uSkyAmb*.83+uSunCol*daylight*(1.-m.b*.84)*microRelief);
   lit*=1.-m.b*.16;
@@ -644,7 +663,7 @@ function link(gl:WebGLRenderingContext,vs:string,fs:string){
 }
 const maxAnisotropy=new WeakMap<WebGLRenderingContext,number>()
 function uploadTex(
-  gl:WebGLRenderingContext,src:HTMLCanvasElement,repeat=true,nearest=true,anisoExt?:{TEXTURE_MAX_ANISOTROPY_EXT:number;MAX_TEXTURE_MAX_ANISOTROPY_EXT:number}|null
+  gl:WebGLRenderingContext,src:HTMLCanvasElement|ImageData,repeat=true,nearest=true,anisoExt?:{TEXTURE_MAX_ANISOTROPY_EXT:number;MAX_TEXTURE_MAX_ANISOTROPY_EXT:number}|null
 ):WebGLTexture{
   const tex=gl.createTexture()!
   gl.bindTexture(gl.TEXTURE_2D,tex)
@@ -789,11 +808,57 @@ export class Render3D {
     }
   }
 
-  private getTextures(region:Region):Map<TexKey,WebGLTexture>{
-    const pack=this.effectivePack
+  private workerFailed=false
+  private pending=new Map<string,Promise<void>>()
+  private worker?:Worker
+  private queue=Promise.resolve()
+  private install(key:string,built:Map<TexKey,WebGLTexture>){
+    const gl=this.gl!
+    while(this.texBank.size>=6){
+      const first=this.texBank.keys().next().value!
+      const old=this.texBank.get(first)!
+      this.texBank.delete(first)
+      for(const [k,t] of old)if(built.get(k)!==t&&![...this.texBank.values()].some(m=>m.get(k)===t))gl.deleteTexture(t)
+    }
+    this.texBank.set(key,built)
+  }
+  // One worker per renderer. A second region only needs its road and ground.
+  prepare(region:Region,q:number){
+    const key=region+':realistic:'+q
+    if(this.workerFailed||!this.available||this.texBank.has(key)||this.packFailed||typeof OffscreenCanvas==='undefined')return
+    const existing=this.pending.get(key)
+    if(existing)return existing
+    const cook=async()=>{
+      const gl=this.gl!
+      const ref=[...this.texBank].find(([k])=>k.endsWith(':realistic:'+q))?.[1]
+      const w=this.worker??=new Worker(new URL('./materials.worker.ts',import.meta.url),{type:'module'})
+      const start=performance.now()
+      const bank=await new Promise<Record<TexKey,ImageData>>((resolve,reject)=>{
+        const timeout=setTimeout(()=>reject(Error('Texture timeout')),15000)
+        w.onmessage=e=>{clearTimeout(timeout);resolve(e.data)}
+        w.onerror=e=>{e.preventDefault();clearTimeout(timeout);reject(e)}
+        w.postMessage({region,quality:q,groundOnly:!!ref})
+      })
+      performance.measure('OG materials · worker',{start})
+      if(!this.available||this.texBank.has(key)||ref&&![...this.texBank.values()].includes(ref))return
+      const built=new Map(ref),upload=performance.now()
+      for(const [k,c] of Object.entries(bank) as [TexKey,ImageData][]){
+        built.set(k,uploadTex(gl,c,!CUTOUT_KEYS.has(k),false,this.anisoExt))
+      }
+      performance.measure('OG materials · upload',{start:upload})
+      this.install(key,built)
+    }
+    const task=this.queue=this.queue.then(cook).catch(()=>{this.workerFailed=true;this.worker?.terminate();this.worker=undefined}).finally(()=>{this.pending.delete(key)})
+    this.pending.set(key,task)
+    return task
+  }
+  primeClassic(region:Region){
+    if(this.available&&!this.texBank.has(region+':classic:2'))this.getTextures(region,'classic')
+  }
+  private getTextures(region:Region,pack=this.effectivePack):Map<TexKey,WebGLTexture>{
     const q=pack==='realistic'?Math.max(0,Math.min(2,Math.round(this.texQuality))):2
-    const key=`${region}:${pack}:${q}`
-    let map=this.texBank.get(key)
+    const key=region+':'+pack+':'+q
+    const map=this.texBank.get(key)
     if(map)return map
     const gl=this.gl!
     try{
@@ -803,21 +868,10 @@ export class Render3D {
       for(const [k,canvas] of Object.entries(bank) as [TexKey,HTMLCanvasElement][]){
         built.set(k,uploadTex(gl,canvas,!CUTOUT_KEYS.has(k),nearest,nearest?null:this.anisoExt))
       }
-      // Bounded GPU texture bank cache (max 6 banks); evict oldest cleanly.
-      while(this.texBank.size>=6){
-        const oldestKey=this.texBank.keys().next().value
-        if(!oldestKey)break
-        const oldest=this.texBank.get(oldestKey)
-        if(oldest)for(const tex of oldest.values())gl.deleteTexture(tex)
-        this.texBank.delete(oldestKey)
-      }
-      this.texBank.set(key,built)
+      this.install(key,built)
       return built
     }catch{
-      if(pack==='realistic'){
-        this.packFailed=true
-        return this.getTextures(region)
-      }
+      if(pack==='realistic'){this.packFailed=true;return this.getTextures(region)}
       throw new Error('classic texture upload failed')
     }
   }
@@ -1369,6 +1423,23 @@ export class Render3D {
         }
       }
       const hull=d.len,lights=u.len
+      if(this.effectivePack==='realistic'&&e.hp&&e.role!=='target'){
+        // Opposing shoulder vanes unfold on charge. Guard projectors retract
+        // with the actual shield. Boss vents use the live warning clock.
+        for(const side of [-1,1]){
+          if(e.role==='rusher'){
+            d.obox(e.x,25+bob,e.y,yaw,side*10,0,-6,3,19,6,armor,.82,-.38-wind*.46)
+            u.obox(e.x,32+bob,e.y,yaw,side*10,0,-9,2,5,2,hot)
+          }else if(e.role==='guard'&&shielding(e)){
+            d.obox(e.x,19+bob,e.y,yaw,side*10,0,9,5,18,5,plate,.84)
+            u.obox(e.x,19+bob,e.y,yaw,side*10,0,12,1.2,14,1,hot)
+          }else if(boss){
+            const spread=side*(23+wind*6)
+            d.obox(e.x,51+bob,e.y,yaw,spread,0,-5,8,18,15,armor,.8,-wind*.32)
+            for(let j=0;j<3;j++)u.obox(e.x,47+4*j+bob,e.y,yaw,spread,0,3,5.4,1.2,1.6,wind>j/3?hot:plate)
+          }
+        }
+      }
       if(e.role==='target'){
         d.obox(e.x,8,e.y,yaw,0,0,0,4,16,4,hexRGB('#7c5a52'))
         d.obox(e.x,22,e.y,yaw,0,0,0,20,20,4,hexRGB('#e8d5bd'))

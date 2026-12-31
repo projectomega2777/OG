@@ -47,6 +47,8 @@ const capture=async name=>{
   const sum=k=>round(frames.reduce((a,b)=>a+b[k],0))
   const avg=k=>round(sum(k)/n)
   const r={name,n,fps:round(1000/avg('dt')),p50:round(s[n>>1]),p95:round(s[Math.floor(.95*n)]),max:round(s.at(-1)),eventToMotionMs:latency.map(round),calls:avg('calls'),shadowCalls:avg('shadow'),triangles:avg('triangles'),bufferKB:round(avg('uploads')/1024),textureSubmitMs:sum('tex'),shaderMs:sum('shaders')}
+  const measures=await page.evaluate(()=>performance.getEntriesByType('measure').filter(e=>e.name.startsWith('OG ')).map(e=>[e.name,e.duration]))
+  if(name.includes('cold')||name.startsWith('switch'))r.measures=measures
   results.push(r);console.log(JSON.stringify(r));save('pacing',{bundle,results})
 }
 try{

@@ -88,20 +88,26 @@ function polygon(c:C,color:string,...p:number[]){
   c.closePath();c.fillStyle=color;c.fill()
 }
 function monitor(c:C,x:number,y:number,w:number,h:number){
-  c.fillStyle='#141b31';c.fillRect(x-7,y-7,w+14,h+14)
+  const metal=c.createLinearGradient(x,y,x+w*.25,y+h)
+  metal.addColorStop(0,'#718ca3');metal.addColorStop(.16,'#2e4058');metal.addColorStop(.6,'#141b31');metal.addColorStop(1,'#060b1b')
+  c.fillStyle=metal;c.fillRect(x-10,y-10,w+20,h+22)
+  for(const dx of [-6,w+6])for(const dy of [-6,h+6]){
+    c.fillStyle='#070e18';c.fillRect(x+dx-2,y+dy-2,5,5)
+    c.fillStyle='#94b7cc';c.fillRect(x+dx-1,y+dy,3,1)
+  }
   c.fillStyle='#4c6478';c.fillRect(x-3,y-3,w+6,h+6)
   c.fillStyle='#081522';c.fillRect(x,y,w,h)
   for(let i=0;i<h;i+=4){c.fillStyle='#26345447';c.fillRect(x,y+i,w,1)}
 }
 function cockpit(c:C,s:ShipSession,motion:boolean){
   const shake=motion?Math.sin(s.t*66)*s.speed*.004+s.shake*4:0
-  c.save();c.translate(0,shake)
+  c.save();c.translate(motion?-s.vx*.063:0,shake+(motion?s.vy*.038:0))
   for(const side of [-1,1]){
     c.save();c.translate(side<0?0:960,0);c.scale(-side,1)
-    polygon(c,'#080d1a',0,0,261,0,193,37,38,287,0,316)
-    polygon(c,'#35455d',0,4,213,4,153,48,0,255)
-    polygon(c,'#161f33',0,8,192,8,146,40,0,222)
-    polygon(c,'#7394a9',0,252,167,28,183,21,0,270)
+    const glass=c.createLinearGradient(0,275,295,155)
+    glass.addColorStop(0,'#7ad1ff37');glass.addColorStop(1,'#112b4e00')
+    c.fillStyle=glass;c.fillRect(0,0,295,359)
+    c.beginPath();c.moveTo(100,324);c.lineTo(308,0);c.lineTo(321,0);c.lineTo(131,325);c.closePath();c.fill()
     polygon(c,'#12192a',0,302,72,350,310,398,389,565,0,565)
     polygon(c,'#75879c',0,330,303,388,330,407,0,349)
     polygon(c,'#36445a',0,349,310,400,328,503,0,490)
@@ -180,6 +186,15 @@ function pilot(c:C,s:ShipSession,motion:boolean){
   if(msg){
     c.fillStyle='#10182ae5';c.fillRect(303,63,354,31)
     label(c,msg,480,84,15,hazard?amber:mint)
+  }
+  if(!rear){
+    c.save();c.translate(480,237);c.rotate(motion?s.vx*.004:0)
+    c.strokeStyle='#a4ffeb96';c.lineWidth=1
+    for(let j=-2;j<=2;j++)for(const d of [-1,1]){
+      const y=j*31-s.vy*.24
+      c.beginPath();c.moveTo(d*61,y);c.lineTo(d*(j===0?123:90),y);c.lineTo(d*(j===0?123:90),y+5);c.stroke()
+    }
+    c.restore()
   }
   const cx=480,cy=237
   c.strokeStyle='#b2fff4';c.lineWidth=1.5

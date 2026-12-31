@@ -145,8 +145,8 @@ export class ShipSession {
     const target=thrust?(this.z<140?100:this.z<1480?throttle:this.z<1680?102:55):0
     this.speed+=(target-this.speed)*(1-Math.exp(-dt*4.8))
     if(this.speed<.2)this.speed=0
-    this.vx+=(mx*99-this.vx)*(1-Math.exp(-dt*6.5))
-    this.vy+=(my*87-this.vy)*(1-Math.exp(-dt*6.5))
+    this.vx+=(mx*99-this.vx)*(1-Math.exp(-dt*(mx?8.4:11)))
+    this.vy+=(my*87-this.vy)*(1-Math.exp(-dt*(my?8.4:11)))
     this.sx=Math.max(-BOUND_X,Math.min(BOUND_X,this.sx+this.vx*dt))
     this.sy=Math.max(-BOUND_Y,Math.min(BOUND_Y,this.sy+this.vy*dt))
     this.z=Math.min(CORRIDOR_LEN,this.z+this.speed*dt)

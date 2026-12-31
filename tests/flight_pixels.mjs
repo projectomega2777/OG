@@ -2,7 +2,7 @@
 import {readFileSync,writeFileSync} from 'node:fs'
 import {execFileSync} from 'node:child_process'
 import assert from 'node:assert/strict'
-const root='qa-output/flight-20261231/',tag=process.env.TAG||'after'
+const root=(process.env.OG_EVIDENCE||'qa-output/flight-20261231')+'/',tag=process.env.TAG||'after'
 const {bundle,poses}=JSON.parse(readFileSync(root+tag+'/views.json','utf8'))
 const log=readFileSync(root+'before/views.log','utf8')
 const metrics=[]
