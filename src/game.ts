@@ -301,7 +301,7 @@ export class Game{
     this.p.inv=.82;this.p.hit=.22;this.shake=4;this.fx(this.p.x,this.p.y-14,'#ff7162',9);this.sound('hurt')
     if(!this.p.hp)this.fail('Envoy down')
   }
-  fail(reason:string){this.reason=reason;this.status='lost'}
+  fail(reason:string){this.reason=reason;this.status='lost';this.sound('defeat')}
   step(dt:number,i:Input){
     if(this.status!=='active')return
     const s=this.stage,p=this.p

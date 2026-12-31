@@ -54,7 +54,7 @@ test('Command HQ has 3 connected floors with unique layouts, clear stairs, NPCs 
     }
   }
   assert.equal(seenLayouts.size,3)
-  assert.equal(Object.keys(rooms).length,31,'28 prior rooms + 3 Command HQ floors = 31')
+  assert.equal(Object.keys(rooms).length,39,'28 prior + 3 Command HQ floors + 8 Neris = 39')
   // Round-trip climb F1 -> F2 -> F3 -> F2 -> F1 -> exit outside
   const s=chapter.find(x=>x.id==='promise')
   assert.ok(s,'promise stage exists')

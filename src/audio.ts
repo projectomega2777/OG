@@ -1,32 +1,9 @@
 // Original nonmusical Web Audio SFX + subtle cliff ambience + asset-ready music & bilingual voice system.
 // Missing creator music/voice files fall back silently with zero errors and never block gameplay.
 import {musicUrl,voiceUrl,type MusicCue} from './assets.ts'
+import {audioEffects as effects,audioCueList,audioSurfaceFor} from './audioCues.ts'
 import type {Lang} from './save.ts'
-
-const effects:Record<string,[number,number,number,number,OscillatorType?]>={
-  incoming:[270,75,.35,.08,'triangle'],
-  impact:[120,26,.26,.26,'triangle'],
-  fire:[680,111,.085,.12,'square'],
-  dash:[450,50,.18,.2,'triangle'],
-  blade:[920,80,.16,.18,'triangle'],
-  bladeHeavy:[1180,68,.24,.24,'sawtooth'],
-  parry:[1480,2240,.22,.22,'sine'],
-  clang:[520,240,.11,.15,'square'],
-  get:[640,1130,.1,.12,'triangle'],
-  hurt:[158,31,.22,.32,'triangle'],
-  break:[220,33,.21,.28,'triangle'],
-  burst:[345,23,.55,.47,'sawtooth'],
-  ui:[500,702,.055,.1,'triangle'],
-  zoom:[280,440,.14,.10,'sine'],
-  warp:[180,760,.65,.22,'sawtooth'],
-  arrive:[440,880,.28,.18,'sine'],
-  step:[140,70,.04,.04,'triangle'],
-  water:[480,1040,.20,.14,'sine'],
-  parcel:[360,640,.14,.14,'triangle'],
-  inspect:[580,860,.14,.10,'sine'],
-  fracture:[520,62,.58,.30,'sawtooth'],
-  breakHit:[1380,180,.26,.28,'sawtooth']
-}
+export {audioCueList,audioSurfaceFor}
 
 export class Audio {
   ctx?:AudioContext

@@ -9,7 +9,7 @@ import {chart,Render} from './render.ts'
 import {MinimapRenderer} from './minimap.ts'
 import {cinematicLevel} from './impact3d.ts'
 import {renderImpactOverlay} from './impact.ts'
-import {Audio} from './audio.ts'
+import {Audio,audioSurfaceFor} from './audio.ts'
 import {portrait} from './actors.ts'
 import {lines,type Line} from './dialogue.ts'
 import {neighborScenes,beatText,sceneTitle,type CinScene} from './cinematics.ts'
@@ -767,7 +767,7 @@ window.onpointermove=e=>{
 }
 window.onpointerup=window.onpointercancel=()=>{orbiting=false;delete input.mouse}
 window.onblur=()=>{clear();orbiting=false;if(mode==='play')pause()}
-let prev=performance.now(),acc=0,lastHud='',frames=0
+let prev=performance.now(),acc=0,lastHud='',frames=0,lastStepBeat=-1
 function tick(now:number){
   const dt=Math.min(.1,(now-prev)/1000);prev=now;frames++
   if(mode==='play'||mode==='talk'||mode==='cinematic')run.elapsed+=dt
@@ -817,6 +817,17 @@ function tick(now:number){
     }
     if(run.finds.length>found||run.watered.length!==waterCount||run.parcel!==parcelPrev||run.inspected.length!==inspCount)store()
     if(hadBoss!==g.foes.some(e=>e.boss)||hadFoes!==(g.foes.length>0))sound.setMusic(pickCue())
+    if(g.p.hp&&!g.p.dodge&&Math.hypot(g.p.vx,g.p.vy)>28){
+      const beat=Math.floor(g.p.run/Math.PI)
+      if(beat!==lastStepBeat){
+        lastStepBeat=beat
+        if(g.p.sprinting)sound.play('sprintStep')
+        else{
+          const mat=audioSurfaceFor(g.stage.region,g.m.room)
+          sound.play(mat==='wood'?'stepWood':mat==='metal'?'stepMetal':mat==='stone'?'stepStone':'stepGrass')
+        }
+      }
+    }else if(!g.p.run)lastStepBeat=-1
     if(g.observePending){
       g.observePending=false;obsStep=0;show('observe',observePanel(0,opts.lang))
     }else if(g.status==='lost'){

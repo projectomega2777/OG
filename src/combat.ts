@@ -38,7 +38,7 @@ function hit(g:Game,e:Enemy,dmg:number,source:'gun'|'blade'|'burst'|'return',kno
     const dur=e.phase===3?(g.cam.motion?.88:.28):(g.cam.motion?.46:.18)
     e.shift=dur
     g.bossShift={role:e.role as 'warden'|'sentinel',phase:e.phase,t:dur,dur,x:e.x,y:e.y}
-    g.shake=e.phase===3?4.5:3.5;g.fx(e.x,e.y-20,e.role==='warden'?'#6ef6f6':'#ff9c6e',28);g.sound('burst')
+    g.shake=e.phase===3?4.5:3.5;g.fx(e.x,e.y-20,e.role==='warden'?'#6ef6f6':'#ff9c6e',28);g.sound('bossPhase')
     emitImpact(g,'bossShift',e.role as 'warden'|'sentinel',e.x,e.y,fromAngle)
     crossedBossPhase=true
   }
@@ -138,16 +138,19 @@ export function combat(g:Game,i:Input,dt:number){
     const dmg=Math.round(blade.damage*blade.heavyMult)
     const knock=bladeKey==='tonfa'?38:bladeKey==='fists'?32:Math.round(blade.knock*1.65)
     g.slashFx.push({x:p.x,y:p.y,a:p.dir,r:reach,t:.26,max:.26,blade:bladeKey,step:3})
-    g.sound('bladeHeavy');markTut(g,'melee');markTut(g,'combo')
+    markTut(g,'melee');markTut(g,'combo')
+    let hitAny=false
     for(const e of g.foes){
       const d=distance(e,p),inArc=blade.arc>=Math.PI||angleDiff(angle(p,e),p.dir)<=blade.arc/2+.4||d<26
       if(d<reach&&inArc&&visible(g.m,p,e)){
+        hitAny=true
         if(!e.boss)e.charge=0
         e.open=Math.max(e.open,bladeKey==='tonfa'?2.4:bladeKey==='fists'?2.1:1.9)
         const tip=('tipBonus' in blade&&blade.tipBonus&&d>=46)?blade.tipBonus:0
         hit(g,e,dmg+tip,'blade',knock,angle(p,e),2)
       }
     }
+    g.sound(bladeKey==='fists'?(hitAny?'punchHeavy':'punchMiss'):(hitAny?'bladeHeavy':'swordMiss'))
   }else if((i.press.has('strike')||mouseMelee)&&!p.swing){
     const dodgeCounter=p.dodgeCounterT>0&&!p.dodge
     if(dodgeCounter){p.dodgeCounterT=0;slide(g.m,p,Math.cos(p.dir)*12,Math.sin(p.dir)*12)}
@@ -167,10 +170,11 @@ export function combat(g:Game,i:Input,dt:number){
     markTut(g,'melee')
     if(step>=2)markTut(g,'combo')
     g.slashFx.push({x:p.x,y:p.y,a:p.dir,r:reach,t:.22,max:.22,blade:bladeKey,step})
-    g.sound(step===3?'bladeHeavy':'blade')
+    let struckAny=false
     for(const e of g.foes){
       const d=distance(e,p),inArc=blade.arc>=Math.PI||angleDiff(angle(p,e),p.dir)<=blade.arc/2+.35||d<24
       if(d<reach&&inArc&&visible(g.m,p,e)){
+        struckAny=true
         // Close-range timed parry/riposte against charging rusher or guard!
         if(!e.boss&&e.charge>0&&d<44){
           e.charge=0;e.open=1.75;p.stamina=Math.min(100,p.stamina+30)
@@ -187,6 +191,7 @@ export function combat(g:Game,i:Input,dt:number){
         hit(g,e,dmg,'blade',blade.knock*(step===3?1.45:1),angle(p,e),dodgeCounter?2:step)
       }
     }
+    g.sound(bladeKey==='fists'?(struckAny?(step===3?'punchHeavy':'punchHit'):'punchMiss'):(struckAny?(step===3?'bladeHeavy':'blade'):'swordMiss'))
   }
   // Strict progression gate: Envoy Sidearm / ranged fire cannot be bypassed before unlock!
   if(sidearmReady&&(i.held.has('fire')||i.press.has('fire')||mouseFire)&&!p.shot&&!p.dodge&&p.swing<.34){
