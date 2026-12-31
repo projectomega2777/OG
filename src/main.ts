@@ -15,7 +15,8 @@ import {lines,type Line} from './dialogue.ts'
 import {neighborScenes,beatText,sceneTitle,type CinScene} from './cinematics.ts'
 import {read,write,defaults,checkpoint,fresh,actions,clock,preferences,type Action,type Run} from './save.ts'
 import {btn,guide,panel,title,settings,hud,journal,cap,key,armory,designLab,starMapUI,hotbar,scenesPanel,observePanel} from './ui.ts'
-import {Camera,views,otherView} from './camera.ts'
+import {Camera,views} from './camera.ts'
+import {hasTier,unlockedViews,nextUnlockedView,nextLockedViewHint,viewTier,syncRealityUnlocks,migrateReality,tierLabel,tierDesc,tierHint,type RealityTier} from './reality.ts'
 import {StarMapView,currentPlanet,targetStageForPlanet,transitUnlocked,revealedPlanets,planetIds,type PlanetId} from './starmap.ts'
 import {contextualNpcReply,dailySummary,npcGreetings,stagePrereqs} from './daily.ts'
 import {timeOfDay} from './lighting.ts'
@@ -28,6 +29,8 @@ const overlay=document.querySelector<HTMLElement>('#overlay')!,info=document.que
 const hotbarEl=document.querySelector<HTMLElement>('#hotbar')!
 const minimapWrap=document.querySelector<HTMLButtonElement>('#minimap-wrap')!
 const minimapCanvas=document.querySelector<HTMLCanvasElement>('#minimap')!
+const fppReticle=document.querySelector<HTMLElement>('#fpp-reticle')!
+const realityToast=document.querySelector<HTMLElement>('#reality-toast')!
 const fxOverlay=document.querySelector<HTMLCanvasElement>('#fx-overlay')!
 const minimap=new MinimapRenderer()
 const render=new Render(),sound=new Audio(),cinema=new Cinema(),starmap=new StarMapView()
@@ -40,6 +43,35 @@ let mode='title',parent='title',bind:Action|undefined,notice='',timer=0,idx=0,di
 let smCanvas:HTMLCanvasElement|null=null
 let activeCin:CinScene|null=null,cinTime=0,cinBeatIdx=-1,cinReturn='play',cinCam=new Camera('cinematic')
 let obsStep=0
+let toastTimer=0,toastTier:RealityTier|null=null
+function effectiveView(){
+  const want=opts.camera
+  if(hasTier(run?.reality,viewTier(want)))return want
+  const list=unlockedViews(run?.reality)
+  return list[list.length-1]||'exploration'
+}
+function effectivePack():'classic'|'realistic'{
+  return hasTier(run?.reality,'realistic3d')?opts.texPack3d:'classic'
+}
+function hideRealityToast(){toastTier=null;toastTimer=0;realityToast.hidden=true}
+function showRealityToast(tier:RealityTier){
+  toastTier=tier;toastTimer=7.5
+  const s=t(opts.lang),canSwitch=!g?.foes.length
+  realityToast.innerHTML=`<div><b>◆ ${s.realityUnlocked}</b><span>${tierLabel(tier,opts.lang)} — ${tierDesc(tier,opts.lang)}</span></div>`+
+    (canSwitch?`<button type="button" class="primary" data-toast="try">${s.realityTryNow}</button>`:'')+
+    `<button type="button" data-toast="dismiss">${s.realityDismiss}</button>`
+  realityToast.hidden=false
+}
+realityToast.onclick=e=>{
+  e.stopPropagation()
+  const act=(e.target as Element).closest('button')?.getAttribute('data-toast')
+  if(act==='try'&&toastTier){
+    const tier=toastTier;hideRealityToast()
+    if(tier==='cinematic25d'){opts.camera='cinematic';apply()}
+    else if(tier==='voxel3d'){opts.camera='retro3d';apply()}
+    else if(tier==='realistic3d'){opts.camera='retro3d';opts.texPack3d='realistic';apply()}
+  }else if(act==='dismiss')hideRealityToast()
+}
 
 function unlockedSlots():WeaponSlot[]{
   return weaponSlots.filter(s=>s==='sidearm'||run.unlockedBlades.includes(s))
@@ -118,22 +150,31 @@ function apply(){
   sound.syncLevels()
   document.querySelector('#game')!.classList.toggle('large',opts.large)
   const shortcut=key(opts.keys.camera)
-  const nextV=otherView(opts.camera)
+  const curV=effectiveView()
+  const nextV=nextUnlockedView(curV,run?.reality)
+  const canMore=unlockedViews(run?.reality).length>1
   const badge:Record<typeof nextV,string>={exploration:'↔ 2D',cinematic:'↔ 2.5D',retro3d:'↔ 3D'}
-  cameraButton.querySelector('span')!.textContent=locView(opts.lang,opts.camera,views[opts.camera])
-  cameraButton.querySelector('small')!.textContent=badge[nextV]
+  cameraButton.querySelector('span')!.textContent=locView(opts.lang,curV,views[curV])
+  cameraButton.querySelector('small')!.textContent=canMore?badge[nextV]:'🔒'
   cameraButton.querySelector('kbd')!.textContent=shortcut
-  cameraButton.title=s.switchTo+' '+locView(opts.lang,nextV,views[nextV])+' ('+shortcut+')'
-  if(opts.camera==='retro3d')cameraButton.title+=opts.lang==='hi'?' · [ ] घुमाएँ · + − ज़ूम · R रीसेट':' · [ ] Orbit · + − Zoom · R Reset'
-  cameraButton.setAttribute('aria-label',s.cameraAria+', '+locView(opts.lang,opts.camera,views[opts.camera])+'. '+s.switchTo+' '+locView(opts.lang,nextV,views[nextV]))
+  cameraButton.title=canMore?(s.switchTo+' '+locView(opts.lang,nextV,views[nextV])+' ('+shortcut+')'):(nextLockedViewHint(run?.reality,opts.lang)||'')
+  if(curV==='retro3d'){
+    const pMode=hasTier(run?.reality,'voxel3d')?opts.persp3d:'third'
+    cameraButton.title+=pMode==='first'?(opts.lang==='hi'?' · FPP · V से बदलें · [ ] घुमाएँ':' · FPP · V toggle · [ ] Turn'):(opts.lang==='hi'?' · V FPP · [ ] घुमाएँ · + − ज़ूम · R रीसेट':' · V FPP · [ ] Orbit · + − Zoom · R Reset')
+  }
+  cameraButton.setAttribute('aria-label',s.cameraAria+', '+locView(opts.lang,curV,views[curV]))
   cameraButton.setAttribute('aria-keyshortcuts',shortcut)
+  const effPersp=hasTier(run?.reality,'voxel3d')?opts.persp3d:'third'
   if(g){
-    g.cam.mode=opts.camera;g.cam.autoFollow3d=opts.autoFollow3d;g.cam.followSmooth=opts.followSmooth
+    g.cam.mode=curV;g.cam.autoFollow3d=opts.autoFollow3d;g.cam.followSmooth=opts.followSmooth
+    g.cam.persp3d=effPersp;g.cam.fov3d=opts.fov3d;g.cam.comfort3d=opts.comfort3d
     g.trailOn=opts.guideTrail;g.impactFrames=opts.impactFrames;g.fractureFx=opts.fractureFx;g.fracture3d=opts.fracture3d
   }
-  render.r3d.texPack=opts.texPack3d
+  const effPack=effectivePack()
+  render.r3d.texPack=effPack
   render.r3d.texQuality=opts.quality
   render.world3d.classList.toggle('realistic',render.r3d.effectivePack==='realistic')
+  fppReticle.hidden=!(mode==='play'&&curV==='retro3d'&&effPersp==='first')
   minimapWrap.hidden=mode!=='play'||!opts.minimap
   minimapWrap.classList.toggle('md',opts.minimapSize==='md')
   minimapWrap.setAttribute('aria-label',s.minimapAria)
@@ -142,17 +183,36 @@ function apply(){
   updateHotbar()
 }
 function switchCamera(){
-  opts.camera=otherView(opts.camera)
+  const curV=effectiveView()
+  const list=unlockedViews(run?.reality)
+  if(list.length<=1){
+    const hintMsg=nextLockedViewHint(run?.reality,opts.lang)
+    if(g&&hintMsg)g.info(hintMsg)
+    return
+  }
+  const nextV=nextUnlockedView(curV,run?.reality)
+  opts.camera=nextV
   apply()
-  if(opts.camera==='retro3d'&&!render.is3DAvailable&&g){
+  if(nextV==='retro3d'&&!render.is3DAvailable&&g){
     g.info(opts.lang==='hi'?'3D उपलब्ध नहीं · 2D फ़ॉलबैक चालू':'3D unavailable · Canvas fallback active')
   }
+}
+function toggleFpp(){
+  if(!hasTier(run?.reality,'voxel3d')){
+    if(g)g.info(tierLabel('voxel3d',opts.lang)+' · '+tierHint('voxel3d',opts.lang))
+    sound.play('clang');return
+  }
+  opts.persp3d=opts.persp3d==='first'?'third':'first'
+  if(opts.persp3d==='first'&&effectiveView()!=='retro3d')opts.camera='retro3d'
+  apply()
+  if(g)g.info(t(opts.lang).perspLevels[opts.persp3d])
+  sound.play('ui')
 }
 function toggleLang(){
   opts.lang=opts.lang==='en'?'hi':'en'
   apply()
   if(mode==='title')home()
-  else if(mode==='settings')show('settings',settings(opts,bind))
+  else if(mode==='settings')show('settings',settings(opts,bind,run))
   else if(mode==='guide')show('guide',guide(opts))
   else if(mode==='designlab')show('designlab',designLab(opts))
   else if(mode==='armory')show('armory',armory(run,opts))
@@ -176,7 +236,10 @@ function show(state:string,html=''){
   document.querySelector<HTMLElement>('#game')!.dataset.mode=state
   cameraButton.hidden=state!=='play'
   hotbarEl.hidden=state!=='play'
+  fppReticle.hidden=!(state==='play'&&effectiveView()==='retro3d'&&hasTier(run?.reality,'voxel3d')&&opts.persp3d==='first')
   minimapWrap.hidden=state!=='play'||!opts.minimap
+  if(state!=='play')realityToast.hidden=true
+  else if(toastTier)realityToast.hidden=false
   const sameMode=state===mode
   const prevScroll=sameMode?overlay.querySelector<HTMLElement>('.panel-scroll')?.scrollTop??0:0
   const prevFocus=sameMode?(document.activeElement as HTMLElement|null)?.getAttribute('data-do')||null:null
@@ -194,7 +257,10 @@ function show(state:string,html=''){
 }
 function home(){show('title',title(save,opts))}
 function store(){save=structuredClone(run);write('run',save)}
-function load(retry=false,camera=new Camera(opts.camera)){
+function load(retry=false,camera=new Camera(effectiveView())){
+  run.reality=migrateReality(run.reality,run.stage,run.done)
+  const effV=effectiveView()
+  camera.mode=effV
   const stage=allStages.find(s=>s.id===run.stage)!
   const revive=retry&&g?.p.hp===0
   const settling=g?.cam===camera?g.fallen:[]
@@ -204,10 +270,15 @@ function load(retry=false,camera=new Camera(opts.camera)){
   g.trailOn=opts.guideTrail
   g.cam.autoFollow3d=opts.autoFollow3d
   g.cam.followSmooth=opts.followSmooth
+  g.cam.persp3d=hasTier(run.reality,'voxel3d')?opts.persp3d:'third'
+  g.cam.fov3d=opts.fov3d;g.cam.comfort3d=opts.comfort3d
   g.impactFrames=opts.impactFrames
   g.fractureFx=opts.fractureFx
   g.fracture3d=opts.fracture3d
+  render.r3d.texPack=effectivePack()
+  render.world3d.classList.toggle('realistic',render.r3d.effectivePack==='realistic')
   lastHud=""
+  apply()
   if(run.board){board();return}
   if(retry)notice=t(opts.lang).checkpointRestored
   beat(retry?undefined:stage.intro,()=>show('play'))
@@ -227,6 +298,7 @@ function start(r:Run){
   run.watchtowerChecked??=false
   run.supplies??=[]
   run.inspected??=[]
+  run.reality=migrateReality(r.reality,r.stage,r.done)
   notice='';store();load()
 }
 function beat(b:Beat|undefined,next:()=>void){
@@ -429,7 +501,9 @@ function progress(){
     run.room=next.spawn?(next.arrival||''):g.m.room
     const destPlanet=currentPlanet(next.id)
     if(!run.visited.includes(destPlanet))run.visited.push(destPlanet)
+    const gained=syncRealityUnlocks(run.reality,next.id,run.done)
     store();load(false,next.spawn?undefined:g.cam)
+    if(gained.length)showRealityToast(gained[gained.length-1])
   }else{
     run.done=true;store()
     const k=run.hard?'best-hard':'best'
@@ -538,17 +612,18 @@ function doAction(id:string){
   else if(id==='credits')show('credits',panel('OG   /   Chapter 01',ui.credits,'<p>'+ui.creditsBody+'</p><p>'+ui.creditsFonts+'</p>'+btn('back',ui.back,true)))
   else if(id==='full'){void (document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()).catch(()=>{})}
   else if(id==='mute'){opts.muted=!opts.muted;apply();home()}
-  else if(id==='settings'){parent=mode;show('settings',settings(opts))}
+  else if(id==='settings'){parent=mode;show('settings',settings(opts,undefined,run))}
   else if(mode==='settings'){
     if(id.startsWith('key-'))bind=id.slice(4) as Action
     else if(id==='defaults'){opts=structuredClone(defaults);bind=undefined}
     else if(id==='quality')opts.quality=(opts.quality+1)%3
-    else if(id==='camera')opts.camera=otherView(opts.camera)
-    else if(id==='texPack3d')opts.texPack3d=opts.texPack3d==='classic'?'realistic':'classic'
+    else if(id==='camera')opts.camera=nextUnlockedView(effectiveView(),run?.reality)
+    else if(id==='persp3d'){if(hasTier(run?.reality,'voxel3d'))opts.persp3d=opts.persp3d==='first'?'third':'first'}
+    else if(id==='texPack3d'){if(hasTier(run?.reality,'realistic3d'))opts.texPack3d=opts.texPack3d==='classic'?'realistic':'classic'}
     else if(id==='minimapSize')opts.minimapSize=opts.minimapSize==='sm'?'md':'sm'
     else if(id==='followSmooth')opts.followSmooth=(opts.followSmooth+1)%3
-    else if(id==='type'||id==='motion'||id==='assist'||id==='large'||id==='muted'||id==='guideTrail'||id==='minimap'||id==='autoFollow3d'||id==='impactFrames'||id==='cinematics'||id==='fractureFx'||id==='fracture3d')opts[id]=!opts[id]
-    apply();show('settings',settings(opts,bind))
+    else if(id==='type'||id==='motion'||id==='assist'||id==='large'||id==='muted'||id==='guideTrail'||id==='minimap'||id==='autoFollow3d'||id==='impactFrames'||id==='cinematics'||id==='fractureFx'||id==='fracture3d'||id==='comfort3d')opts[id]=!opts[id]
+    apply();show('settings',settings(opts,bind,run))
   }
 }
 overlay.onclick=e=>{
@@ -558,10 +633,12 @@ overlay.onclick=e=>{
 }
 overlay.oninput=e=>{
   const el=e.target as HTMLInputElement
-  const field=el.dataset.vol as 'volume'|'musicVol'|'voiceVol'|undefined
+  const field=el.dataset.vol as 'volume'|'musicVol'|'voiceVol'|'fov3d'|'sens3d'|undefined
   const v=Number(el.value)
   if(field==='musicVol'){opts.musicVol=v;el.parentElement!.firstChild!.textContent=t(opts.lang).music+' '+v+'%'}
   else if(field==='voiceVol'){opts.voiceVol=v;el.parentElement!.firstChild!.textContent=t(opts.lang).voice+' '+v+'%'}
+  else if(field==='fov3d'){opts.fov3d=Math.max(62,Math.min(98,Math.round(v)));el.parentElement!.firstChild!.textContent=t(opts.lang).fov3d+' '+opts.fov3d+'°'}
+  else if(field==='sens3d'){opts.sens3d=Math.max(0.4,Math.min(2,Math.round(v)/10));el.parentElement!.firstChild!.textContent=t(opts.lang).sens3d+' '+opts.sens3d.toFixed(1)+'×'}
   else{opts.volume=v;el.parentElement!.firstChild!.textContent=t(opts.lang).sfx+' '+v+'%'}
   apply()
 }
@@ -578,7 +655,7 @@ window.onkeydown=e=>{
       if(a)opts.keys[a]=opts.keys[bind]
       opts.keys[bind]=code;bind=undefined;apply()
     }
-    show('settings',settings(opts,bind));return
+    show('settings',settings(opts,bind,run));return
   }
   if(mode==='clip'){cinema.skip();return}
   if(mode==='cinematic'){
@@ -613,6 +690,7 @@ window.onkeydown=e=>{
     else if(a==='map')atlas()
     else if(a==='starmap')openStarMap('play')
     else if(a==='camera')cameraButton.click()
+    else if(code==='KeyV'&&!a)toggleFpp()
     else if(code==='BracketLeft'&&g.cam.mode==='retro3d')g.cam.orbit(-0.35)
     else if(code==='BracketRight'&&g.cam.mode==='retro3d')g.cam.orbit(0.35)
     else if(code==='KeyR'&&g.cam.mode==='retro3d')g.cam.resetYaw()
@@ -640,7 +718,7 @@ window.onkeydown=e=>{
 }
 window.onkeyup=e=>{const a=action(e.code);if(a)input.held.delete(a)}
 const gameEl=document.querySelector<HTMLElement>('#game')!
-let orbiting=false,orbitX=0
+let orbiting=false,orbitX=0,orbitY=0
 function aim(e:PointerEvent){
   const r=gameEl.getBoundingClientRect()
   input.mouse={x:(e.clientX-r.x)/r.width,y:(e.clientY-r.y)/r.height}
@@ -648,7 +726,8 @@ function aim(e:PointerEvent){
 const onDown=(e:PointerEvent)=>{
   if(mode!=='play')return
   sound.unlock()
-  if(e.button===2&&g?.cam.mode==='retro3d'){orbiting=true;orbitX=e.clientX;return}
+  if(e.button===2&&g?.cam.mode==='retro3d'){orbiting=true;orbitX=e.clientX;orbitY=e.clientY;return}
+  if(g?.cam.mode==='retro3d'&&g.cam.persp3d==='first'){input.mouse={x:0.5,y:0.5};return}
   aim(e)
 }
 render.c.canvas.onpointerdown=onDown
@@ -656,11 +735,14 @@ render.world3d.onpointerdown=onDown
 gameEl.oncontextmenu=e=>{if(mode==='play'&&g?.cam.mode==='retro3d')e.preventDefault()}
 window.onpointermove=e=>{
   if(orbiting&&g?.cam.mode==='retro3d'){
-    g.cam.orbit((e.clientX-orbitX)*0.008)
-    orbitX=e.clientX
+    const dx=(e.clientX-orbitX)*0.008*opts.sens3d
+    const dy=(e.clientY-orbitY)*0.006*opts.sens3d
+    if(g.cam.persp3d==='first')g.cam.lookFpp(dx,-dy)
+    else g.cam.orbit(dx)
+    orbitX=e.clientX;orbitY=e.clientY
     return
   }
-  if(input.mouse)aim(e)
+  if(input.mouse&&!(g?.cam.mode==='retro3d'&&g.cam.persp3d==='first'))aim(e)
 }
 window.onpointerup=window.onpointercancel=()=>{orbiting=false;delete input.mouse}
 window.onblur=()=>{clear();orbiting=false;if(mode==='play')pause()}
@@ -681,6 +763,7 @@ function tick(now:number){
     )
   }
   if(mode==='play'){
+    if(toastTimer>0){toastTimer-=dt;if(toastTimer<=0)hideRealityToast()}
     g.assist=opts.assist;g.trailOn=opts.guideTrail;g.impactFrames=opts.impactFrames;g.fractureFx=opts.fractureFx;g.fracture3d=opts.fracture3d;acc+=dt
     g.cam.motion=opts.motion&&!reducedMotion.matches
     g.cam.autoFollow3d=opts.autoFollow3d;g.cam.followSmooth=opts.followSmooth
@@ -768,6 +851,7 @@ if(location.search.includes('qa=1')){
     cam:g&&{...g.cam,view3d:g.cam.view3d?{eye:[...g.cam.view3d.eye],target:[...g.cam.view3d.target],yaw:g.cam.view3d.yaw,pitch:g.cam.view3d.pitch,dist:g.cam.view3d.dist}:undefined},
     render3d:{available:render.is3DAvailable,active:!render.world3d.hidden,w:render.world3d.width,h:render.world3d.height,frames:render.r3d.frameCount,texPack:render.r3d.effectivePack,texQuality:opts.quality,texCache:render.r3d.texCacheSize},
     texPack3d:opts.texPack3d,
+    reality:{unlocked:[...run.reality.unlocked],persp3d:g?.cam.persp3d||'third',fov3d:opts.fov3d,sens3d:opts.sens3d,comfort3d:opts.comfort3d},
     target:g&&{...g.target},
     path:g?.path.map(p=>[...p]),focus:g?.focus,zone:g?.stage.region,room:g?.m.room,bolts:g?.bolts.map(b=>({...b})),
     foes:g?.foes.map(e=>({...e})),t:g?.t,run:structuredClone(run),line:dialogue[idx]?.id,energy:g?.energy,

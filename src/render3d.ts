@@ -872,6 +872,23 @@ export class Render3D {
 
   // Draws articulated low-poly NICRIS with violet cape, heraldic diamond crest, silver hair streak & cyan Iris prism!
   private emitHero(g:Game,t:number,motion:boolean){
+    if(g.cam.mode==='retro3d'&&g.cam.persp3d==='first'){
+      // First-person view hides hero head/torso/cape to prevent near-plane clipping, showing only
+      // a subtle lower-right wrist Iris prism + equipped weapon hint reacting to swing and walk.
+      const anim=heroAnim(g,motion),p=g.p,u=this.dynUnlit,d=this.dyn
+      const yaw=g.cam.yaw,swing=anim.pose==='strike'?Math.sin(anim.progress*Math.PI):0
+      const bob=motion&&!g.cam.comfort3d?Math.sin(p.run||0)*(p.sprinting?1.2:0.55):0
+      const fwdX=Math.cos(yaw),fwdZ=Math.sin(yaw),rgtX=-fwdZ,rgtZ=fwdX
+      const hx=p.x+fwdX*(10+swing*6)+rgtX*(6-swing*3)
+      const hy=23+bob-swing*2.2
+      const hz=p.y+fwdZ*(10+swing*6)+rgtZ*(6-swing*3)
+      const bladeHex=blades[g.run.loadout?.blade||'pulse'].color
+      d.obox(hx,hy,hz,yaw-swing*.65,0,0,0,1.6,1.6,g.run.activeWeapon==='sidearm'?5.5:11,hexRGB('#302634'))
+      u.obox(hx+fwdX*4,hy+.8,hz+fwdZ*4,yaw-swing*.65,0,0,0,1.1,1.1,g.run.activeWeapon==='sidearm'?2.5:8.5,hexRGB(bladeHex))
+      // Left wrist cyan Iris companion prism
+      u.diamond(p.x+fwdX*8.5-rgtX*5.6,23.2+bob*.7+Math.sin(t*3)*.35,p.y+fwdZ*8.5-rgtZ*5.6,1.1,hexRGB('#5cf6f4'))
+      return
+    }
     const p=g.p,d=this.dyn,u=this.dynUnlit
     const style=coats[g.run.loadout?.look||'envoy']
     const cloth=hexRGB(p.hit&&p.hp?'#f5948c':style.cloth)

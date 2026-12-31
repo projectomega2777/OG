@@ -1,6 +1,7 @@
 import {chapter,allStages,medals,type Region,type XY} from './data.ts'
 import {bladeKeys,weaponSlots,standard,type BladeKey,type Loadout,type WeaponSlot} from './equipment.ts'
 import type {View} from './camera.ts'
+import {freshReality,migrateReality,type RealityState} from './reality.ts'
 export type Lang='en'|'hi'
 export const defaultKeys={left:'KeyA',right:'KeyD',up:'KeyW',down:'KeyS',sprint:'ShiftLeft',dash:'Space',fire:'KeyJ',strike:'KeyK',heavy:'KeyL',special:'KeyU',act:'KeyE',burst:'KeyF',map:'KeyM',camera:'KeyC',starmap:'KeyG'}
 export type Action=keyof typeof defaultKeys
@@ -13,6 +14,8 @@ export const defaults={
   impactFrames:true,
   cinematics:true,fractureFx:false,fracture3d:false,
   texPack3d:'classic' as 'classic'|'realistic',
+  persp3d:'third' as 'third'|'first',
+  fov3d:78,sens3d:1,comfort3d:false,
   camera:'exploration' as View,lang:'en' as Lang,keys:{...defaultKeys}
 }
 export type Settings=typeof defaults
@@ -32,6 +35,12 @@ export function preferences(saved:Partial<Settings>):Settings{
   if(typeof opts.fractureFx!=='boolean')opts.fractureFx=false
   if(typeof opts.fracture3d!=='boolean')opts.fracture3d=false
   if(opts.texPack3d!=='classic'&&opts.texPack3d!=='realistic')opts.texPack3d='classic'
+  if(opts.persp3d!=='third'&&opts.persp3d!=='first')opts.persp3d='third'
+  if(!Number.isFinite(opts.fov3d))opts.fov3d=78
+  opts.fov3d=Math.max(62,Math.min(98,Math.round(opts.fov3d)))
+  if(!Number.isFinite(opts.sens3d))opts.sens3d=1
+  opts.sens3d=Math.max(0.4,Math.min(2,Math.round(opts.sens3d*10)/10))
+  if(typeof opts.comfort3d!=='boolean')opts.comfort3d=false
   if(!Number.isFinite(opts.volume))opts.volume=defaults.volume
   if(!Number.isFinite(opts.musicVol))opts.musicVol=defaults.musicVol
   if(!Number.isFinite(opts.voiceVol))opts.voiceVol=defaults.voiceVol
@@ -69,7 +78,8 @@ export function fresh(hard=false){
     unlockedBlades:['pulse'] as BladeKey[],visited:['aven'] as Region[],
     activeWeapon:'sidearm' as WeaponSlot,seenScenes:[] as string[],tasks:[] as string[],
     tutSteps:[] as string[],watered:[] as string[],parcel:'none' as 'none'|'carried'|'bram'|'tala',
-    observed:false,watchtowerChecked:false,supplies:[] as string[],inspected:[] as string[]}
+    observed:false,watchtowerChecked:false,supplies:[] as string[],inspected:[] as string[],
+    reality:freshReality() as RealityState}
 }
 export type Run=ReturnType<typeof fresh>
 
@@ -103,6 +113,7 @@ export function checkpoint():Run|null{
   r.watchtowerChecked=Boolean(r.watchtowerChecked)
   r.supplies=Array.isArray(r.supplies)?r.supplies:[]
   r.inspected=Array.isArray(r.inspected)?r.inspected:[]
+  r.reality=migrateReality(r.reality,r.stage,Boolean(r.done))
   return r
 }
 export function clock(time:number){
