@@ -17,36 +17,85 @@ export function visible(m:World,p:Pt,q:Pt,r=2){
   }
   return true
 }
-// Cached walkability per district. Used for the map trail, escorts and pursuit.
+// Cached walkability per district + pooled stamped A* (zero per-call allocations).
+// Used for the map trail, escorts and pursuit.
 const grids=new WeakMap<World,Uint8Array>()
+let poolSize=0,stamp=0
+let prevPool=new Int32Array(0),seenPool=new Int32Array(0),closedPool=new Int32Array(0)
+let gPool=new Float32Array(0),heapIdx=new Int32Array(0),heapF=new Float32Array(0)
+function ensurePools(n:number){
+  if(n>poolSize){
+    poolSize=n
+    prevPool=new Int32Array(n);seenPool=new Int32Array(n);closedPool=new Int32Array(n)
+    gPool=new Float32Array(n);heapIdx=new Int32Array(n);heapF=new Float32Array(n)
+  }
+  if(++stamp>=0x7fffffff){stamp=1;seenPool.fill(0);closedPool.fill(0)}
+}
 export function route(m:World,from:Pt,to:Pt):XY[]{
   if(visible(m,from,to,9))return [[to.x,to.y]]
-  const size=12,w=Math.ceil(m.w/size),h=Math.ceil(m.h/size)
-  const pack=(x:number,y:number)=>Math.round(x/size)+Math.round(y/size)*w
-  const x=(i:number)=>i%w*size,y=(i:number)=>Math.floor(i/w)*size
+  const size=12,w=Math.ceil(m.w/size),h=Math.ceil(m.h/size),len=w*h
+  const pack=(x:number,y:number)=>Math.max(0,Math.min(w-1,Math.round(x/size)))+Math.max(0,Math.min(h-1,Math.round(y/size)))*w
+  const gx=(i:number)=>(i%w)*size,gy=(i:number)=>Math.floor(i/w)*size
   let grid=grids.get(m)
   if(!grid){
-    grid=new Uint8Array(w*h)
-    for(let i=0;i<grid.length;i++)grid[i]=m.solid(x(i),y(i),10)?0:1
+    grid=new Uint8Array(len)
+    for(let i=0;i<len;i++)grid[i]=m.solid(gx(i),gy(i),10)?0:1
     grids.set(m,grid)
   }
+  ensurePools(len)
+  const st=stamp
   const seed=pack(from.x,from.y),target=pack(to.x,to.y)
-  const prev=new Int32Array(grid.length).fill(-1),queue=new Int32Array(grid.length)
-  let best=seed,dBest=Infinity,n=0
+  const tx=target%w,ty=Math.floor(target/w)
+  let hLen=0
+  const push=(idx:number,f:number)=>{
+    let i=hLen++
+    while(i>0){
+      const p=(i-1)>>1
+      if(heapF[p]<=f)break
+      heapIdx[i]=heapIdx[p];heapF[i]=heapF[p];i=p
+    }
+    heapIdx[i]=idx;heapF[i]=f
+  }
+  const pop=()=>{
+    const out=heapIdx[0],last=heapIdx[--hLen],lf=heapF[hLen]
+    let i=0
+    while(true){
+      let c=i*2+1;if(c>=hLen)break
+      if(c+1<hLen&&heapF[c+1]<heapF[c])c++
+      if(heapF[c]>=lf)break
+      heapIdx[i]=heapIdx[c];heapF[i]=heapF[c];i=c
+    }
+    if(hLen>0){heapIdx[i]=last;heapF[i]=lf}
+    return out
+  }
+  let best=seed,dBest=Infinity
   for(let row=-2;row<=2;row++)for(let col=-2;col<=2;col++){
     const a=seed+row*w+col
-    if(grid[a]&&visible(m,from,{x:x(a),y:y(a)},6)){queue[n++]=a;prev[a]=-2}
+    if(a>=0&&a<len&&grid[a]&&seenPool[a]!==st&&visible(m,from,{x:gx(a),y:gy(a)},6)){
+      seenPool[a]=st;prevPool[a]=-2;gPool[a]=0
+      push(a,(Math.abs(tx-a%w)+Math.abs(ty-Math.floor(a/w)))*1.15)
+    }
   }
-  for(let k=0;k<n;k++){
-    const a=queue[k],d=(to.x-x(a))**2+(to.y-y(a))**2
+  if(!hLen&&seed>=0&&seed<len){seenPool[seed]=st;prevPool[seed]=-2;gPool[seed]=0;push(seed,0)}
+  while(hLen>0){
+    const a=pop()
+    if(closedPool[a]===st)continue
+    closedPool[a]=st
+    const ax=a%w,ay=Math.floor(a/w)
+    const d=(tx-ax)*(tx-ax)+(ty-ay)*(ty-ay)
     if(d<dBest){best=a;dBest=d}
     if(a===target)break
-    for(const b of [a-1,a+1,a-w,a+w])if(grid[b]&&prev[b]===-1){
-      prev[b]=a;queue[n++]=b
+    const ng=gPool[a]+1
+    for(const b of [a-1,a+1,a-w,a+w]){
+      if(b<0||b>=len||!grid[b]||closedPool[b]===st)continue
+      if(seenPool[b]!==st||ng<gPool[b]){
+        seenPool[b]=st;prevPool[b]=a;gPool[b]=ng
+        push(b,ng+(Math.abs(tx-b%w)+Math.abs(ty-Math.floor(b/w)))*1.15)
+      }
     }
   }
   const path:XY[]=[]
-  for(let i=best;i>=0;i=prev[i])path.push([x(i),y(i)])
+  for(let i=best;i>=0;i=prevPool[i])path.push([gx(i),gy(i)])
   path.reverse()
   if(!m.solid(to.x,to.y,7))path.push([to.x,to.y])
   let end=0

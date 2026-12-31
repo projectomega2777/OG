@@ -665,6 +665,26 @@ export class Render3D {
   private sun?:SunTarget
   private shadowProg?:WebGLProgram
   private noShadow=false
+  private uCache=new WeakMap<WebGLProgram,Map<string,WebGLUniformLocation|null>>()
+  private aCache=new WeakMap<WebGLProgram,[number,number,number,number]>()
+  private vpBuf=new Float32Array(16)
+  private visChunks:GpuChunk[]=[]
+  private uLoc(prog:WebGLProgram,name:string):WebGLUniformLocation|null{
+    let map=this.uCache.get(prog)
+    if(!map){map=new Map();this.uCache.set(prog,map)}
+    let loc=map.get(name)
+    if(loc===undefined){loc=this.gl!.getUniformLocation(prog,name);map.set(name,loc)}
+    return loc
+  }
+  private aLocs(prog:WebGLProgram):[number,number,number,number]{
+    let hit=this.aCache.get(prog)
+    if(!hit){
+      const gl=this.gl!
+      hit=[gl.getAttribLocation(prog,'aPos'),gl.getAttribLocation(prog,'aNorm'),gl.getAttribLocation(prog,'aUv'),gl.getAttribLocation(prog,'aCol')]
+      this.aCache.set(prog,hit)
+    }
+    return hit
+  }
   private skyQuad!:WebGLBuffer
   private dynBuf!:WebGLBuffer
   private capeBuf!:WebGLBuffer
@@ -816,9 +836,9 @@ export class Render3D {
         gl.activeTexture(gl.TEXTURE0)
         target.begin(size)
         gl.useProgram(prog)
-        gl.uniformMatrix4fv(gl.getUniformLocation(prog,'uViewProj'),false,matrix)
-        const cut=gl.getUniformLocation(prog,'uCut')
-        gl.uniform1i(gl.getUniformLocation(prog,'uTex'),0)
+        gl.uniformMatrix4fv(this.uLoc(prog,'uViewProj'),false,matrix)
+        const cut=this.uLoc(prog,'uCut')
+        gl.uniform1i(this.uLoc(prog,'uTex'),0)
         const draw=(batches:Map<TexKey,GpuMesh>)=>{
           for(const [k,mesh] of batches){
             const alpha=CUTOUT_KEYS.has(k)
@@ -852,18 +872,15 @@ export class Render3D {
     gl.activeTexture(gl.TEXTURE0)
     for(const prog of [this.groundProg,this.worldProg,this.dynProg]){
       gl.useProgram(prog)
-      gl.uniform1i(gl.getUniformLocation(prog,'uDepth'),3)
-      gl.uniform1f(gl.getUniformLocation(prog,'uPixel'),size?1/size:0)
-      gl.uniformMatrix4fv(gl.getUniformLocation(prog,'uLight'),false,matrix)
+      gl.uniform1i(this.uLoc(prog,'uDepth'),3)
+      gl.uniform1f(this.uLoc(prog,'uPixel'),size?1/size:0)
+      gl.uniformMatrix4fv(this.uLoc(prog,'uLight'),false,matrix)
     }
   }
 
   private bindAttrib(prog:WebGLProgram){
     const gl=this.gl!,stride=VSTRIDE*4
-    const aPos=gl.getAttribLocation(prog,'aPos')
-    const aNorm=gl.getAttribLocation(prog,'aNorm')
-    const aUv=gl.getAttribLocation(prog,'aUv')
-    const aCol=gl.getAttribLocation(prog,'aCol')
+    const [aPos,aNorm,aUv,aCol]=this.aLocs(prog)
     if(aPos>=0){gl.enableVertexAttribArray(aPos);gl.vertexAttribPointer(aPos,3,gl.FLOAT,false,stride,0)}
     if(aNorm>=0){gl.enableVertexAttribArray(aNorm);gl.vertexAttribPointer(aNorm,3,gl.FLOAT,false,stride,12)}
     if(aUv>=0){gl.enableVertexAttribArray(aUv);gl.vertexAttribPointer(aUv,2,gl.FLOAT,false,stride,24)}
@@ -1807,53 +1824,53 @@ export class Render3D {
     gl.disable(gl.CULL_FACE)
     gl.useProgram(this.skyProg)
     gl.bindBuffer(gl.ARRAY_BUFFER,this.skyQuad)
-    const sa=gl.getAttribLocation(this.skyProg,'aPos')
+    const sa=this.aLocs(this.skyProg)[0]
     gl.enableVertexAttribArray(sa);gl.vertexAttribPointer(sa,2,gl.FLOAT,false,0,0)
-    gl.uniform3fv(gl.getUniformLocation(this.skyProg,'uZenith'),pal.zenith)
-    gl.uniform3fv(gl.getUniformLocation(this.skyProg,'uMid'),pal.mid)
-    gl.uniform3fv(gl.getUniformLocation(this.skyProg,'uHorizon'),pal.horizon)
-    gl.uniform3fv(gl.getUniformLocation(this.skyProg,'uCloudHi'),pal.cloudHi)
-    gl.uniform3fv(gl.getUniformLocation(this.skyProg,'uCloudLo'),pal.cloudLo)
-    gl.uniform1f(gl.getUniformLocation(this.skyProg,'uYaw'),cam3d.yaw)
-    gl.uniform1f(gl.getUniformLocation(this.skyProg,'uPitch'),cam3d.pitch)
-    gl.uniform1f(gl.getUniformLocation(this.skyProg,'uTime'),t)
-    gl.uniform1f(gl.getUniformLocation(this.skyProg,'uStars'),pal.stars)
+    gl.uniform3fv(this.uLoc(this.skyProg,'uZenith'),pal.zenith)
+    gl.uniform3fv(this.uLoc(this.skyProg,'uMid'),pal.mid)
+    gl.uniform3fv(this.uLoc(this.skyProg,'uHorizon'),pal.horizon)
+    gl.uniform3fv(this.uLoc(this.skyProg,'uCloudHi'),pal.cloudHi)
+    gl.uniform3fv(this.uLoc(this.skyProg,'uCloudLo'),pal.cloudLo)
+    gl.uniform1f(this.uLoc(this.skyProg,'uYaw'),cam3d.yaw)
+    gl.uniform1f(this.uLoc(this.skyProg,'uPitch'),cam3d.pitch)
+    gl.uniform1f(this.uLoc(this.skyProg,'uTime'),t)
+    gl.uniform1f(this.uLoc(this.skyProg,'uStars'),pal.stars)
     gl.drawArrays(gl.TRIANGLES,0,6)
 
-    const vp=new Float32Array(cam3d.viewProj)
+    this.vpBuf.set(cam3d.viewProj)
+    const vp=this.vpBuf
     const fwdX=Math.cos(cam3d.yaw),fwdZ=Math.sin(cam3d.yaw)
     const maxDist=pal.fogFar+220
-    const visibleChunks=cw.chunks.filter(ch=>{
+    const visibleChunks=this.visChunks;visibleChunks.length=0
+    for(const ch of cw.chunks){
       const mx=(ch.minX+ch.maxX)*.5,mz=(ch.minZ+ch.maxZ)*.5
       const rad=Math.hypot(ch.maxX-ch.minX,ch.maxZ-ch.minZ)*.5
       const dx=mx-cam3d.eye[0],dz=mz-cam3d.eye[2]
-      const dist=Math.hypot(dx,dz)
-      if(dist>maxDist+rad)return false
-      return dx*fwdX+dz*fwdZ>-rad-40
-    })
+      if(Math.hypot(dx,dz)<=maxDist+rad&&dx*fwdX+dz*fwdZ>-rad-40)visibleChunks.push(ch)
+    }
     // 2. Ground Splat Terrain (exact World roads + plazas + AO)
     gl.enable(gl.DEPTH_TEST)
     gl.depthFunc(gl.LEQUAL)
     gl.depthMask(true)
     if(cw.terrain.count>0||visibleChunks.some(c=>c.terrain.count>0)){
       gl.useProgram(this.groundProg)
-      gl.uniformMatrix4fv(gl.getUniformLocation(this.groundProg,'uViewProj'),false,vp)
-      gl.uniform2f(gl.getUniformLocation(this.groundProg,'uWorldSize'),cw.w,cw.h)
-      gl.uniform3fv(gl.getUniformLocation(this.groundProg,'uSunDir'),pal.sunDir)
-      gl.uniform3fv(gl.getUniformLocation(this.groundProg,'uSunCol'),pal.sunCol)
-      gl.uniform3fv(gl.getUniformLocation(this.groundProg,'uSkyAmb'),pal.skyAmb)
-      gl.uniform3fv(gl.getUniformLocation(this.groundProg,'uFogCol'),pal.fogCol)
-      gl.uniform1f(gl.getUniformLocation(this.groundProg,'uFogNear'),pal.fogNear)
-      gl.uniform1f(gl.getUniformLocation(this.groundProg,'uFogFar'),pal.fogFar)
-      gl.uniform3fv(gl.getUniformLocation(this.groundProg,'uCamEye'),cam3d.eye)
-      gl.uniform1f(gl.getUniformLocation(this.groundProg,'uRealism'),isReal)
-      gl.uniform1f(gl.getUniformLocation(this.groundProg,'uTexStep'),texStep)
+      gl.uniformMatrix4fv(this.uLoc(this.groundProg,'uViewProj'),false,vp)
+      gl.uniform2f(this.uLoc(this.groundProg,'uWorldSize'),cw.w,cw.h)
+      gl.uniform3fv(this.uLoc(this.groundProg,'uSunDir'),pal.sunDir)
+      gl.uniform3fv(this.uLoc(this.groundProg,'uSunCol'),pal.sunCol)
+      gl.uniform3fv(this.uLoc(this.groundProg,'uSkyAmb'),pal.skyAmb)
+      gl.uniform3fv(this.uLoc(this.groundProg,'uFogCol'),pal.fogCol)
+      gl.uniform1f(this.uLoc(this.groundProg,'uFogNear'),pal.fogNear)
+      gl.uniform1f(this.uLoc(this.groundProg,'uFogFar'),pal.fogFar)
+      gl.uniform3fv(this.uLoc(this.groundProg,'uCamEye'),cam3d.eye)
+      gl.uniform1f(this.uLoc(this.groundProg,'uRealism'),isReal)
+      gl.uniform1f(this.uLoc(this.groundProg,'uTexStep'),texStep)
       gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,cw.maskTex)
-      gl.uniform1i(gl.getUniformLocation(this.groundProg,'uMask'),0)
+      gl.uniform1i(this.uLoc(this.groundProg,'uMask'),0)
       gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,texs.get('cobble')!)
-      gl.uniform1i(gl.getUniformLocation(this.groundProg,'uCobble'),1)
+      gl.uniform1i(this.uLoc(this.groundProg,'uCobble'),1)
       gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,texs.get('grass')!)
-      gl.uniform1i(gl.getUniformLocation(this.groundProg,'uGrass'),2)
+      gl.uniform1i(this.uLoc(this.groundProg,'uGrass'),2)
       if(cw.terrain.count>0){
         gl.bindBuffer(gl.ARRAY_BUFFER,cw.terrain.buf)
         this.bindAttrib(this.groundProg)
@@ -1868,26 +1885,26 @@ export class Render3D {
 
     // 3. Textured Low-Poly World Batches (houses, cliffs, bridges, stalls, trees, banners)
     gl.useProgram(this.worldProg)
-    gl.uniformMatrix4fv(gl.getUniformLocation(this.worldProg,'uViewProj'),false,vp)
-    gl.uniform3fv(gl.getUniformLocation(this.worldProg,'uSunDir'),pal.sunDir)
-    gl.uniform3fv(gl.getUniformLocation(this.worldProg,'uSunCol'),pal.sunCol)
-    gl.uniform3fv(gl.getUniformLocation(this.worldProg,'uSkyAmb'),pal.skyAmb)
-    gl.uniform3fv(gl.getUniformLocation(this.worldProg,'uGroundAmb'),pal.groundAmb)
-    gl.uniform3fv(gl.getUniformLocation(this.worldProg,'uFogCol'),pal.fogCol)
-    gl.uniform1f(gl.getUniformLocation(this.worldProg,'uFogNear'),pal.fogNear)
-    gl.uniform1f(gl.getUniformLocation(this.worldProg,'uFogFar'),pal.fogFar)
-    gl.uniform3fv(gl.getUniformLocation(this.worldProg,'uCamEye'),cam3d.eye)
-    gl.uniform3f(gl.getUniformLocation(this.worldProg,'uPlayerPos'),g.p.x,22,g.p.y)
-    gl.uniform1f(gl.getUniformLocation(this.worldProg,'uTime'),t)
-    gl.uniform1f(gl.getUniformLocation(this.worldProg,'uRealism'),isReal)
-    gl.uniform1f(gl.getUniformLocation(this.worldProg,'uTexStep'),texStep)
-    const uTex=gl.getUniformLocation(this.worldProg,'uTex')
-    const uCut=gl.getUniformLocation(this.worldProg,'uAlphaCut')
-    const uDS=gl.getUniformLocation(this.worldProg,'uDoubleSided')
-    const uEm=gl.getUniformLocation(this.worldProg,'uEmissive')
-    const uOcc=gl.getUniformLocation(this.worldProg,'uOccludeFade')
-    const uScroll=gl.getUniformLocation(this.worldProg,'uUvScroll')
-    const uSpec=gl.getUniformLocation(this.worldProg,'uSpec')
+    gl.uniformMatrix4fv(this.uLoc(this.worldProg,'uViewProj'),false,vp)
+    gl.uniform3fv(this.uLoc(this.worldProg,'uSunDir'),pal.sunDir)
+    gl.uniform3fv(this.uLoc(this.worldProg,'uSunCol'),pal.sunCol)
+    gl.uniform3fv(this.uLoc(this.worldProg,'uSkyAmb'),pal.skyAmb)
+    gl.uniform3fv(this.uLoc(this.worldProg,'uGroundAmb'),pal.groundAmb)
+    gl.uniform3fv(this.uLoc(this.worldProg,'uFogCol'),pal.fogCol)
+    gl.uniform1f(this.uLoc(this.worldProg,'uFogNear'),pal.fogNear)
+    gl.uniform1f(this.uLoc(this.worldProg,'uFogFar'),pal.fogFar)
+    gl.uniform3fv(this.uLoc(this.worldProg,'uCamEye'),cam3d.eye)
+    gl.uniform3f(this.uLoc(this.worldProg,'uPlayerPos'),g.p.x,22,g.p.y)
+    gl.uniform1f(this.uLoc(this.worldProg,'uTime'),t)
+    gl.uniform1f(this.uLoc(this.worldProg,'uRealism'),isReal)
+    gl.uniform1f(this.uLoc(this.worldProg,'uTexStep'),texStep)
+    const uTex=this.uLoc(this.worldProg,'uTex')
+    const uCut=this.uLoc(this.worldProg,'uAlphaCut')
+    const uDS=this.uLoc(this.worldProg,'uDoubleSided')
+    const uEm=this.uLoc(this.worldProg,'uEmissive')
+    const uOcc=this.uLoc(this.worldProg,'uOccludeFade')
+    const uScroll=this.uLoc(this.worldProg,'uUvScroll')
+    const uSpec=this.uLoc(this.worldProg,'uSpec')
     gl.activeTexture(gl.TEXTURE0);gl.uniform1i(uTex,0)
 
     const specFor=(k:TexKey)=>k==='windowLit'?0.24:k==='steelPlate'||k==='floorOps'?0.22:k==='slate'||k==='tealRoof'?0.06:0.0
@@ -1959,21 +1976,21 @@ export class Render3D {
 
     // 4. Dynamic Characters, Cape, NPCs, Enemies, Combat Bolts & Quest Markers
     gl.useProgram(this.dynProg)
-    gl.uniform1f(gl.getUniformLocation(this.dynProg,'uRealism'),isReal)
-    gl.uniformMatrix4fv(gl.getUniformLocation(this.dynProg,'uViewProj'),false,vp)
-    gl.uniform3fv(gl.getUniformLocation(this.dynProg,'uSunDir'),pal.sunDir)
-    gl.uniform3fv(gl.getUniformLocation(this.dynProg,'uSunCol'),pal.sunCol)
-    gl.uniform3fv(gl.getUniformLocation(this.dynProg,'uSkyAmb'),pal.skyAmb)
-    gl.uniform3fv(gl.getUniformLocation(this.dynProg,'uGroundAmb'),pal.groundAmb)
-    gl.uniform3fv(gl.getUniformLocation(this.dynProg,'uFogCol'),pal.fogCol)
-    gl.uniform1f(gl.getUniformLocation(this.dynProg,'uFogNear'),pal.fogNear)
-    gl.uniform1f(gl.getUniformLocation(this.dynProg,'uFogFar'),pal.fogFar)
-    gl.uniform3fv(gl.getUniformLocation(this.dynProg,'uCamEye'),cam3d.eye)
-    const uUseCape=gl.getUniformLocation(this.dynProg,'uUseCape')
-    const uUnlit=gl.getUniformLocation(this.dynProg,'uUnlit')
-    const uAlpha=gl.getUniformLocation(this.dynProg,'uAlpha')
+    gl.uniform1f(this.uLoc(this.dynProg,'uRealism'),isReal)
+    gl.uniformMatrix4fv(this.uLoc(this.dynProg,'uViewProj'),false,vp)
+    gl.uniform3fv(this.uLoc(this.dynProg,'uSunDir'),pal.sunDir)
+    gl.uniform3fv(this.uLoc(this.dynProg,'uSunCol'),pal.sunCol)
+    gl.uniform3fv(this.uLoc(this.dynProg,'uSkyAmb'),pal.skyAmb)
+    gl.uniform3fv(this.uLoc(this.dynProg,'uGroundAmb'),pal.groundAmb)
+    gl.uniform3fv(this.uLoc(this.dynProg,'uFogCol'),pal.fogCol)
+    gl.uniform1f(this.uLoc(this.dynProg,'uFogNear'),pal.fogNear)
+    gl.uniform1f(this.uLoc(this.dynProg,'uFogFar'),pal.fogFar)
+    gl.uniform3fv(this.uLoc(this.dynProg,'uCamEye'),cam3d.eye)
+    const uUseCape=this.uLoc(this.dynProg,'uUseCape')
+    const uUnlit=this.uLoc(this.dynProg,'uUnlit')
+    const uAlpha=this.uLoc(this.dynProg,'uAlpha')
     gl.activeTexture(gl.TEXTURE0)
-    gl.uniform1i(gl.getUniformLocation(this.dynProg,'uCapeTex'),0)
+    gl.uniform1i(this.uLoc(this.dynProg,'uCapeTex'),0)
 
     // Lit actors/enemies/props
     if(this.dyn.len>0){

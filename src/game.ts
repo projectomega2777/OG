@@ -333,7 +333,8 @@ export class Game{
       // A detour around a house or river can make the next stop appear
       // closer. Keep the chosen marker until discovery or a room change.
       if(s.survey)this.guidedStop=this.m.room?undefined:this.target
-      this.path=route(this.m,p,this.target);this.repath=.22
+      this.path=route(this.m,p,this.target)
+      this.repath=(!this.foes.length&&!this.escort&&this.path.length>1)?.42:.22
     }
     if(i.press.has('act')){
       const a=this.focus
