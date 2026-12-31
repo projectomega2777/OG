@@ -535,6 +535,7 @@ export class Render implements WorldRenderer{
       const dir=v.dodge?v.roll:v.dir
       const facing=Math.atan2(Math.sin(dir)*pitch,Math.cos(dir))
       const action:Motion={pose:pose.pose,phase:Math.min(7,Math.floor(pose.progress*8)),blade:activeMeleeKey(g.run),
+        sidearm:g.run.activeWeapon==='sidearm'&&Boolean(g.run.sidearmUnlocked),
         reverse:v.combo===2,sway:v.sway,lean:v.lean+pose.bodyTwist,squash:down?0:v.squash,
         blink:down>0||Math.sin(a*.9)>.96,victory:pose.victory,breath:pose.breath,look:pose.lookYaw}
       c.save()

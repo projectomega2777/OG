@@ -167,16 +167,26 @@ const engraving:Record<WeaponSlot,string>={
   sabre:'M7 10l6-7-1 4-4 4z',tonfa:'M3 4h8v1H3zm5 4h5v1H8z',pike:'M12 4l2-2v2l-1 1z'
 }
 export function hotbar(r:Run,lang:Lang){
-  return weaponSlots.map((slot,i)=>{
+  const cur:WeaponSlot=r.activeWeapon&&weaponUnlocked(r,r.activeWeapon)?r.activeWeapon:'fists'
+  const curName=weaponSlotNames[lang][cur]
+  const n=weaponSlots.length
+  const segs=weaponSlots.map((slot,i)=>{
     const unlocked=weaponUnlocked(r,slot)
-    const active=r.activeWeapon===slot
+    const active=cur===slot
     const name=weaponSlotNames[lang][slot]
     const lockMsg=weaponLockHint[lang][slot]
     const title=unlocked?`${i+1}. ${name}`:`${name} — ${lockMsg}`
-    return `<button type="button" data-slot="${slot}" class="${active?'active':''}${unlocked?'':' locked'}" aria-label="${title}" title="${title}" aria-pressed="${active}">`+
+    const ang=(-90+i*(360/n))*Math.PI/180
+    const rx=Math.round(Math.cos(ang)*37*10)/10
+    const ry=Math.round(Math.sin(ang)*37*10)/10
+    return `<button type="button" data-slot="${slot}" class="wheel-slot${active?' active':''}${unlocked?'':' locked'}" style="--wx:${rx}%;--wy:${ry}%" aria-label="${title}" title="${title}" aria-pressed="${active}">`+
       `<kbd>${i+1}</kbd><svg viewBox="0 0 16 16" aria-hidden="true" shape-rendering="crispEdges"><path d="${weaponIcons[slot]}"/><path fill="#b58f68" d="${engraving[slot]}"/></svg>`+
       (unlocked?'':'<span class="lock">◆</span>')+'</button>'
   }).join('')
+  return `<div class="wheel-ring" aria-hidden="true"></div>`+
+    `<div class="wheel-hub" aria-hidden="true"><svg viewBox="0 0 16 16" shape-rendering="crispEdges"><path d="${weaponIcons[cur]}"/><path fill="#b58f68" d="${engraving[cur]}"/></svg></div>`+
+    segs+
+    `<span class="wheel-label" aria-live="polite">${curName}</span>`
 }
 
 export function starMapUI(run:Run,o:Settings,selected:PlanetId,warping:boolean,inCombat=false,hasEscort=false){

@@ -897,28 +897,60 @@ export class Render3D {
       const bob=motion&&!g.cam.comfort3d?Math.sin(p.run||0)*(p.sprinting?1.2:0.55):0
       const fwdX=Math.cos(yaw),fwdZ=Math.sin(yaw),rgtX=-fwdZ,rgtZ=fwdX
       const melee=activeMeleeKey(g.run)
-      const isFists=melee==='fists'&&g.run.activeWeapon!=='sidearm'
-      const hx=p.x+fwdX*(10+swing*6.5)+rgtX*(6-swing*3.2)
-      const hy=23+bob-swing*1.8
-      const hz=p.y+fwdZ*(10+swing*6.5)+rgtZ*(6-swing*3.2)
+      const isSidearm=g.run.activeWeapon==='sidearm'&&Boolean(g.run.sidearmUnlocked)
+      const isFists=!isSidearm&&melee==='fists'
+      const hx=p.x+fwdX*(10+swing*6.5)+rgtX*(5.8-swing*3.0)
+      const hy=23.6+bob-swing*1.8
+      const hz=p.y+fwdZ*(10+swing*6.5)+rgtZ*(5.8-swing*3.0)
       if(isFists){
         // First-person unarmed gloved fists (zero floating sword or gun!)
         const alt=g.p.combo===2?-1:1
-        const rx=p.x+fwdX*(8.8+(alt>0?swing*7.5:0))+rgtX*(5.2-(alt>0?swing*2.2:0))
-        const ry=22.4+bob*.8+(alt>0?swing*.8:0)
-        const rz=p.y+fwdZ*(8.8+(alt>0?swing*7.5:0))+rgtZ*(5.2-(alt>0?swing*2.2:0))
-        const lx=p.x+fwdX*(8.8+(alt<0?swing*7.5:0))-rgtX*(5.2-(alt<0?swing*2.2:0))
-        const ly=22.4+bob*.8+(alt<0?swing*.8:0)
-        const lz=p.y+fwdZ*(8.8+(alt<0?swing*7.5:0))-rgtZ*(5.2-(alt<0?swing*2.2:0))
+        const rx=p.x+fwdX*(9.2+(alt>0?swing*7.5:0))+rgtX*(4.8-(alt>0?swing*2.2:0))
+        const ry=24.6+bob*.8+(alt>0?swing*.8:0)
+        const rz=p.y+fwdZ*(9.2+(alt>0?swing*7.5:0))+rgtZ*(4.8-(alt>0?swing*2.2:0))
+        const lx=p.x+fwdX*(9.2+(alt<0?swing*7.5:0))-rgtX*(4.8-(alt<0?swing*2.2:0))
+        const ly=24.6+bob*.8+(alt<0?swing*.8:0)
+        const lz=p.y+fwdZ*(9.2+(alt<0?swing*7.5:0))-rgtZ*(4.8-(alt<0?swing*2.2:0))
         d.obox(rx,ry,rz,yaw,0,0,0,2.8,2.6,3.4,hexRGB('#694534'))
         d.obox(lx,ly,lz,yaw,0,0,0,2.8,2.6,3.4,hexRGB('#694534'))
         if(swing>0.2)u.diamond(alt>0?rx+fwdX*2.4:lx+fwdX*2.4,(alt>0?ry:ly)+.4,alt>0?rz+fwdZ*2.4:lz+fwdZ*2.4,1.3,hexRGB('#fff3d6'))
-        u.diamond(lx-rgtX*1.3,ly+1.2+Math.sin(t*3)*.3,lz-rgtZ*1.3,1.0,hexRGB('#5cf6f4'))
+        u.diamond(lx+fwdX*1.6-rgtX*1.1,ly+1.0+Math.sin(t*3)*.2,lz+fwdZ*1.6-rgtZ*1.1,0.55,hexRGB('#5cf6f4'))
         return
       }
-      const bladeHex=blades[g.run.loadout?.blade||'pulse'].color
-      d.obox(hx,hy,hz,yaw-swing*.65,0,0,0,1.6,1.6,g.run.activeWeapon==='sidearm'?5.5:11,hexRGB('#302634'))
-      u.obox(hx+fwdX*4,hy+.8,hz+fwdZ*4,yaw-swing*.65,0,0,0,1.1,1.1,g.run.activeWeapon==='sidearm'?2.5:8.5,hexRGB(bladeHex))
+      const wYaw=yaw-swing*(melee==='pike'?0.05:0.75)
+      if(isSidearm){
+        d.obox(hx,hy-1.1,hz,wYaw,0,0,0,1.4,2.8,1.9,hexRGB('#593b2e'))
+        d.obox(hx,hy+0.2,hz,wYaw,0,0,2.2,1.6,1.6,5.8,hexRGB('#474a60'))
+        u.obox(hx,hy+0.3,hz,wYaw,0,0,5.2,0.9,0.9,1.2,hexRGB('#ffc572'))
+      }else if(melee==='tonfa'){
+        // Twin forearm tonfas (right & left hands, zero sword overlap)
+        for(const s of [-1,1]){
+          const tx=p.x+fwdX*(9+swing*(s>0?5.5:2))+rgtX*(s*5.2)
+          const tz=p.y+fwdZ*(9+swing*(s>0?5.5:2))+rgtZ*(s*5.2)
+          const ty=24.2+bob-swing*1.2
+          const ta=yaw-s*swing*0.55
+          d.obox(tx,ty,tz,ta,0,0,0,1.4,2.2,1.4,hexRGB('#593b2e'))
+          d.obox(tx,ty,tz,ta,0,0,1.8,1.25,1.25,9.5,hexRGB('#3f465e'))
+          u.obox(tx,ty,tz,ta,0,0,6.0,1.0,1.0,2.0,hexRGB(s>0?'#7efaf1':'#ffc572'))
+        }
+      }else if(melee==='pike'){
+        const tx=p.x+fwdX*(9+swing*7.5)+rgtX*4.6
+        const tz=p.y+fwdZ*(9+swing*7.5)+rgtZ*4.6
+        d.obox(tx,hy-0.8,tz,wYaw,0,0,3.5,1.0,1.0,15,hexRGB('#7b5239'))
+        d.obox(tx,hy-0.4,tz,wYaw,0,0,10.8,1.7,0.9,3.2,hexRGB('#e2c89b'))
+        u.obox(tx,hy-0.3,tz,wYaw,0,0,12.8,1.1,0.7,4.2,hexRGB('#ffc572'))
+      }else if(melee==='sabre'){
+        d.obox(hx,hy-0.8,hz,wYaw,0,0,0,1.2,1.2,3.4,hexRGB('#593b2e'))
+        d.obox(hx,hy,hz,wYaw,0,0.4,1.9,3.2,1.0,1.2,hexRGB('#e0ad63'))
+        d.obox(hx,hy,hz,wYaw,0,1.1,6.5,0.85,1.3,10.5,hexRGB('#cfd2de'),.89,-0.22)
+        u.obox(hx,hy,hz,wYaw,0,1.9,7.0,0.5,0.65,9.8,hexRGB('#c394ff'),.89,-0.22)
+      }else{
+        // Pulse Blade: straight cyber-steel blade with cyan energy channel
+        d.obox(hx,hy-0.7,hz,wYaw,0,0,0,1.25,1.25,3.5,hexRGB('#302634'))
+        d.obox(hx,hy-0.2,hz,wYaw,0,0,1.8,4.0,1.0,1.0,hexRGB('#d6c6df'))
+        d.obox(hx,hy+0.2,hz,wYaw,0,0.4,6.4,1.5,0.85,9.6,hexRGB('#cfd2de'),.89,-0.12)
+        u.obox(hx,hy+0.3,hz,wYaw,0,0.65,6.6,0.72,0.55,8.8,hexRGB('#7efaf1'),.89,-0.12)
+      }
       // Left wrist cyan Iris companion prism
       u.diamond(p.x+fwdX*8.5-rgtX*5.6,23.2+bob*.7+Math.sin(t*3)*.35,p.y+fwdZ*8.5-rgtZ*5.6,1.1,hexRGB('#5cf6f4'))
       return
@@ -1014,28 +1046,51 @@ export class Render3D {
         for(const i of [-1,1])box(x+i*1.62,25.45+bob,3.36,.7,2.3,.45,hexRGB('#817988'))
         box(x,24.5+bob,3.4,4.45,.54,.42,hexRGB('#d29b60'))
       }
-      if(!right)continue
+      const selSidearm=g.run.activeWeapon==='sidearm'&&Boolean(g.run.sidearmUnlocked)
+      const blade=activeMeleeKey(g.run)
+      if(!right){
+        // Render second off-hand tonfa cleanly in left hand whenever Rift Tonfas are selected!
+        if(!down&&!selSidearm&&blade==='tonfa'){
+          const wxL=p.x-sn*x+cs*handZ,wzL=p.y+cs*x+sn*handZ
+          const tYaw=yaw+(parry?.88:strike?-cut*.7:-.25)+anim.bodyTwist
+          d.obox(wxL,handY,wzL,tYaw,0,0,0,1.8,3.2,1.8,leather)
+          d.obox(wxL,handY,wzL,tYaw,0,0,3.2,1.7,1.7,12,hexRGB('#3f465e'))
+          u.obox(wxL,handY,wzL,tYaw,0,0,8.2,1.3,1.3,2.5,hexRGB('#ffc572'))
+        }
+        continue
+      }
       const wx=p.x-sn*x+cs*handZ,wz=p.y+cs*x+sn*handZ
       u.diamond(wx-sn*2,handY+1,wz+cs*2,1.95,prism)
-      if(pose==='recoil'&&g.run.sidearmUnlocked){
-        box(x,handY,handZ+2,3,4,3,leather)
-        box(x,handY+1.7,handZ+4,3.2,2.8,9,silver,-kick*.35)
-        if(progress<.26)u.diamond(wx+cs*10,handY+2+2*kick,wz+sn*10,3,hexRGB('#ffebbd'))
-      }else if((strike||parry||anim.victory||(!down&&anim.drawBias>.5))&&activeMeleeKey(g.run)!=='fists'){
-        const blade=activeMeleeKey(g.run)
-        if(blade==='fists')continue
-        const len=blade==='pike'?30:blade==='tonfa'?12:22
-        const turn=yaw+(parry?-.88:blade==='pike'?0:strike?cut:.25)+anim.bodyTwist
-        const pitch=parry?-.8:strike?-.13+drive*.24+anim.bladeLift:anim.victory?-.95:.52
-        d.obox(wx,handY,wz,turn,0,0,1,6,2,2,silver)
+      if(!down&&(selSidearm||(pose==='recoil'&&g.run.sidearmUnlocked))){
+        box(x,handY,handZ+2,2.6,3.8,2.6,leather)
+        box(x,handY+1.6,handZ+4.4,2.8,2.4,8.6,silver,-kick*.35)
+        u.obox(wx,handY+1.7,wz,yaw,0,0,8.4,1.3,1.3,1.6,hexRGB('#ffc572'))
+        if(pose==='recoil'&&progress<.26)u.diamond(wx+cs*10,handY+2+2*kick,wz+sn*10,3,hexRGB('#ffebbd'))
+      }else if(!down&&blade!=='fists'){
+        const len=blade==='pike'?32:blade==='tonfa'?12:blade==='sabre'?23:22
+        const activePose=strike||parry||anim.victory
+        const turn=yaw+(parry?-.88:blade==='pike'?0:strike?cut:.22)+anim.bodyTwist
+        const pitch=parry?-.8:strike?-.13+drive*.24+anim.bladeLift:anim.victory?-.95:blade==='pike'?0.34:0.42
         const edge=(col:ReturnType<typeof hexRGB>,r:number,dy:number,buf:DynBuf)=>
           buf.obox(wx,handY,wz,turn,0,dy-Math.sin(pitch)*len/2,Math.cos(pitch)*len/2+1,r,r,len,col,.89,pitch)
-        if(rich){
-          d.obox(wx,handY,wz,turn,0,0,1,blade==='sabre'?10:7,1.1,3,hexRGB('#d59657'))
-          d.obox(wx,handY,wz,turn,0,Math.sin(pitch)*3,-Math.cos(pitch)*3,2.1,2.1,6,leather,.8,pitch)
-          edge(blade==='pike'?leather:hexRGB('#5e5978'),1.8,-.94,d)
+        if(blade==='tonfa'){
+          d.obox(wx,handY,wz,turn,0,0,0,1.8,3.2,1.8,leather)
+          d.obox(wx,handY,wz,turn,0,0,3.2,1.7,1.7,12,hexRGB('#3f465e'))
+          u.obox(wx,handY,wz,turn,0,0,8.2,1.3,1.3,2.5,hexRGB('#7efaf1'))
+        }else if(blade==='pike'){
+          edge(leather,1.9,-0.2,d)
+          d.obox(wx,handY,wz,turn,0,-Math.sin(pitch)*(len-4),Math.cos(pitch)*(len-4)+1,4.8,1.5,4.2,hexRGB('#d59657'),.89,pitch)
+          u.obox(wx,handY,wz,turn,0,-Math.sin(pitch)*(len+1),Math.cos(pitch)*(len+1)+1,2.4,1.2,6.5,hexRGB(blades.pike.color),.89,pitch)
+        }else if(blade==='sabre'){
+          d.obox(wx,handY,wz,turn,0,0,1,9.5,1.2,2.6,hexRGB('#e0ad63'))
+          d.obox(wx,handY,wz,turn,0,Math.sin(pitch)*3,-Math.cos(pitch)*3,2.0,2.0,5.5,leather,.8,pitch)
+          edge(silver,2.2,0,d);edge(hexRGB(blades.sabre.color),1.0,1.15,u)
+        }else{
+          d.obox(wx,handY,wz,turn,0,0,1,6.5,1.9,2.1,silver)
+          d.obox(wx,handY,wz,turn,0,Math.sin(pitch)*3,-Math.cos(pitch)*3,2.0,2.0,5.8,leather,.8,pitch)
+          edge(silver,2.5,0,d);edge(hexRGB(blades.pulse.color),1.1,1.05,u)
         }
-        edge(silver,2.6,0,d);edge(hexRGB(blades[blade].color),1.15,1.1,u)
+        if(rich&&activePose&&blade!=='tonfa'&&blade!=='pike')edge(hexRGB('#5e5978'),1.6,-.92,d)
       }
     }
     // Sculpted swept fringe, dark nape, layered silver lock and blinking face.

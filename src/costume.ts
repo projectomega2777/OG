@@ -7,7 +7,7 @@ import type {Expression} from './actors.ts'
 
 export type Pose='idle'|'walk'|'sprint'|'dodge'|'water'|'pickup'|'interact'|'strike'|'recoil'|'parry'|'hit'|'stop'|'fall'|'rise'
 export interface Motion {
-  pose:Pose; phase:number; blade:MeleeKey
+  pose:Pose; phase:number; blade:MeleeKey; sidearm?:boolean
   reverse?:boolean; blink?:boolean; sway?:number; squash?:number; lean?:number
   occ?:IdleAction; occStep?:number; greet?:number; variant?:number
   victory?:number; breath?:number; look?:number; twist?:number
@@ -284,7 +284,7 @@ export function figure(c:Pen,name:string,colors:string[],x:number,y:number,a:num
   const vFlag=m.victory?1:0
   const bStep=m.breath?Math.round(m.breath):0
   const lStep=m.look?Math.round(m.look*2):0
-  const key=[name,colors[0],m.variant||0,direction,m.pose,m.phase,m.blade,m.reverse?1:0,m.blink?1:0,swayStep,sqStep,leanStep,oStep,gFlag,vFlag,bStep,lStep].join('/')
+  const key=[name,colors[0],m.variant||0,direction,m.pose,m.phase,m.blade,m.sidearm?1:0,m.reverse?1:0,m.blink?1:0,swayStep,sqStep,leanStep,oStep,gFlag,vFlag,bStep,lStep].join('/')
   let img=frames.get(key)
   if(!img){
     const v=pen(80,82);v.translate(40,68)
@@ -476,6 +476,19 @@ function paintCompactCharacter(
       line(c,hx,hy,tx,ty,pose==='recoil'?silver:m.blade==='fists'?'#fff3d6':blades[m.blade].color,2)
       if(pose==='strike'||pose==='parry')line(c,hx,hy,tx,ty,ice,1)
       if(pose==='recoil'&&phase===0){disk(c,tx,ty,4.5,'#ffdfa8',.85);disk(c,tx,ty,2,ice)}
+    }else if(hero&&!prone&&d===1&&m.sidearm){
+      // Held sidearm silhouette in 2D/2.5D when selected & unlocked
+      line(c,hx,hy,hx+7,hy-1,ink,4);line(c,hx,hy,hx+6,hy-1,'#8c92a6',2);rect(c,hx+5,hy-2,2,2,'#ffc572')
+    }else if(hero&&!prone&&m.blade!=='fists'&&(d===1||m.blade==='tonfa')){
+      // Immediate visible held melee weapon in 2D/2.5D idle, walk & sprint!
+      const ang=m.blade==='pike'?-.78:m.blade==='tonfa'?.25:.32
+      const len=m.blade==='pike'?20:m.blade==='tonfa'?9:m.blade==='sabre'?15:13
+      const tx=hx+Math.cos(ang)*len*(d<0?-1:1),ty=hy+Math.sin(ang)*len-(m.blade==='pike'?4:0)
+      line(c,hx,hy,tx,ty,ink,4)
+      line(c,hx,hy,tx,ty,m.blade==='pike'?'#8a6345':silver,2)
+      line(c,hx+Math.cos(ang)*3*(d<0?-1:1),hy+Math.sin(ang)*3-(m.blade==='pike'?1:0),tx,ty,blades[m.blade].color,1)
+      if(m.blade==='pike')rect(c,tx-2,ty-2,4,3,'#ffc572')
+      else if(m.blade==='sabre')rect(c,hx-1,hy-2,3,2,gold)
     }else if(d===1&&(pose==='water'||pose==='interact'||pose==='pickup'||(!walk&&pose==='idle'&&m.occ==='water'))){
       hx=9.5;hy=pose==='pickup'?-8:-14
       if(pose==='water'||m.occ==='water'){

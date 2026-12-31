@@ -81,17 +81,23 @@ realityToast.onclick=e=>{
 function unlockedSlots():WeaponSlot[]{
   return weaponSlots.filter(s=>weaponUnlocked(run,s))
 }
+let wheelTimer=0
+function pulseWheel(){
+  hotbarEl.classList.add('expanded')
+  wheelTimer=1.8
+}
 function selectWeapon(slot:WeaponSlot,announce=true){
   if(!weaponUnlocked(run,slot)){
     if(announce&&g)g.info(weaponSlotNames[opts.lang][slot]+' · '+weaponLockHint[opts.lang][slot])
     sound.play('clang')
+    pulseWheel()
     return false
   }
   run.activeWeapon=slot
   if(slot!=='sidearm'&&slot!=='fists')run.loadout.blade=slot
   run.tutSteps??=[]
   if(!run.tutSteps.includes('swap'))run.tutSteps.push('swap')
-  store();updateHotbar()
+  store();updateHotbar();pulseWheel()
   if(announce&&g)g.info(weaponSlotNames[opts.lang][slot])
   sound.play('ui')
   return true
@@ -112,8 +118,9 @@ hotbarEl.onpointerdown=e=>{e.stopPropagation()}
 hotbarEl.onclick=e=>{
   e.stopPropagation()
   if(mode!=='play')return
-  const slot=(e.target as Element).closest('button')?.getAttribute('data-slot') as WeaponSlot|null
-  if(slot){sound.unlock();selectWeapon(slot)}
+  const btnEl=(e.target as Element).closest('button')
+  const slot=btnEl?.getAttribute('data-slot') as WeaponSlot|null
+  if(slot){sound.unlock();selectWeapon(slot);if(e.detail>0)(btnEl as HTMLButtonElement).blur()}
 }
 minimapWrap.onmousedown=e=>{e.preventDefault();e.stopPropagation()}
 minimapWrap.onpointerdown=e=>{e.stopPropagation()}
@@ -796,6 +803,7 @@ function tick(now:number){
     )
   }
   if(mode==='play'){
+    if(wheelTimer>0){wheelTimer-=dt;if(wheelTimer<=0)hotbarEl.classList.remove('expanded')}
     if(toastTimer>0){toastTimer-=dt;if(toastTimer<=0)hideRealityToast()}
     g.assist=opts.assist;g.trailOn=opts.guideTrail;g.impactFrames=opts.impactFrames;g.fractureFx=opts.fractureFx;g.fracture3d=opts.fracture3d;acc+=dt
     g.cam.motion=opts.motion&&!reducedMotion.matches

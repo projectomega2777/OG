@@ -144,8 +144,24 @@ html[lang="hi"] .talk p{font-size:1.68cqw;line-height:1.5}
 .goal small{display:block;color:var(--gold);margin-bottom:.21cqw}
 .tip,.meter,.action,.notice{left:50%;transform:translateX(-50%);bottom:3%;font-size:1.26cqw;white-space:pre;text-align:center}
 .large .tip,.large .goal{font-size:1.52cqw}
-#game>#hotbar{inset:auto auto 3% 2%;display:flex;gap:.35cqw;pointer-events:auto;align-items:center}
+#game>#hotbar{inset:auto auto 2.8% 2%;width:9.4cqw;height:9.4cqw;display:block;pointer-events:auto;background:transparent;border:0;box-shadow:none;padding:0;transform-origin:center center;transition:transform .2s cubic-bezier(.2,.9,.2,1)}
+#game>#hotbar.expanded,#game>#hotbar:hover,#game>#hotbar:focus-within{transform:scale(1.18)}
 #game>#hotbar[hidden]{display:none}
+#hotbar .wheel-ring{position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle,#151226dc 30%,#1e1a32e8 60%,#110f22f2 100%);border:2px solid #8a788e;box-shadow:0 3px 12px #090714cc,inset 0 0 0 1px #e5c58d44;pointer-events:none;transition:border-color .2s,box-shadow .2s}
+#hotbar.expanded .wheel-ring,#hotbar:hover .wheel-ring{border-color:#e5c58d;box-shadow:0 4px 18px #090714ee,0 0 12px #7efaf138,inset 0 0 0 1px #7efaf166}
+#hotbar .wheel-hub{position:absolute;left:50%;top:50%;width:2.7cqw;height:2.7cqw;transform:translate(-50%,-50%);border-radius:50%;background:linear-gradient(145deg,#3f3858,#231f34);border:1.5px solid #e5c58d;display:grid;place-items:center;pointer-events:none;box-shadow:0 0 8px #7efaf130}
+#hotbar .wheel-hub svg{width:1.45cqw;height:1.45cqw;fill:#e8fff8}
+#hotbar .wheel-slot{position:absolute;left:calc(50% + var(--wx));top:calc(50% + var(--wy));transform:translate(-50%,-50%);width:2.55cqw;height:2.55cqw;border-radius:50%;padding:0;background:linear-gradient(145deg,#363149,#201c2d);border:1.5px solid #6e6278;display:flex;justify-content:center;align-items:center;gap:0;transition:transform .16s,border-color .16s,background .16s,box-shadow .16s}
+#hotbar .wheel-slot:hover,#hotbar .wheel-slot:focus-visible{transform:translate(-50%,-50%) scale(1.14);border-color:var(--ice);color:var(--ice)}
+#hotbar .wheel-slot svg{width:1.3cqw;height:1.3cqw;fill:currentColor;filter:drop-shadow(1px 1px #171725)}
+#hotbar .wheel-slot kbd{position:absolute;left:-2px;top:-3px;padding:0 2px;font-size:.58cqw;line-height:1.1;border:0;background:#191628ee;color:#e0d6dc;border-radius:3px}
+#hotbar .wheel-slot.active{border-color:#e5c58d;color:#e0fff4;background:linear-gradient(145deg,#4d4664,#2d2744);box-shadow:0 0 .6cqw #7efaf166,inset 0 0 0 1px #e5c58d66}
+#hotbar .wheel-slot.locked{opacity:.48;border-style:dashed;background:#191624}
+#hotbar .wheel-slot .lock{position:absolute;right:-2px;bottom:-3px;font-size:.58cqw;color:var(--gold);line-height:1}
+#hotbar .wheel-label{position:absolute;left:50%;bottom:calc(100% + .32cqw);transform:translateX(-50%);white-space:nowrap;font:400 .78cqw/1.2 var(--pixel);color:var(--gold);background:#121024eb;border:1px solid #8a788e;padding:.18cqw .5cqw;pointer-events:none;opacity:0;transition:opacity .18s}
+#hotbar.expanded .wheel-label,#hotbar:hover .wheel-label,#hotbar:focus-within .wheel-label{opacity:1}
+html[lang="hi"] #hotbar .wheel-label{font-family:var(--body);font-weight:700;font-size:.9cqw}
+@media(max-width:700px){#game>#hotbar{width:11.6cqw;height:11.6cqw}#hotbar .wheel-slot{width:3.1cqw;height:3.1cqw}}
 #game>#minimap-wrap{inset:15.2% 2% auto auto;width:12.8cqw;aspect-ratio:3/2;padding:0;display:block;pointer-events:auto;background:#100e24ea;border:1px solid #8c7d8a;box-shadow:0 2px 6px #18122488,inset 0 0 0 1px #e2be8433;overflow:hidden;border-radius:2px}
 #game>#minimap-wrap.md{width:16.8cqw}
 #game>#minimap-wrap[hidden]{display:none}
@@ -154,12 +170,6 @@ html[lang="hi"] .talk p{font-size:1.68cqw;line-height:1.5}
 html[lang="hi"] #game>#minimap-wrap span{font-family:var(--body);font-weight:700;font-size:.76cqw}
 #game>#minimap-wrap:hover,#game>#minimap-wrap:focus-visible{border-color:var(--ice);outline:none}
 @media(max-width:700px){#game>#minimap-wrap{top:18%;width:15cqw}#game>#minimap-wrap.md{width:19cqw}}
-#hotbar button{position:relative;width:3.25cqw;height:3.25cqw;padding:.35cqw;background:#110f23ed;border:.12cqw solid #594e74;justify-content:center;align-items:center;gap:0}
-#hotbar button svg{width:1.75cqw;height:1.75cqw;fill:currentColor}
-#hotbar button kbd{position:absolute;left:.15cqw;top:.12cqw;padding:0 .22cqw;font-size:.68cqw;line-height:1.15;border-bottom-width:.1cqw;background:#24203ad9}
-#hotbar button.active{border-color:var(--ice);color:var(--ice);background:#262344f5;box-shadow:0 0 .5cqw #7efaf144}
-#hotbar button.locked{opacity:.42;cursor:not-allowed}
-#hotbar button .lock{position:absolute;right:.16cqw;bottom:.1cqw;font-size:.7cqw;color:var(--gold)}
 .cinema-bars{position:absolute;inset:0;pointer-events:none;background:linear-gradient(#060512 0 11%,transparent 11% 89%,#060512 89% 100%)}
 .cinema-tag{position:absolute;left:3%;top:3.2%;color:var(--gold);background:#100f24d9;border:.1cqw solid #7a6a9c;padding:.28cqw .65cqw;font:400 .95cqw var(--pixel)}
 .cinema-box{position:absolute;left:8%;right:8%;bottom:3.5%;display:grid;grid-template-columns:7.5cqw 1fr auto;gap:1.4cqw;align-items:center;background:#100e24f0;border:.12cqw solid #8477ab;padding:1cqw 1.4cqw;pointer-events:auto}
@@ -204,12 +214,6 @@ html[lang="hi"] .health small,html[lang="hi"] .goal small{letter-spacing:0;font-
 .tip{max-width:48%;line-height:1.38;font-size:1.18cqw;padding:.62cqw 1.1cqw}
 .action{max-width:60%;white-space:normal;border:1px solid #e2be84;padding:.58cqw 1.05cqw}
 .notice{max-width:62%;white-space:normal;border:1px solid #9fe0d0}
-#game>#hotbar{background:#1c1926e8;padding:.26cqw;gap:.24cqw;border:1px solid #7d6d7c;box-shadow:0 2px 6px #18122466}
-#hotbar button{background:linear-gradient(145deg,#383447,#221e2f);border:1px solid #6e6278;width:3.3cqw;height:3.3cqw}
-#hotbar button.active{color:#e0fff4;border-color:#e5c58d;background:linear-gradient(145deg,#464059,#2b263d);box-shadow:inset 0 -.24cqw #e5c58d,0 0 .5cqw #7efaf136}
-#hotbar button.locked{opacity:.56;border-style:dashed;background:#1b1826}
-#hotbar button kbd{border:0;background:transparent;color:#e0d6dc;font-size:.7cqw}
-#hotbar button svg{filter:drop-shadow(1px 1px #171725)}
 .panel,.talk,.cinema-box{background:linear-gradient(117deg,#282433fa,#191825fb 70%);border-color:#9e8b90;box-shadow:0 .4cqw 0 #141020a8,inset 0 1px #e2cda855}
 .panel{border-top:2px solid #d4b986}
 .panel h2,.talk h3{font-family:Georgia,'Nirmala UI',serif;font-weight:500;letter-spacing:.015em;color:#f4dab0}
