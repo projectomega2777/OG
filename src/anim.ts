@@ -84,7 +84,7 @@ export function heroAnim(g:Game,motion=true):HeroAnimState{
   const lookYaw=idle&&motion&&Math.sin(g.t*.55)>0.35?Math.sin(g.t*.9)*.22:0
   const drawn=(g.run.activeWeapon!=='sidearm'&&g.run.activeWeapon!=='fists'&&g.run.unlockedBlades.length>0)||((base.pose==='strike'||base.pose==='parry')&&blade!=='fists')?1:0
   const strike=base.pose==='strike'
-  const bodyTwist=strike?stroke[phase]*.42*feel.twist*rev
+  const bodyTwist=strike?Math.sin(base.progress*Math.PI)*(base.progress*2-.62)*feel.twist*rev
     :base.pose==='parry'?-.22
     :base.pose==='recoil'?-.16*(1-base.progress)
     :speed*walkCycle*.16

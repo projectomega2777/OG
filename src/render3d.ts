@@ -1,7 +1,8 @@
 import {cinematicLevel,crest,shock,contact,bossMarks} from './impact3d.ts'
 import {rooms} from './rooms3d.ts'
 import {SunTarget,sunMatrix,sunVertex,sunFragment,sunlight} from './sun3d.ts'
-import {impacts,stroke,topple} from './combatMotion.ts'
+import {Rig,firstPerson} from './rig3d.ts'
+import {impacts,topple} from './combatMotion.ts'
 import {heroAnim,npcAnim,bossAnim} from './anim.ts'
 import {getIdentity} from './characterStyle.ts'
 // Retro pixel-textured WebGL 3D rear third-person world renderer.
@@ -28,47 +29,52 @@ varying vec2 vUv;
 void main(){vUv=aPos*0.5+0.5;gl_Position=vec4(aPos,0.9999,1.0);}`
 
 const SKY_FS=`
+#ifdef GL_FRAGMENT_PRECISION_HIGH
+precision highp float;
+#else
 precision mediump float;
+#endif
 varying vec2 vUv;
-uniform vec3 uZenith;
-uniform vec3 uMid;
-uniform vec3 uHorizon;
-uniform vec3 uCloudHi;
-uniform vec3 uCloudLo;
-uniform float uYaw;
-uniform float uPitch;
-uniform float uTime;
-uniform float uStars;
-float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+uniform vec3 uZenith,uMid,uHorizon,uCloudHi,uCloudLo;
+uniform mat3 uRays;
+uniform float uTime,uStars;
+float hash(vec2 p){
+  vec3 q=fract(p.xyx*vec3(.1031,.1030,.0973));
+  q+=dot(q,q.yzx+31.32);
+  return fract((q.x+q.y)*q.z);
+}
 void main(){
-  // Shift horizon line according to camera pitch
-  float hLine=clamp(0.5+tan(uPitch)*.96,.5,1.0);
-  float t=clamp((vUv.y-hLine)/(1.0-hLine+0.001),0.0,1.0);
-  vec3 col=mix(uHorizon,uMid,smoothstep(0.0,0.45,t));
-  col=mix(col,uZenith,smoothstep(0.35,1.0,t));
-  if(vUv.y<hLine){
-    col=mix(uHorizon,uMid*0.62,clamp((hLine-vUv.y)*2.8,0.0,1.0));
+  // The view basis includes the actual signed elevation, FOV and aspect in both cameras.
+  vec3 ray=normalize(uRays*vec3(2.*vUv-1.,1.));
+  float h=ray.y;
+  vec3 col=mix(uHorizon,uMid,smoothstep(-.02,.36,h));
+  col=mix(col,uZenith,smoothstep(.24,.97,h));
+  if(h>0.){
+    // Stereographic sky coordinates remain continuous through north and over the pole.
+    vec2 dome=ray.xz/(1.+h);
+    vec2 px=floor(dome*325.+uTime*vec2(.63,.21));
+    float w=px.y+sin(px.x*.034)*4.+sin(px.x*.011)*6.;
+    float v=sin(px.x*.051+w*.042)*.28+cos(px.x*.018+w*.18)*.29+
+       sin(w*.44+px.x*.068)*.14+hash(floor(px/3.))*.17+hash(px)*.07;
+    float cloud=smoothstep(.29,.77,v)*smoothstep(.015,.18,h);
+    col=mix(col,mix(uCloudLo,uCloudHi,smoothstep(.30,.84,v)),cloud*.62);
+    if(uStars>.01){
+      vec2 cell=dome*126.;
+      float id=hash(floor(cell));
+      float radius=.09+.13*hash(floor(cell)+7.);
+      float star=step(.974,id)*(1.-smoothstep(.035,radius,length(fract(cell)-.5)));
+      col+=vec3(.82,.91,1.)*star*uStars*smoothstep(.04,.21,h)*(1.-cloud);
+    }
   }
-  // Coarse cloud banks broken into lit shelves and cool undersides.
-  vec2 px=floor(vec2(vUv.x*310.0+uYaw*170.0+uTime*1.3,vUv.y*176.0));
-  float band=smoothstep(hLine,hLine+0.10,vUv.y);
-  float v=sin(px.x*.046+sin(px.y*.29))*.28+cos(px.x*.013+px.y*.26)*.29
-    +sin(px.y*.64+px.x*.057)*.18+hash(floor(px/3.0))*.19+hash(px)*.09;
-  float cloud=smoothstep(.31,.76,v)*band;
-  col=mix(col,mix(uCloudLo,uCloudHi,smoothstep(.29,.82,v)),cloud*.71);
-  // Subtle pixel stars at night
-  if(uStars>0.05&&vUv.y>hLine+0.08){
-    vec2 sp=floor(vec2(vUv.x*140.0+uYaw*42.0,vUv.y*80.0));
-    float st=step(0.992,hash(sp));
-    col+=vec3(0.85,0.92,1.0)*st*uStars;
+  if(h<.16){
+    float a=floor(atan(ray.z,ray.x)*114.59156)*.008726646;
+    float farRidge=.060+.043*sin(a*11.)+.023*sin(a*26.)+.009*sin(a*69.);
+    float nearRidge=.012+.036*sin(a*17.+2.1)+.019*cos(a*35.);
+    if(h<farRidge)col=mix(uHorizon,uMid*.72,.52);
+    if(h<nearRidge)col=mix(uHorizon,uMid*.55,.72);
+    col=mix(col,uMid*.52,smoothstep(.015,.42,-h));
   }
-  // Distant atmospheric mountain ridge silhouettes hugging horizon
-  float wx=floor(vUv.x*160.0+uYaw*48.0);
-  float ridgeA=hLine+0.015+sin(wx*0.085)*0.05+sin(wx*0.23)*0.02;
-  float ridgeB=hLine-0.012+sin(wx*0.13+2.1)*0.04+cos(wx*0.31)*0.018;
-  if(vUv.y<ridgeA&&vUv.y>=hLine-0.12)col=mix(uHorizon,uMid*0.72,0.52);
-  if(vUv.y<ridgeB&&vUv.y>=hLine-0.16)col=mix(uHorizon,uMid*0.55,0.72);
-  gl_FragColor=vec4(col,1.0);
+  gl_FragColor=vec4(col,1.);
 }`
 
 const WORLD_VS=`
@@ -696,6 +702,9 @@ export class Render3D {
   texQuality=2
   private roomCache=new WeakMap<World,CachedWorld>()
   private worldCache=new WeakMap<World,CachedWorld>()
+  private arms=new DynBuf()
+  private trim=new DynBuf()
+  private armView=buildCamera3D([0,0,0],[0,0,-1],-Math.PI/2,0,1,1.26,16/9,.3,80)
   private dyn=new DynBuf()
   private dynShadow=new DynBuf()
   private dynGlow=new DynBuf()
@@ -890,69 +899,8 @@ export class Render3D {
   // Draws articulated low-poly NICRIS with violet cape, heraldic diamond crest, silver hair streak & cyan Iris prism!
   private emitHero(g:Game,t:number,motion:boolean){
     if(g.cam.mode==='retro3d'&&g.cam.persp3d==='first'){
-      // First-person view hides hero head/torso/cape to prevent near-plane clipping, showing only
-      // a subtle lower-right wrist Iris prism + equipped weapon hint reacting to swing and walk.
-      const anim=heroAnim(g,motion),p=g.p,u=this.dynUnlit,d=this.dyn
-      const yaw=g.cam.yaw,swing=anim.pose==='strike'?Math.sin(anim.progress*Math.PI):0
-      const bob=motion&&!g.cam.comfort3d?Math.sin(p.run||0)*(p.sprinting?1.2:0.55):0
-      const fwdX=Math.cos(yaw),fwdZ=Math.sin(yaw),rgtX=-fwdZ,rgtZ=fwdX
-      const melee=activeMeleeKey(g.run)
-      const isSidearm=g.run.activeWeapon==='sidearm'&&Boolean(g.run.sidearmUnlocked)
-      const isFists=!isSidearm&&melee==='fists'
-      const hx=p.x+fwdX*(10+swing*6.5)+rgtX*(5.8-swing*3.0)
-      const hy=23.6+bob-swing*1.8
-      const hz=p.y+fwdZ*(10+swing*6.5)+rgtZ*(5.8-swing*3.0)
-      if(isFists){
-        // First-person unarmed gloved fists (zero floating sword or gun!)
-        const alt=g.p.combo===2?-1:1
-        const rx=p.x+fwdX*(9.2+(alt>0?swing*7.5:0))+rgtX*(4.8-(alt>0?swing*2.2:0))
-        const ry=24.6+bob*.8+(alt>0?swing*.8:0)
-        const rz=p.y+fwdZ*(9.2+(alt>0?swing*7.5:0))+rgtZ*(4.8-(alt>0?swing*2.2:0))
-        const lx=p.x+fwdX*(9.2+(alt<0?swing*7.5:0))-rgtX*(4.8-(alt<0?swing*2.2:0))
-        const ly=24.6+bob*.8+(alt<0?swing*.8:0)
-        const lz=p.y+fwdZ*(9.2+(alt<0?swing*7.5:0))-rgtZ*(4.8-(alt<0?swing*2.2:0))
-        d.obox(rx,ry,rz,yaw,0,0,0,2.8,2.6,3.4,hexRGB('#694534'))
-        d.obox(lx,ly,lz,yaw,0,0,0,2.8,2.6,3.4,hexRGB('#694534'))
-        if(swing>0.2)u.diamond(alt>0?rx+fwdX*2.4:lx+fwdX*2.4,(alt>0?ry:ly)+.4,alt>0?rz+fwdZ*2.4:lz+fwdZ*2.4,1.3,hexRGB('#fff3d6'))
-        u.diamond(lx+fwdX*1.6-rgtX*1.1,ly+1.0+Math.sin(t*3)*.2,lz+fwdZ*1.6-rgtZ*1.1,0.55,hexRGB('#5cf6f4'))
-        return
-      }
-      const wYaw=yaw-swing*(melee==='pike'?0.05:0.75)
-      if(isSidearm){
-        d.obox(hx,hy-1.1,hz,wYaw,0,0,0,1.4,2.8,1.9,hexRGB('#593b2e'))
-        d.obox(hx,hy+0.2,hz,wYaw,0,0,2.2,1.6,1.6,5.8,hexRGB('#474a60'))
-        u.obox(hx,hy+0.3,hz,wYaw,0,0,5.2,0.9,0.9,1.2,hexRGB('#ffc572'))
-      }else if(melee==='tonfa'){
-        // Twin forearm tonfas (right & left hands, zero sword overlap)
-        for(const s of [-1,1]){
-          const tx=p.x+fwdX*(9+swing*(s>0?5.5:2))+rgtX*(s*5.2)
-          const tz=p.y+fwdZ*(9+swing*(s>0?5.5:2))+rgtZ*(s*5.2)
-          const ty=24.2+bob-swing*1.2
-          const ta=yaw-s*swing*0.55
-          d.obox(tx,ty,tz,ta,0,0,0,1.4,2.2,1.4,hexRGB('#593b2e'))
-          d.obox(tx,ty,tz,ta,0,0,1.8,1.25,1.25,9.5,hexRGB('#3f465e'))
-          u.obox(tx,ty,tz,ta,0,0,6.0,1.0,1.0,2.0,hexRGB(s>0?'#7efaf1':'#ffc572'))
-        }
-      }else if(melee==='pike'){
-        const tx=p.x+fwdX*(9+swing*7.5)+rgtX*4.6
-        const tz=p.y+fwdZ*(9+swing*7.5)+rgtZ*4.6
-        d.obox(tx,hy-0.8,tz,wYaw,0,0,3.5,1.0,1.0,15,hexRGB('#7b5239'))
-        d.obox(tx,hy-0.4,tz,wYaw,0,0,10.8,1.7,0.9,3.2,hexRGB('#e2c89b'))
-        u.obox(tx,hy-0.3,tz,wYaw,0,0,12.8,1.1,0.7,4.2,hexRGB('#ffc572'))
-      }else if(melee==='sabre'){
-        d.obox(hx,hy-0.8,hz,wYaw,0,0,0,1.2,1.2,3.4,hexRGB('#593b2e'))
-        d.obox(hx,hy,hz,wYaw,0,0.4,1.9,3.2,1.0,1.2,hexRGB('#e0ad63'))
-        d.obox(hx,hy,hz,wYaw,0,1.1,6.5,0.85,1.3,10.5,hexRGB('#cfd2de'),.89,-0.22)
-        u.obox(hx,hy,hz,wYaw,0,1.9,7.0,0.5,0.65,9.8,hexRGB('#c394ff'),.89,-0.22)
-      }else{
-        // Pulse Blade: straight cyber-steel blade with cyan energy channel
-        d.obox(hx,hy-0.7,hz,wYaw,0,0,0,1.25,1.25,3.5,hexRGB('#302634'))
-        d.obox(hx,hy-0.2,hz,wYaw,0,0,1.8,4.0,1.0,1.0,hexRGB('#d6c6df'))
-        d.obox(hx,hy+0.2,hz,wYaw,0,0.4,6.4,1.5,0.85,9.6,hexRGB('#cfd2de'),.89,-0.12)
-        u.obox(hx,hy+0.3,hz,wYaw,0,0.65,6.6,0.72,0.55,8.8,hexRGB('#7efaf1'),.89,-0.12)
-      }
-      // Left wrist cyan Iris companion prism
-      u.diamond(p.x+fwdX*8.5-rgtX*5.6,23.2+bob*.7+Math.sin(t*3)*.35,p.y+fwdZ*8.5-rgtZ*5.6,1.1,hexRGB('#5cf6f4'))
+      this.arms.reset();this.trim.reset()
+      firstPerson(g,this.arms,this.trim,motion)
       return
     }
     const p=g.p,d=this.dyn,u=this.dynUnlit
@@ -973,20 +921,20 @@ export class Render3D {
     const kick=pose==='recoil'?(1-progress)**2:0
     const parry=pose==='parry'?1-progress*.5:0
     const hurt=pose==='hit'?Math.sin(Math.PI*Math.sqrt(progress)):0
-    const strike=pose==='strike',phase=Math.min(7,Math.floor(8*progress))
-    const cut=strike?stroke[phase]*(p.combo===2?-1:1):0
-    const drive=strike?[-.4,.6,1,1,.86,.52,.26,-.2][phase]:0
+    const strike=pose==='strike',reach=strike?Math.sin(Math.PI*Math.pow(progress,.64)):0
+    const cut=reach*(progress*3.8-1.14)*(p.combo===2?-1:1)
+    const drive=reach*anim.armLead
+    const landing=pose==='stop'?Math.sin(progress*Math.PI):0
+    const rig=new Rig(d,u,[p.x,0,p.y],p.dodge?p.roll:p.dir)
     const yaw=p.dodge?p.roll:p.dir
     const fallYaw=down>0&&Math.abs(Math.sin(yaw-g.cam.yaw))<.7?g.cam.yaw+(Math.cos(yaw-g.cam.yaw)<0?Math.PI/2:-Math.PI/2):yaw
     const cs=Math.cos(yaw),sn=Math.sin(yaw)
     const body=d.len,gear=u.len,hem=this.cape.len
     const rich=this.effectivePack==='realistic'
-    const settle=rich&&motion&&strike?[-1.8,-1.1,0,.65,.3,-.8,-1,-.5][phase]:0
+    const settle=motion?-.85*landing+.56*drive:0
     const bob=settle+(moving?Math.abs(walk)*(1.3+sprint*.25):anim.breath*.42)-dodge*6-hurt*2-parry*2-down*2-sprint*.6
     const box=(x:number,y:number,z:number,w:number,h:number,depth:number,col:ReturnType<typeof hexRGB>,angle=0)=>
       d.obox(p.x,0,p.y,yaw,x,y,z,w,h,depth,col,.88,angle)
-    const link=(x:number,y:number,z:number,y2:number,z2:number,w:number,col:ReturnType<typeof hexRGB>)=>
-      box(x,(y+y2)/2,(z+z2)/2,w,Math.hypot(y-y2,z-z2)+.9,w,col,Math.atan2(z-z2,y-y2))
     this.shadow(p.x,p.y,10,fallYaw,down)
     // Boots stay planted while knees absorb the torso's weight.
     for(const side of [-1,1]){
@@ -999,9 +947,10 @@ export class Render3D {
         box(x,foot-.94,z+.78,4.58,.84,6.55,hexRGB('#201b2c'))
         box(x,knee-1,front+2.23,1.8,.82,.42,silverHi)
       }
-      link(x,knee,front,foot,z,3.85,boot)
+      rig.tube([x,foot,z],[x,knee,front],4.14,4.1,0x312937,1.04)
+      box(x,knee,front,4.35,3.95,4.4,trousers)
       box(x,knee-1,front,4.3,1.35,4.4,side<0?silver:leather)
-      link(x,15+bob,0,knee,front,4.55,trousers)
+      rig.tube([x,15.6+bob,0],[x,knee,front],5.15,5.45,0x3b324d,.91)
       box(x,knee+.8,front+1,4.8,3.4,3.2,cloth)
     }
     const torso=d.len
@@ -1027,70 +976,34 @@ export class Render3D {
     box(0,27+bob,0,11,3.8,8.7,hexRGB('#6f4387'))
     box(0,28.6+bob,0,10.6,1.1,8.9,hexRGB('#ac7cc5'))
     box(-3.5,26.6+bob,4.5,2.2,2.2,1,silverHi)
+    const blade=g.run.activeWeapon==='sidearm'&&g.run.sidearmUnlocked?'sidearm':activeMeleeKey(g.run)
+    const pole=blade==='pike'
+    const anchor:[number,number,number]=[6.3,17.5+bob+parry*4,4.8+drive*5]
+    const axis:[number,number,number]=[-.68,.23+parry*.45,.79]
     for(const side of [-1,1]){
       const x=side*7.25,right=side>0
-      const vic=right&&anim.victory?14:0
-      const h=right?(strike?7+drive*3*anim.armLead:pose==='recoil'?8+kick*2:vic):hurt*3
-      const handY=15.3+bob+h+parry*9+dodge*2
-      const handZ=-side*walk*4+(right?(strike?6+6*drive*anim.armLead:pose==='recoil'?10-5*kick:0):-drive*4)+parry*7-dodge*5
-      const elbowY=19.8+bob+h*.28+parry*2,elbowZ=handZ*.48-1.9
-      link(x,25+bob,0,elbowY,elbowZ,4.1,cloth)
-      link(x,elbowY,elbowZ,handY,handZ,3.25,skin)
-      box(x,handY+.9,handZ,3.7,2.8,3.9,boot)
-      box(x,handY-1,handZ+.4,3.3,2.7,3.5,skin)
+      const lead=blade==='fists'||blade==='tonfa'?right!==(p.combo===2):right
+      const push=lead?reach:0
+      const lift=push*8+parry*7+(right?anim.victory*10+kick*6:0)
+      const hand:[number,number,number]=pole?
+        [anchor[0]+(right?0:11*axis[0]),anchor[1]+(right?0:11*axis[1]),anchor[2]+(right?0:11*axis[2])]:
+        [x*(1-.64*push),16.1+bob+lift+hurt*2+dodge*3,
+         2.7-side*walk*3.4+push*(blade==='fists'?12:8)+parry*6-dodge*4]
+      const elbow:[number,number,number]=[x+side*1.1,20+bob+lift*.28,hand[2]*.46-1.89]
+      rig.tube([x,25+bob,0],elbow,4.76,4.48,parseInt(style.cloth.slice(1),16),.89)
+      box(x+side*1.1,elbow[1],elbow[2],4.16,3.86,4.04,boot)
+      rig.glove(elbow,hand,side,1.52,blade)
       box(x,25.5+bob,0,5.2,3.6,6.6,silver)
       box(x,27.35+bob,0,3.8,1,4.8,silverHi)
       box(x,24.1+bob,0,5.25,1.1,6.7,hexRGB('#726581'))
       if(rich){
-        box(x,handY+.7,handZ,3.9,.75,4.12,right?prism:leather)
         for(const i of [-1,1])box(x+i*1.62,25.45+bob,3.36,.7,2.3,.45,hexRGB('#817988'))
         box(x,24.5+bob,3.4,4.45,.54,.42,hexRGB('#d29b60'))
       }
-      const selSidearm=g.run.activeWeapon==='sidearm'&&Boolean(g.run.sidearmUnlocked)
-      const blade=activeMeleeKey(g.run)
-      if(!right){
-        // Render second off-hand tonfa cleanly in left hand whenever Rift Tonfas are selected!
-        if(!down&&!selSidearm&&blade==='tonfa'){
-          const wxL=p.x-sn*x+cs*handZ,wzL=p.y+cs*x+sn*handZ
-          const tYaw=yaw+(parry?.88:strike?-cut*.7:-.25)+anim.bodyTwist
-          d.obox(wxL,handY,wzL,tYaw,0,0,0,1.8,3.2,1.8,leather)
-          d.obox(wxL,handY,wzL,tYaw,0,0,3.2,1.7,1.7,12,hexRGB('#3f465e'))
-          u.obox(wxL,handY,wzL,tYaw,0,0,8.2,1.3,1.3,2.5,hexRGB('#ffc572'))
-        }
-        continue
-      }
-      const wx=p.x-sn*x+cs*handZ,wz=p.y+cs*x+sn*handZ
-      u.diamond(wx-sn*2,handY+1,wz+cs*2,1.95,prism)
-      if(!down&&(selSidearm||(pose==='recoil'&&g.run.sidearmUnlocked))){
-        box(x,handY,handZ+2,2.6,3.8,2.6,leather)
-        box(x,handY+1.6,handZ+4.4,2.8,2.4,8.6,silver,-kick*.35)
-        u.obox(wx,handY+1.7,wz,yaw,0,0,8.4,1.3,1.3,1.6,hexRGB('#ffc572'))
-        if(pose==='recoil'&&progress<.26)u.diamond(wx+cs*10,handY+2+2*kick,wz+sn*10,3,hexRGB('#ffebbd'))
-      }else if(!down&&blade!=='fists'){
-        const len=blade==='pike'?32:blade==='tonfa'?12:blade==='sabre'?23:22
-        const activePose=strike||parry||anim.victory
-        const turn=yaw+(parry?-.88:blade==='pike'?0:strike?cut:.22)+anim.bodyTwist
-        const pitch=parry?-.8:strike?-.13+drive*.24+anim.bladeLift:anim.victory?-.95:blade==='pike'?0.34:0.42
-        const edge=(col:ReturnType<typeof hexRGB>,r:number,dy:number,buf:DynBuf)=>
-          buf.obox(wx,handY,wz,turn,0,dy-Math.sin(pitch)*len/2,Math.cos(pitch)*len/2+1,r,r,len,col,.89,pitch)
-        if(blade==='tonfa'){
-          d.obox(wx,handY,wz,turn,0,0,0,1.8,3.2,1.8,leather)
-          d.obox(wx,handY,wz,turn,0,0,3.2,1.7,1.7,12,hexRGB('#3f465e'))
-          u.obox(wx,handY,wz,turn,0,0,8.2,1.3,1.3,2.5,hexRGB('#7efaf1'))
-        }else if(blade==='pike'){
-          edge(leather,1.9,-0.2,d)
-          d.obox(wx,handY,wz,turn,0,-Math.sin(pitch)*(len-4),Math.cos(pitch)*(len-4)+1,4.8,1.5,4.2,hexRGB('#d59657'),.89,pitch)
-          u.obox(wx,handY,wz,turn,0,-Math.sin(pitch)*(len+1),Math.cos(pitch)*(len+1)+1,2.4,1.2,6.5,hexRGB(blades.pike.color),.89,pitch)
-        }else if(blade==='sabre'){
-          d.obox(wx,handY,wz,turn,0,0,1,9.5,1.2,2.6,hexRGB('#e0ad63'))
-          d.obox(wx,handY,wz,turn,0,Math.sin(pitch)*3,-Math.cos(pitch)*3,2.0,2.0,5.5,leather,.8,pitch)
-          edge(silver,2.2,0,d);edge(hexRGB(blades.sabre.color),1.0,1.15,u)
-        }else{
-          d.obox(wx,handY,wz,turn,0,0,1,6.5,1.9,2.1,silver)
-          d.obox(wx,handY,wz,turn,0,Math.sin(pitch)*3,-Math.cos(pitch)*3,2.0,2.0,5.8,leather,.8,pitch)
-          edge(silver,2.5,0,d);edge(hexRGB(blades.pulse.color),1.1,1.05,u)
-        }
-        if(rich&&activePose&&blade!=='tonfa'&&blade!=='pike')edge(hexRGB('#5e5978'),1.6,-.92,d)
+      if(!down&&(right||blade==='tonfa')){
+        const turn=cut*side+.4*side+anim.bodyTwist-parry
+        rig.weapon(blade,hand,pole?axis:blade==='tonfa'?[.28*side,.24+parry,1]:
+          [Math.sin(turn),-.22+parry*1.26+anim.victory+anim.bladeLift+reach*.41,Math.cos(turn)],side,1.52)
       }
     }
     // Sculpted swept fringe, dark nape, layered silver lock and blinking face.
@@ -1145,7 +1058,7 @@ export class Render3D {
       this.cape.capeQuad(p.x,0,p.y,yaw,edge(a),edge(b),-4-a*a*billow,-4-b*b*billow,
         10+a*7,10+b*7,sway*a*a,sway*b*b,a,b,[1,1,1])
     }
-    const lean=(rich&&motion&&strike?[-.15,-.04,.12,.09,.03,-.04,-.085,0][phase]:0)+(moving?.095:0)+drive*.24+dodge*.77-kick*.16-hurt*.36+parry*.12
+    const lean=.08*reach+(moving?.095:0)+drive*.24+dodge*.77-kick*.16-hurt*.36+parry*.12
     for(const [buf,start] of [[d,torso],[u,gear],[this.cape,hem]] as const){
       buf.bend(start,p.x,15+bob,p.y,yaw+anim.bodyTwist,lean)
       buf.bend(buf===d?body:start,p.x,0,p.y,fallYaw,-down*1.53,down*6.3)
@@ -1886,8 +1799,11 @@ export class Render3D {
     gl.uniform3fv(this.uLoc(this.skyProg,'uHorizon'),pal.horizon)
     gl.uniform3fv(this.uLoc(this.skyProg,'uCloudHi'),pal.cloudHi)
     gl.uniform3fv(this.uLoc(this.skyProg,'uCloudLo'),pal.cloudLo)
-    gl.uniform1f(this.uLoc(this.skyProg,'uYaw'),cam3d.yaw)
-    gl.uniform1f(this.uLoc(this.skyProg,'uPitch'),cam3d.pitch)
+    const view=cam3d.view,dx=1/cam3d.proj[0],dy=1/cam3d.proj[5]
+    gl.uniformMatrix3fv(this.uLoc(this.skyProg,'uRays'),false,[
+      view[0]*dx,view[4]*dx,view[8]*dx,view[1]*dy,view[5]*dy,view[9]*dy,
+      -view[2],-view[6],-view[10]
+    ])
     gl.uniform1f(this.uLoc(this.skyProg,'uTime'),t)
     gl.uniform1f(this.uLoc(this.skyProg,'uStars'),pal.stars)
     gl.drawArrays(gl.TRIANGLES,0,6)
@@ -2095,6 +2011,24 @@ export class Render3D {
       gl.drawArrays(gl.TRIANGLES,0,this.dynUnlit.len/VSTRIDE)
     }
 
+    if(g.cam.persp3d==='first'){
+      // Separate depth and stable lens keep the rig clear of walls and independent of head pitch.
+      gl.clear(gl.DEPTH_BUFFER_BIT)
+      gl.uniformMatrix4fv(this.uLoc(this.dynProg,'uViewProj'),false,this.armView.viewProj)
+      gl.uniform3f(this.uLoc(this.dynProg,'uCamEye'),0,0,0)
+      gl.uniform1f(this.uLoc(this.dynProg,'uPixel'),0)
+      gl.uniform3f(this.uLoc(this.dynProg,'uSunDir'),-.44,.67,.59)
+      gl.uniform3f(this.uLoc(this.dynProg,'uSkyAmb'),.72,.74,.89)
+      gl.uniform3f(this.uLoc(this.dynProg,'uGroundAmb'),.45,.39,.55)
+      gl.uniform1f(uUseCape,0);gl.uniform1f(uAlpha,1)
+      for(const buf of [this.arms,this.trim]){
+        gl.uniform1f(uUnlit,buf===this.trim?1:0)
+        gl.bindBuffer(gl.ARRAY_BUFFER,this.dynBuf)
+        gl.bufferData(gl.ARRAY_BUFFER,buf.view(),gl.DYNAMIC_DRAW)
+        this.bindAttrib(this.dynProg)
+        gl.drawArrays(gl.TRIANGLES,0,buf.len/VSTRIDE)
+      }
+    }
     this.frameCount++
     return true
   }
