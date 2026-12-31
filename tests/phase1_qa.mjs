@@ -50,6 +50,7 @@ try{
     assert.ok(info.headVisible,`header clipped at ${lang} ${vp.width}x${vp.height}`)
     assert.ok(info.backVisible,`Back button clipped at ${lang} ${vp.width}x${vp.height}`)
     // Scroll down to very bottom & click last 3D texture pack option; verify scrollTop & focus preserved!
+    await page.locator('[data-do=stab-graphics]').click()
     const last=page.locator('[data-do=texPack3d]')
     await last.scrollIntoViewIfNeeded()
     const beforeScroll=await page.evaluate(()=>document.querySelector('.panel-scroll').scrollTop)

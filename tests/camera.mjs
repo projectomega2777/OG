@@ -169,10 +169,13 @@ try{
   console.log('PASS reload, pointer hits in both modes, live drone switches, blade, dodge and next quest')
 
   await key.press('Escape');await page.locator('[data-do=settings]').click()
+  await page.locator('[data-do=stab-controls]').click()
   await page.locator('[data-do=key-camera]').click();await key.press('KeyV')
   // Cycle twice in settings: cinematic -> retro3d -> exploration
+  await page.locator('[data-do=stab-camera]').click()
   await page.locator('[data-do=camera]').click()
   await page.locator('[data-do=camera]').click()
+  await page.locator('[data-do=stab-gameplay]').click()
   await page.locator('[data-do=motion]').click()
   await key.press('Escape');await key.press('Escape');await check('exploration')
   assert.equal(await button.getAttribute('aria-keyshortcuts'),'V')

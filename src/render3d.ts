@@ -565,7 +565,20 @@ class DynBuf {
   view(){return this.data.subarray(0,this.len)}
 }
 
-interface GpuMesh {buf:WebGLBuffer;count:number}
+interface GpuMesh {buf:WebGLBuffer;count:number;lo:number[];hi:number[]}
+// Reject a whole material only when its most inclusive corner lies outside a clip plane.
+// Compute this in homogeneous coordinates for both the orthographic sun and either camera.
+function inFrame(mesh:GpuMesh,v:Float32Array){
+  for(let i=0;i<3;i++)for(let sign=-1;sign<=1;sign+=2){
+    let far=v[15]+sign*v[12+i]
+    for(let j=0;j<3;j++){
+      const n=v[4*j+3]+sign*v[4*j+i]
+      far+=n*(n>0?mesh.hi[j]:mesh.lo[j])+Math.abs(n)*3
+    }
+    if(far<0)return false
+  }
+  return true
+}
 interface GpuChunk {
   minX:number;minZ:number;maxX:number;maxZ:number
   batches:Map<TexKey,GpuMesh>
@@ -629,6 +642,7 @@ function link(gl:WebGLRenderingContext,vs:string,fs:string){
   if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p)||'link error')
   return p
 }
+const maxAnisotropy=new WeakMap<WebGLRenderingContext,number>()
 function uploadTex(
   gl:WebGLRenderingContext,src:HTMLCanvasElement,repeat=true,nearest=true,anisoExt?:{TEXTURE_MAX_ANISOTROPY_EXT:number;MAX_TEXTURE_MAX_ANISOTROPY_EXT:number}|null
 ):WebGLTexture{
@@ -642,7 +656,11 @@ function uploadTex(
     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,repeat&&src.width>1?gl.LINEAR_MIPMAP_LINEAR:gl.LINEAR)
     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR)
     if(repeat&&anisoExt){
-      const maxA=Math.min(4,gl.getParameter(anisoExt.MAX_TEXTURE_MAX_ANISOTROPY_EXT)||1)
+      let maxA=maxAnisotropy.get(gl)
+      if(maxA===undefined){
+        maxA=Math.min(4,gl.getParameter(anisoExt.MAX_TEXTURE_MAX_ANISOTROPY_EXT)||1)
+        maxAnisotropy.set(gl,maxA)
+      }
       if(maxA>1)gl.texParameterf(gl.TEXTURE_2D,anisoExt.TEXTURE_MAX_ANISOTROPY_EXT,maxA)
     }
   }
@@ -656,7 +674,11 @@ function uploadMesh(gl:WebGLRenderingContext,arr:Float32Array):GpuMesh{
   const buf=gl.createBuffer()!
   gl.bindBuffer(gl.ARRAY_BUFFER,buf)
   gl.bufferData(gl.ARRAY_BUFFER,arr,gl.STATIC_DRAW)
-  return {buf,count:arr.length/VSTRIDE}
+  const lo=[Infinity,Infinity,Infinity],hi=[-Infinity,-Infinity,-Infinity]
+  for(let i=0;i<arr.length;i+=VSTRIDE)for(let j=0;j<3;j++){
+    const x=arr[i+j];if(x<lo[j])lo[j]=x;if(x>hi[j])hi[j]=x
+  }
+  return {buf,count:arr.length/VSTRIDE,lo,hi}
 }
 
 export class Render3D {
@@ -850,6 +872,7 @@ export class Render3D {
         gl.uniform1i(this.uLoc(prog,'uTex'),0)
         const draw=(batches:Map<TexKey,GpuMesh>)=>{
           for(const [k,mesh] of batches){
+            if(!inFrame(mesh,matrix))continue
             const alpha=CUTOUT_KEYS.has(k)
             gl.bindTexture(gl.TEXTURE_2D,alpha?texs.get(k)!:this.whiteTex)
             gl.uniform1f(cut,alpha?1:0)
@@ -866,7 +889,6 @@ export class Render3D {
         gl.bindTexture(gl.TEXTURE_2D,this.whiteTex)
         gl.uniform1f(cut,0)
         gl.bindBuffer(gl.ARRAY_BUFFER,this.dynBuf)
-        gl.bufferData(gl.ARRAY_BUFFER,this.dyn.view(),gl.DYNAMIC_DRAW)
         this.bindAttrib(prog)
         gl.drawArrays(gl.TRIANGLES,0,this.dyn.len/VSTRIDE)
       }catch{
@@ -1782,6 +1804,11 @@ export class Render3D {
     }
 
     this.emitDynamic(g as Game,t,motion,phase)
+    // Share one dynamic upload between the shadow and camera passes.
+    if(this.dyn.len){
+      gl.bindBuffer(gl.ARRAY_BUFFER,this.dynBuf)
+      gl.bufferData(gl.ARRAY_BUFFER,this.dyn.view(),gl.DYNAMIC_DRAW)
+    }
     if(isReal)this.directionalLight(cw,texs,g,pal,quality)
     gl.viewport(0,0,targetW,targetH)
     gl.clearColor(pal.horizon[0],pal.horizon[1],pal.horizon[2],1)
@@ -1847,7 +1874,7 @@ export class Render3D {
         this.bindAttrib(this.groundProg)
         gl.drawArrays(gl.TRIANGLES,0,cw.terrain.count)
       }
-      for(const ch of visibleChunks)if(ch.terrain.count>0){
+      for(const ch of visibleChunks)if(ch.terrain.count>0&&inFrame(ch.terrain,vp)){
         gl.bindBuffer(gl.ARRAY_BUFFER,ch.terrain.buf)
         this.bindAttrib(this.groundProg)
         gl.drawArrays(gl.TRIANGLES,0,ch.terrain.count)
@@ -1881,6 +1908,7 @@ export class Render3D {
     const specFor=(k:TexKey)=>k==='windowLit'?0.24:k==='steelPlate'||k==='floorOps'?0.22:k==='slate'||k==='tealRoof'?0.06:0.0
     const occMode=cw.isRoom?0:g.foes.length?2:1
     for(const [k,mesh] of cw.batches.entries()){
+      if(!inFrame(mesh,vp))continue
       const cut=CUTOUT_KEYS.has(k)
       gl.bindTexture(gl.TEXTURE_2D,texs.get(k)!)
       gl.bindBuffer(gl.ARRAY_BUFFER,mesh.buf)
@@ -1894,6 +1922,7 @@ export class Render3D {
       gl.drawArrays(gl.TRIANGLES,0,mesh.count)
     }
     for(const ch of visibleChunks)for(const [k,mesh] of ch.batches.entries()){
+      if(!inFrame(mesh,vp))continue
       const cut=CUTOUT_KEYS.has(k)
       gl.bindTexture(gl.TEXTURE_2D,texs.get(k)!)
       gl.bindBuffer(gl.ARRAY_BUFFER,mesh.buf)
@@ -1914,7 +1943,7 @@ export class Render3D {
       this.bindAttrib(this.worldProg)
       gl.drawArrays(gl.TRIANGLES,0,cw.emissive.count)
     }
-    for(const ch of visibleChunks)if(ch.emissive.count>0){
+    for(const ch of visibleChunks)if(ch.emissive.count>0&&inFrame(ch.emissive,vp)){
       gl.bindBuffer(gl.ARRAY_BUFFER,ch.emissive.buf)
       this.bindAttrib(this.worldProg)
       gl.drawArrays(gl.TRIANGLES,0,ch.emissive.count)
@@ -1929,7 +1958,7 @@ export class Render3D {
         this.bindAttrib(this.worldProg)
         gl.drawArrays(gl.TRIANGLES,0,cw.water.count)
       }
-      for(const ch of visibleChunks)if(ch.water.count>0){
+      for(const ch of visibleChunks)if(ch.water.count>0&&inFrame(ch.water,vp)){
         gl.bindBuffer(gl.ARRAY_BUFFER,ch.water.buf)
         this.bindAttrib(this.worldProg)
         gl.drawArrays(gl.TRIANGLES,0,ch.water.count)
@@ -1966,7 +1995,6 @@ export class Render3D {
     // Lit actors/enemies/props
     if(this.dyn.len>0){
       gl.bindBuffer(gl.ARRAY_BUFFER,this.dynBuf)
-      gl.bufferData(gl.ARRAY_BUFFER,this.dyn.view(),gl.DYNAMIC_DRAW)
       this.bindAttrib(this.dynProg)
       gl.uniform1f(uUseCape,0);gl.uniform1f(uUnlit,0);gl.uniform1f(uAlpha,1)
       gl.drawArrays(gl.TRIANGLES,0,this.dyn.len/VSTRIDE)

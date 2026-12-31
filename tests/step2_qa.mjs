@@ -57,7 +57,9 @@ try{
   // Settings locks both Camera & 3D View and lists Cosmic/Neon as In Development
   await key.press('Escape');await wait(120)
   await page.locator('[data-do=settings]').click();await wait(120)
+  await page.locator('[data-do=stab-camera]').click()
   assert.equal(await page.locator('[data-do=camera]').isDisabled(),true)
+  await page.locator('[data-do=stab-camera]').click()
   assert.equal(await page.locator('[data-do=persp3d]').isDisabled(),true)
   await page.locator('.reality-list').scrollIntoViewIfNeeded();await wait(100)
   await page.screenshot({path:out+'/settings-thalos-locked.png'})

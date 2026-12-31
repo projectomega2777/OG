@@ -26,13 +26,25 @@ function phash(ix:number,iy:number,px:number,py:number,seed:number){
   return ((h^(h>>>16))>>>0)/4294967296
 }
 
-// Seamless periodic 2D value noise over u,v in [0,1).
+// Cache a small, wrapped lattice per octave instead of hashing four corners per texel.
+// Float64 preserves the original deterministic values, including the repeated last row.
+const lattice:({fx:number,fy:number,table:Float64Array}|undefined)[][]=[]
+function grid(fx:number,fy:number,seed:number){
+  const levels=lattice[seed]??=[]
+  const cached=levels[fx]
+  if(cached&&cached.fx===fx&&cached.fy===fy)return cached.table
+  const table=new Float64Array((fx+1)*(fy+1))
+  for(let y=0,i=0;y<=fy;y++)for(let x=0;x<=fx;x++)table[i++]=phash(x,y,fx,fy,seed)
+  levels[fx]={fx,fy,table}
+  return table
+}
 function pNoise(u:number,v:number,fx:number,fy:number,seed:number){
   const x=u*fx,y=v*fy
   const x0=Math.floor(x),y0=Math.floor(y)
   const tx=smooth(x-x0),ty=smooth(y-y0)
-  const a=phash(x0,y0,fx,fy,seed),b=phash(x0+1,y0,fx,fy,seed)
-  const c=phash(x0,y0+1,fx,fy,seed),d=phash(x0+1,y0+1,fx,fy,seed)
+  const g=grid(fx,fy,seed)
+  const j=(y0%fy)*(fx+1)+x0%fx
+  const a=g[j],b=g[j+1],c=g[j+fx+1],d=g[j+fx+2]
   return lerp(lerp(a,b,tx),lerp(c,d,tx),ty)
 }
 
@@ -621,6 +633,8 @@ function realCrateGoods(size:number,kind:'apple'|'bread'|'cloth'){
   return base
 }
 
+// Only grass and paving vary by planet. Retain one quality level of common canvases.
+let shared:{quality:number;bank:Record<TexKey,HTMLCanvasElement>}|undefined
 export function buildRealisticBank(region:Region,quality=2):Record<TexKey,HTMLCanvasElement>{
   // Power-of-two resolutions required for WebGL 1 mipmap generation!
   const hero=quality<=0?128:quality===1?256:512
@@ -639,9 +653,13 @@ export function buildRealisticBank(region:Region,quality=2):Record<TexKey,HTMLCa
     :['#3f512e','#5c6f33','#738740','#94a652','#b3bb62']
   const cobbleMortar=region==='aven'?'#6e6463':region==='thalos'?'#425b6e':region==='veyra'?'#5e3431':region==='neris'?'#2b313e':'#23212e'
 
-  return {
+  const ground={
     cobble:realCobble(hero,cobbleTones,cobbleMortar,'#586e34',17,region==='aven'),
     grass:realGrass(hero,grassTones,region==='aven'?'#f7e088':'#d4e4f2',region==='aven'?'#c98ce0':'#ffa07a',23,region==='aven'),
+  }
+  if(shared?.quality===quality)return {...shared.bank,...ground}
+  const bank={
+    ...ground,
     ashlar:realAshlar(hero,['#b3a098','#bfa99d','#a8948c','#c7b2a4','#9c8a84'],'#6f6160',41),
     slate:realShingles(mid,['#4d546e','#575e78','#636b84','#464b64'],'#2f2e40','#6e7a5a',59),
     tealRoof:realShingles(mid,['#2f5663','#3f6978','#4e7d8a','#264552'],'#192b33','#6d8f7e',61),
@@ -686,4 +704,6 @@ export function buildRealisticBank(region:Region,quality=2):Record<TexKey,HTMLCa
       setPx(d,i,col[0],col[1],col[2])
     })
   }
+  shared={quality,bank}
+  return bank
 }

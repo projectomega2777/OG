@@ -43,8 +43,11 @@ try{
   // Check Settings locks 3D view & 3D texture pack clearly
   await key.press('Escape');await wait(120)
   await page.locator('[data-do=settings]').click();await wait(120)
+  await page.locator('[data-do=stab-camera]').click()
   assert.equal(await page.locator('[data-do=persp3d]').isDisabled(),true,'persp3d must be disabled when locked')
+  await page.locator('[data-do=stab-graphics]').click()
   assert.equal(await page.locator('[data-do=texPack3d]').isDisabled(),true,'texPack3d must be disabled when locked')
+  await page.locator('[data-do=stab-camera]').click()
   await page.locator('[data-do=camera]').click();await wait(80)
   assert.equal((await read()).cam.mode,'exploration','Settings camera button bypassed lock')
   await page.locator('.reality-list').scrollIntoViewIfNeeded();await wait(100)
@@ -113,7 +116,9 @@ try{
   // Open Settings to verify unlocked Reality list + Ultra-realistic still honestly marked in-development
   await key.press('Escape');await wait(120)
   await page.locator('[data-do=settings]').click();await wait(120)
+  await page.locator('[data-do=stab-camera]').click()
   assert.equal(await page.locator('[data-do=persp3d]').isDisabled(),false)
+  await page.locator('[data-do=stab-graphics]').click()
   assert.equal(await page.locator('[data-do=texPack3d]').isDisabled(),false)
   await page.locator('.reality-list').scrollIntoViewIfNeeded();await wait(100)
   await page.screenshot({path:out+'/settings-reality-unlocked.png'})
