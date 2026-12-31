@@ -41,7 +41,7 @@ const turn=async n=>{
 }
 const doors=async()=>{
   let visited=0
-  for(const [region,stage] of Object.entries({aven:'rook',neris:'witness',veyra:'festival'})){
+  for(const [region,stage] of Object.entries({aven:'rook',neris:'witness',veyra:'awakening'})){
     for(const o of outside(region).props.filter(o=>o.kind==='house')){
       const name=o.label
       if(process.env.ONLY&&!name.match(process.env.ONLY))continue

@@ -1,3 +1,4 @@
+import {SunTarget,sunMatrix,sunVertex,sunFragment,sunlight} from './sun3d.ts'
 import {impacts,stroke,topple} from './combatMotion.ts'
 import {heroAnim,npcAnim,bossAnim} from './anim.ts'
 import {getIdentity} from './characterStyle.ts'
@@ -87,7 +88,13 @@ void main(){
 }`
 
 const WORLD_FS=`
+#ifdef GL_FRAGMENT_PRECISION_HIGH
+precision highp float;
+${sunlight}
+#else
 precision mediump float;
+float shade(vec3 p,vec3 n){return 0.;}
+#endif
 uniform sampler2D uTex;
 uniform vec3 uSunDir;
 uniform vec3 uSunCol;
@@ -162,17 +169,45 @@ void main(){
     if(abs(N.y)<0.6)pert=vec3((h0-hx)*bump*N.z,(h0-hy)*bump*0.8,(hx-h0)*bump*N.x);
     N=normalize(N+pert);
   }
+  if(uRealism>.5 && uSpec>.3){
+    vec2 water=vWorld.xz;
+    vec2 wave=vec2(sin(dot(water,vec2(.24,.13))+uTime*1.63),
+                   cos(dot(water,vec2(-.11,.43))-uTime*2.3));
+    vec3 bed=texture2D(uTex,water/81.+wave*.017-vec2(0.,uTime*.04)).rgb;
+    tex.rgb=mix(tex.rgb,bed*vec3(.59,.91,.92),.54);
+    N=normalize(vec3(wave.x*.09,1.,wave.y*.15));
+    vec3 ray=reflect(normalize(vWorld-uCamEye),N);
+    float ridge=smoothstep(.06,.29,ray.y+.07*sin(ray.x*20.));
+    vec3 reflected=mix(uGroundAmb*.53,uFogCol,ridge);
+    tex.rgb=mix(tex.rgb,reflected,.16+.42*pow(1.-max(0.,ray.y),3.));
+  }
   float ndl=dot(N,uSunDir);
   if(uDoubleSided>0.5)ndl=abs(ndl)*0.72+0.28;
   float diff=smoothstep(-0.15,0.85,ndl);
   // Calibrated matte sunlight + cool indigo bounce shadow (zero clipped white awnings, zero specular bloom!)
   vec3 amb=mix(uGroundAmb,uSkyAmb,N.y*0.5+0.5);
   vec3 lit=tex.rgb*vCol*(amb*.94+uSunCol*diff*.55);
+  float shadow=0.;
+  if(uRealism>.5 && uEmissive<.5){
+    shadow=shade(vWorld,normalize(vNorm));
+    float ao=mix(.73,1.,smoothstep(0.,16.,abs(vWorld.y)));
+    float cloud=.96+.04*sin(vWorld.x*.026+sin(vWorld.z*.046)*1.7);
+    vec3 direct=uSunCol*(.78*max(ndl,0.)+.07)*cloud;
+    vec3 bounce=amb*mix(.86,1.0,N.y*.5+.5)+vec3(.055,.042,.052);
+    lit=tex.rgb*vCol*(bounce*ao+direct*(1.-shadow*.94));
+    if(uAlphaCut>.5)lit+=tex.rgb*vec3(.16,.12,.08)*(1.-shadow);
+    if(uSpec>.23 && uSpec<.25){
+      vec3 ray=reflect(normalize(vWorld-uCamEye),N);
+      float skyGlass=smoothstep(-.22,.45,ray.y+sin(ray.x*13.)*.06);
+      lit=mix(lit,uFogCol*skyGlass,skyGlass*.22);
+      lit+=tex.rgb*max(tex.r-tex.b,0.)*.85;
+    }
+  }
   if(uRealism>0.5&&uSpec>0.01&&uEmissive<0.5){
     vec3 V=normalize(uCamEye-vWorld);
     vec3 H=normalize(uSunDir+V);
     float spec=pow(max(dot(N,H),0.0),abs(uUvScroll.y)>0.001?36.0:22.0)*uSpec;
-    lit+=uSunCol*spec*0.55;
+    lit+=uSunCol*spec*(1.-shadow)*.66;
     if(abs(uUvScroll.y)>0.001){
       float fres=pow(1.0-max(dot(N,V),0.0),3.0)*0.22;
       lit=mix(lit,mix(uFogCol,uSkyAmb*1.25,0.5),fres);
@@ -187,7 +222,13 @@ void main(){
 }`
 
 const GROUND_FS=`
+#ifdef GL_FRAGMENT_PRECISION_HIGH
+precision highp float;
+${sunlight}
+#else
 precision mediump float;
+float shade(vec3 p,vec3 n){return 0.;}
+#endif
 uniform sampler2D uMask;
 uniform sampler2D uCobble;
 uniform sampler2D uGrass;
@@ -237,6 +278,13 @@ void main(){
   }
   vec3 lit=base*(uSkyAmb*.83+uSunCol*daylight*(1.-m.b*.84)*microRelief);
   lit*=1.-m.b*.16;
+  if(uRealism>.5){
+    float occlusion=shade(vWorld,vec3(0.,1.,0.));
+    float damp=sin(vWorld.x*.071+sin(vWorld.z*.035)*2.)*sin(vWorld.z*.048);
+    vec3 dirt=mix(vec3(.72,.70,.62),vec3(1.04,1.,.95),smoothstep(-.95,.4,damp+road*.44));
+    vec3 key=uSunCol*daylight*(1.-occlusion*.91)*(1.-m.b*.42)*microRelief;
+    lit=base*dirt*(uSkyAmb*.83+key)*(1.-m.b*.24);
+  }
   float dist=length(vWorld-uCamEye);
   float fog=clamp((dist-uFogNear)/(uFogFar-uFogNear),0.0,0.92);
   gl_FragColor=vec4(mix(lit,uFogCol,fog),1.0);
@@ -244,7 +292,13 @@ void main(){
 
 // Dynamic solid color pass (actors, cape-less parts, enemies, slash arcs, bolts, markers, route trail)
 const DYN_FS=`
+#ifdef GL_FRAGMENT_PRECISION_HIGH
+precision highp float;
+${sunlight}
+#else
 precision mediump float;
+float shade(vec3 p,vec3 n){return 0.;}
+#endif
 uniform vec3 uSunDir;
 uniform vec3 uSunCol;
 uniform vec3 uSkyAmb;
@@ -254,6 +308,7 @@ uniform float uFogNear;
 uniform float uFogFar;
 uniform vec3 uCamEye;
 uniform sampler2D uCapeTex;
+uniform float uRealism;
 uniform float uUseCape;
 uniform float uUnlit;
 uniform float uAlpha;
@@ -273,6 +328,10 @@ void main(){
   vec3 amb=mix(uGroundAmb,uSkyAmb,N.y*0.5+0.5);
   vec3 lit=uUnlit>0.5?base:base*(amb*1.08+uSunCol*diff*.75+vec3(.105,.085,.085));
   float dist=length(vWorld-uCamEye);
+  if(uRealism>.5&&uUnlit<.5){
+    float sun=1.-shade(vWorld,N)*.85;
+    lit=base*(amb*1.07+uSunCol*diff*sun+vec3(.125,.101,.11));
+  }
   float fog=clamp((dist-uFogNear)/(uFogFar-uFogNear),0.0,0.90);
   gl_FragColor=vec4(mix(lit,uFogCol,fog*(1.0-uUnlit*0.65)),uAlpha);
 }`
@@ -592,6 +651,9 @@ export class Render3D {
   private worldProg!:WebGLProgram
   private groundProg!:WebGLProgram
   private dynProg!:WebGLProgram
+  private sun?:SunTarget
+  private shadowProg?:WebGLProgram
+  private noShadow=false
   private skyQuad!:WebGLBuffer
   private dynBuf!:WebGLBuffer
   private capeBuf!:WebGLBuffer
@@ -616,6 +678,7 @@ export class Render3D {
     this.onLost=(e:Event)=>{e.preventDefault();this.lost=true}
     this.onRestored=()=>{
       this.lost=false
+      this.sun=undefined;this.shadowProg=undefined;this.noShadow=false
       this.texBank.clear()
       this.worldCache=new WeakMap()
       this.init()
@@ -725,6 +788,59 @@ export class Render3D {
     }
     this.worldCache.set(m,cw)
     return cw
+  }
+
+  private directionalLight(cw:CachedWorld,texs:Map<TexKey,WebGLTexture>,g:Readonly<Game>,pal:Palette,quality:number){
+    const gl=this.gl!,x=g.p.x,z=g.p.y
+    let size=quality>=2?1536:quality===1?768:0
+    const matrix=sunMatrix(x,z,pal.sunDir,size||1)
+    if(size&&!this.noShadow){
+      try{
+        const prog=this.shadowProg??=link(gl,sunVertex,sunFragment)
+        const target=this.sun??=new SunTarget(gl)
+        gl.activeTexture(gl.TEXTURE0)
+        target.begin(size)
+        gl.useProgram(prog)
+        gl.uniformMatrix4fv(gl.getUniformLocation(prog,'uViewProj'),false,matrix)
+        const cut=gl.getUniformLocation(prog,'uCut')
+        gl.uniform1i(gl.getUniformLocation(prog,'uTex'),0)
+        const draw=(batches:Map<TexKey,GpuMesh>)=>{
+          for(const [k,mesh] of batches){
+            const alpha=CUTOUT_KEYS.has(k)
+            gl.bindTexture(gl.TEXTURE_2D,alpha?texs.get(k)!:this.whiteTex)
+            gl.uniform1f(cut,alpha?1:0)
+            gl.bindBuffer(gl.ARRAY_BUFFER,mesh.buf)
+            this.bindAttrib(prog)
+            gl.drawArrays(gl.TRIANGLES,0,mesh.count)
+          }
+        }
+        draw(cw.batches)
+        for(const ch of cw.chunks){
+          if(x>ch.maxX+510||x<ch.minX-510||z>ch.maxZ+510||z<ch.minZ-510)continue
+          draw(ch.batches)
+        }
+        gl.bindTexture(gl.TEXTURE_2D,this.whiteTex)
+        gl.uniform1f(cut,0)
+        gl.bindBuffer(gl.ARRAY_BUFFER,this.dynBuf)
+        gl.bufferData(gl.ARRAY_BUFFER,this.dyn.view(),gl.DYNAMIC_DRAW)
+        this.bindAttrib(prog)
+        gl.drawArrays(gl.TRIANGLES,0,this.dyn.len/VSTRIDE)
+      }catch{
+        this.noShadow=true
+      }finally{
+        gl.bindFramebuffer(gl.FRAMEBUFFER,null)
+      }
+    }
+    if(this.noShadow)size=0
+    gl.activeTexture(gl.TEXTURE3)
+    gl.bindTexture(gl.TEXTURE_2D,size?this.sun!.tex:this.whiteTex)
+    gl.activeTexture(gl.TEXTURE0)
+    for(const prog of [this.groundProg,this.worldProg,this.dynProg]){
+      gl.useProgram(prog)
+      gl.uniform1i(gl.getUniformLocation(prog,'uDepth'),3)
+      gl.uniform1f(gl.getUniformLocation(prog,'uPixel'),size?1/size:0)
+      gl.uniformMatrix4fv(gl.getUniformLocation(prog,'uLight'),false,matrix)
+    }
   }
 
   private bindAttrib(prog:WebGLProgram){
@@ -1380,6 +1496,29 @@ export class Render3D {
       const r=(.52-g.pulse)*310
       u.ring(g.p.x,12,g.p.y,Math.max(1,r-5),r+5,24,hexRGB('#c689ff'))
     }
+    if(!m.room&&this.effectivePack==='realistic'){
+      const q=this.texQuality
+      for(const o of m.queryProps(g.p.x-320,g.p.y-320,g.p.x+320,g.p.y+320)){
+        if(o.kind!=='fountain')continue
+        const z=o.y-o.h*.5
+        for(let j=0;j<6;j++){
+          const angle=j*Math.PI/3
+          for(let i=0;i<6+q*4;i++){
+            const f=(i+a*8)%(6+q*4)/(6+q*4),r=9+f*(o.w*.47-9)
+            u.diamond(o.x+r*Math.cos(angle),43+10*f-39*f*f,z+r*Math.sin(angle),
+              .95-f*.42,hexRGB(i%3?'#78bccf':'#cef6f7'))
+          }
+        }
+      }
+      for(const b of m.waters)for(const [,end] of b.falls){
+        const x=(b.left+b.right)/2
+        if(Math.hypot(g.p.x-x,g.p.y-end)>420)continue
+        for(let i=0;i<q*23;i++){
+          const f=(a*.65+i*.137)%1
+          this.dynGlow.diamond(x+Math.sin(i*24)*39,-51+f*21,end+Math.cos(i)*8+f*14,5*(1-f),hexRGB('#b6e6ec'))
+        }
+      }
+    }
     // Soft translucent warm lantern ground pools ONLY at evening/night! (spatial query)
     if(!m.room&&(phase==='evening'||phase==='night')){
       for(const o of m.queryProps(g.p.x-420,g.p.y-420,g.p.x+420,g.p.y+420)){
@@ -1395,6 +1534,7 @@ export class Render3D {
     const gl=this.gl!,cam3d:Camera3DState|undefined=g.cam.view3d
     if(!cam3d)return false
     const t=motion?g.t:0
+    const m=g.m,cw=this.getWorld(m),texs=this.getTextures(m.region)
     const pack=this.effectivePack,isReal=pack==='realistic'?1:0
     const texStep=pack==='realistic'?(quality<=0?1/128:quality===1?1/256:1/512):1/64
     // Crisp higher-density buffer for Realistic mipmapped pack; exact classic buffer for retro pixel mode.
@@ -1405,10 +1545,11 @@ export class Render3D {
     if(this.canvas.width!==targetW||this.canvas.height!==targetH){
       this.canvas.width=targetW;this.canvas.height=targetH
     }
-    const m=g.m,cw=this.getWorld(m),texs=this.getTextures(m.region)
     const phase=timeOfDay(g.stage.region,g.stage.id,g.run.board)
     const pal=getPalette(m.region,phase,cw.isRoom)
 
+    this.emitDynamic(g as Game,t,motion,phase)
+    if(isReal)this.directionalLight(cw,texs,g,pal,quality)
     gl.viewport(0,0,targetW,targetH)
     gl.clearColor(pal.horizon[0],pal.horizon[1],pal.horizon[2],1)
     gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
@@ -1569,8 +1710,8 @@ export class Render3D {
     }
 
     // 4. Dynamic Characters, Cape, NPCs, Enemies, Combat Bolts & Quest Markers
-    this.emitDynamic(g as Game,t,motion,phase)
     gl.useProgram(this.dynProg)
+    gl.uniform1f(gl.getUniformLocation(this.dynProg,'uRealism'),isReal)
     gl.uniformMatrix4fv(gl.getUniformLocation(this.dynProg,'uViewProj'),false,vp)
     gl.uniform3fv(gl.getUniformLocation(this.dynProg,'uSunDir'),pal.sunDir)
     gl.uniform3fv(gl.getUniformLocation(this.dynProg,'uSunCol'),pal.sunCol)
@@ -1659,6 +1800,8 @@ export class Render3D {
     gl.uniform3fv(gl.getUniformLocation(this.dynProg,'uSkyAmb'),pal.skyAmb)
     gl.uniform3fv(gl.getUniformLocation(this.dynProg,'uGroundAmb'),pal.groundAmb)
     gl.uniform3fv(gl.getUniformLocation(this.dynProg,'uFogCol'),[0.11,0.10,0.18])
+    gl.uniform1f(gl.getUniformLocation(this.dynProg,'uPixel'),0)
+    gl.uniform1f(gl.getUniformLocation(this.dynProg,'uRealism'),this.effectivePack==='realistic'?1:0)
     gl.uniform1f(gl.getUniformLocation(this.dynProg,'uFogNear'),9999)
     gl.uniform1f(gl.getUniformLocation(this.dynProg,'uFogFar'),19999)
     gl.uniform1f(gl.getUniformLocation(this.dynProg,'uUseCape'),0)

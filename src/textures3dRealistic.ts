@@ -92,7 +92,7 @@ function realCobble(size:number,tones:string[],mortarHex:string,mossHex:string,s
     const fx=rx-Math.floor(rx)
     const hVal=phash(cIdx,rIdx,cols,rows,seed+53)
     const edgeX=Math.min(fx,1-fx),edgeY=Math.min(fy,1-fy)
-    const mortarW=0.042+0.022*pNoise(u,v,20,20,seed+101)
+    const mortarW=0.029+0.028*pNoise(u,v,20,20,seed+101)
     const inMortar=edgeX<mortarW*0.75||edgeY<mortarW
     const grain=pFbm(u,v,12,4,seed+71)
     const micro=pNoise(u,v,48,48,seed+113)
@@ -109,7 +109,7 @@ function realCobble(size:number,tones:string[],mortarHex:string,mossHex:string,s
     // Sunlit upper-left bevel lip & shadowed bottom-right edge for crisp tactile relief
     const bevel=(fy<0.22?0.10:0)+(fx<0.18?0.06:0)-(fy>0.82?0.12:0)-(fx>0.85?0.07:0)
     const shade=(0.76+chamfer*0.24)+bevel+(grain-0.5)*0.22+(micro-0.5)*0.11+(macro-0.5)*0.14
-    const speck=micro>0.88?1.08:micro<0.08?0.88:1.0
+    const speck=micro>0.88?1.08:micro<0.12?.78:.91+pNoise(u,v,154,154,seed+75)*.17
     const col=mulRGB(base,shade*speck)
     setPx(d,i,col[0],col[1],col[2])
   })
@@ -187,7 +187,7 @@ function realAshlar(size:number,tones:string[],mortarHex:string,seed:number){
     const row=Math.floor(cy)%courses
     const fy=cy-Math.floor(cy)
     const blocks=row%2?4:3
-    const cx=((u+(row%2?0.25:0.0)+warp)%1)*blocks
+    const cx=((1+u+(row%2?0.25:0.0)+warp)%1)*blocks
     const colIdx=Math.floor(cx)%blocks
     const fx=cx-Math.floor(cx)
     const hVal=phash(colIdx,row,blocks,courses,seed+41)
@@ -196,16 +196,17 @@ function realAshlar(size:number,tones:string[],mortarHex:string,seed:number){
     const grain=pFbm(u,v,14,4,seed+73)
     const micro=pNoise(u,v,48,48,seed+97)
     // Vertical rain streak weathering
-    const streak=pNoise(u,v*0.18,24,4,seed+139)
+    const streak=pNoise(u,v,24,2,seed+139)
     if(mx<mW*0.75||my<mW){
       const mc=mulRGB(mort,0.72+grain*0.36)
       setPx(d,i,mc[0],mc[1],mc[2]);return
     }
     const base=pal[Math.floor(hVal*pal.length)%pal.length]
     const ch=Math.min(1,Math.min((mx-mW*0.75)/0.08,(my-mW)/0.09))
-    const grime=Math.pow(1-v,2)*0.11+streak*0.09
+    const grime=(1-ch)*.12+streak*.12
     const edgeHi=(fy<0.12?0.09:0)-(fy>0.88?0.10:0)
-    const pit=micro<0.07?0.84:micro>0.94?1.06:1.0
+    const fleck=pNoise(u,v,112,112,seed+13)
+    const pit=micro<0.12?.72:fleck>.86?1.12:.91+fleck*.17
     const shade=(0.80+ch*0.20+edgeHi+(grain-0.5)*0.18+(micro-0.5)*0.08-grime)*pit
     const out=mulRGB(base,shade)
     setPx(d,i,out[0],out[1],out[2])
@@ -264,14 +265,14 @@ function realTimber(size:number,baseHex:string,darkHex:string,hiHex:string,seed:
     const knotWave=Math.exp(-kDist*kDist*32)*0.45
     const grainCoord=fx*11+pFbm(u,v,4,3,seed+pIdx*13)*3.2+knotWave*5
     const rings=0.5+0.5*Math.sin(grainCoord*Math.PI*2)
-    const fibers=pNoise(u,v*0.35,48,16,seed+83)
+    const fibers=pNoise(u,v,52,6,seed+83)
     const bev=(fx<0.10?0.09:0)-(fx>0.90?0.10:0)
     const toneShift=0.84+pv*0.32+bev
     let col=mixRGB(mulRGB(dark,1.15),base,0.35+rings*0.65)
     col=mixRGB(col,hi,Math.pow(rings,4)*0.22+fibers*0.12)
     if(kDist<0.08)col=mixRGB(col,dark,0.58*(1-kDist/0.08))
     // Subtle dark nail heads near top/bottom plank ends
-    const nearY=Math.min(Math.abs(v-0.12),Math.abs(v-0.62))
+    const nearY=Math.abs(v-(.14+pv*.68))
     const nearX=Math.min(Math.abs(fx-0.19),Math.abs(fx-0.81))
     if(nearY<0.014&&nearX<0.025)col=mulRGB(dark,0.45)
     col=mulRGB(col,toneShift)
@@ -343,7 +344,7 @@ function realSteel(size:number,tones:string[],seamHex:string,seed:number){
     const ry=v*rows,rIdx=Math.floor(ry)%rows,fy=ry-Math.floor(ry)
     const rx=((u+(rIdx%2?0.5/cols:0))%1)*cols,cIdx=Math.floor(rx)%cols,fx=rx-Math.floor(rx)
     const edge=Math.min(fx,1-fx,fy*0.7,(1-fy)*0.7)
-    const brush=pNoise(u*0.2,v,12,64,seed+19)
+    const brush=pNoise(u,v,3,80,seed+19)
     const grime=pFbm(u,v,8,3,seed+57)
     if(edge<0.032){
       const sc=mulRGB(seam,0.72+grime*0.32)
@@ -352,6 +353,8 @@ function realSteel(size:number,tones:string[],seamHex:string,seed:number){
     const base=pal[Math.floor(phash(cIdx,rIdx,cols,rows,seed+103)*pal.length)%pal.length]
     const bevel=(fy<0.12||fx<0.08?0.08:0)-(fy>0.88||fx>0.92?0.09:0)
     let col=mulRGB(base,0.88+brush*0.14+(grime-0.5)*0.16+bevel)
+    const oxide=Math.max(0,(grime-.52)*3.4)*(1-Math.min(1,edge*7))
+    col=mixRGB(col,[118,72,45],oxide*.65)
     // Domed corner rivets
     const rxD=Math.min(Math.abs(fx-0.09),Math.abs(fx-0.91))
     const ryD=Math.min(Math.abs(fy-0.16),Math.abs(fy-0.84))
