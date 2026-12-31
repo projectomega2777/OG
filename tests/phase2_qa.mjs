@@ -102,7 +102,7 @@ try{
   await page.evaluate(({s,r})=>{
     localStorage.setItem('og.district.2.settings',JSON.stringify(s))
     localStorage.setItem('og.district.2.run',JSON.stringify(r))
-  },{s:{...defaults,muted:true,lang:'en',camera:'retro3d',texPack3d:'realistic',persp3d:'first',fov3d:80},r:{...fresh(),stage:'return',spawn:[394,338],reality:allPlayableReality()}})
+  },{s:{...defaults,muted:true,lang:'en',camera:'retro3d',texPack3d:'realistic',persp3d:'first',fov3d:80},r:{...fresh(),stage:'quay',spawn:[166,714],reality:allPlayableReality()}})
   await page.reload()
   await page.locator('[data-do=start]').click()
   await page.waitForFunction(()=>['talk','play'].includes(window.ogRead?.mode))

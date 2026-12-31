@@ -1,8 +1,54 @@
 # OG · Development Handoff
 
-31 December 2026 (IST) · **Active branch** `development/antigravity-phase1-20261231` (HEAD `5817e74`, tags `antigravity-phase1-20261231` → `antigravity-phase2-20261231` → `antigravity-phase3-20261231`; branched from `a0b4a59`) · Mixed-tool ancestry (**Codex/Astra** + **Antigravity (Gemini)**). Competition eligibility of non-ChatGPT modifications remains **unconfirmed**. Deadline: **31 December 2026, 11:59 PM IST**. No push, deployment, purchase, or submission.
+31 December 2026 (IST) · **Active branch** `development/antigravity-step0-4-20261231` (source HEAD `73ca9ed`, tags `antigravity-step0-20261231` → `step1` → `step2` → `step3` → `step4`; branched from `e926a0e`) · Mixed-tool ancestry (**Codex/Astra** + **Antigravity (Gemini)**). Competition eligibility of non-ChatGPT modifications remains **unconfirmed**. Deadline: **31 December 2026, 11:59 PM IST**. No push, deployment, purchase, or submission. **Parallel DeepSeek workspace `D:\Gaming\OG-AssetDesign\World3-4-VisualPack` was NOT touched or imported.**
 
-## Latest verified checkpoint — Phases 1–3 (`5817e74`, bundle `dist/assets/index-DF9j6yTk.js`)
+## Latest verified checkpoint — Steps 0–4 (`73ca9ed`, bundle `dist/assets/index-DjBmn3XC.js`)
+
+**Preserved untouched baselines & live previews**
+- **Current playable Steps 0–4 build (`index-DjBmn3XC.js` `514.11 kB`, CSS `index-CssEpTCM.css` `19.50 kB`):** `http://127.0.0.1:46202/` (PID `20504`, serves `dist/` live).
+- **Preserved Pass 4 C baseline (`7bb8eb4`, `index-BbuViL2Z.js`):** `http://127.0.0.1:46201/` (PID `10324`).
+- **Untouched prior checkpoints:** `e926a0e`, `5817e74`, `71c28f9`, `8a50455`, `a0b4a59`, `7bb8eb4`, `89eb1d7`, `8497755`, `eb2719b`, `b1eb72d`, `2d19de7`, `1338086`, `4ac58dd`, `7f85938`, `f5dfbae`.
+
+**Milestones committed on `development/antigravity-step0-4-20261231`**
+1. **Step 0 — `d06231a` (`tag: antigravity-step0-20261231`):**
+   - Full solo `tests/play.mjs --story` passed **`43/43` stages, `114/114` canonical lines, all 6 boss phases (`warden1..3`, `sentinel1..3`), `174` kills, `10` rescues, `3/3` packets, `4/4` medals, `3` retries (`arena`, `last`), score `37,140`, `0` browser errors**, mandatory Aven `315.46 s` wall / `293.26 s` game clock, full chapter `948.71 s` wall / `900.36 s` game clock (`15m00s`), mean `45` FPS (`qa-output/step0-20261231/story.log`, exact `index-DF9j6yTk.js`).
+   - Updated legacy staged fixtures (`tests/camera.mjs`, `tests/retro3d.mjs`, `tests/aven.mjs`) to pass `reality: allPlayableReality()` while preserving fresh-save strict locks in `tests/phase2_qa.mjs`. Added diagnostic logging + `12000 ms` dialogue-wait timeout in `tests/play.mjs` (exact canonical text check unchanged).
+2. **Step 1 — `2848d92` (`tag: antigravity-step1-20261231`, `22` files, `+338/-103`):**
+   - **Peaceful unarmed start (`Fists [1]` only):** `fresh()` starts with `unlockedBlades: []`, `sidearmUnlocked: false`, `activeWeapon: 'fists'`. Hotbar slots **`1–6`**: `[1] Fists`, `[2] Pulse Blade`, `[3] Vane Sabre`, `[4] Rift Tonfas`, `[5] Lumen Pike`, `[6] Envoy Sidearm`.
+   - **Earned weapon unlocks (zero shortcut bypass via `Digit2–6`, `KeyJ`, or mouse):** `dispatch` → Pulse Blade, `arena` (non-lethal Warden sparring) → Vane Sabre, `quay` (first real Neris defense) → Rift Tonfas, `extraction` (completing Neris witness rescue) → **Envoy Sidearm**, `recording` (Thalos) → Lumen Pike.
+   - **Unarmed hand-to-hand kit:** 3-punch combo `[K]` (Jab → Cross → Finisher), Dodge-Counter `[Space→K]`, Heavy Haymaker guard-break `[L]`, **Palm Breaker** shockwave special `[U]`, timed parry/deflect, kinetic 2D/2.5D/3D punch shock arcs, and **dual gloved FPP fists** (`src/render3d.ts`). Peaceful first-visit Aven stages spawn zero hostiles; `range`/`trial`/`arena` tips updated (EN/HI) for unarmed training and non-lethal sparring. Safe legacy save migration in `checkpoint()`.
+3. **Step 2 — `3925a7a` (`tag: antigravity-step2-20261231`, `8` files, `+300/-22`):**
+   - **Deliberate Thalos (`relay`) FPP lock:** Entering Thalos sets `run.reality.fppLocked = true` (persisted on reload, travel, and migration until `run.done = true`). Disables `KeyC`, `#camera`, `KeyV`, Settings `camera`, and Settings `persp3d` with localized EN/HI message; prior worlds (`aven`, `neris`) keep camera choices free.
+   - **Future FPP-only dev-locked style slots (`src/reality.ts`):** `cosmic3d` (*Thalos · Cosmic Anime FPP (In Development)*) and `neon3d` (*Veyra · Neon Anime FPP (In Development)*) alongside `ultra3d`. Strictly un-unlockable until creator approves isolated DeepSeek outputs; playable 3D FPP fallback runs cleanly in Thalos & Veyra.
+   - **Reality-shift hit-effect hook interface (`src/realityShift.ts`):** event-driven verified-hit descriptors (`classic`/`cosmic`/`neon`), `0.30–0.60 s` hold/decay, longer finisher, anti-strobe cooldown `>= 0.36 s`, zero gameplay blocking, safe fallback to `'classic'`.
+4. **Step 3 — `7e0a94b` (`tag: antigravity-step3-20261231`, `6` files, `+187/-11`):**
+   - **Neris `4.88×` industrial harbor expansion (`2880×1920`, `904,000 → 4,412,480` reachable outdoor sq units; total `14,341,120`):** preserved ALL NW harbor coordinates (`0..1440, 0..960`) and mission anchors (`quay`, `lift`, `witness`, `extraction`), added 3 connected districts (**East Cargo Terminal & Fuel Yard**, **SW Dry Dock & Shipwright Yards**, **SE Freight Market & Outer Lighthouse**), **6 canal bridges**, **8 new unique enterable buildings** (`39` total unique rooms in `src/rooms3d.ts` — `28 prior + 3 HQ + 8 Neris`), 6 new discoveries, 9 new NPCs, EN/HI room & landmark names, unobstructed road/door/discovery clearance.
+5. **Step 4 — `73ca9ed` (`tag: antigravity-step4-20261231`, `7` files, `+119/-32`):**
+   - **Audio readiness (`src/audioCues.ts`, `src/audio.ts`, `src/combat.ts`, `src/game.ts`, `src/main.ts`):** material-aware footsteps (`stepStone`, `stepGrass`, `stepWood`, `stepMetal`, `sprintStep`), distinct unarmed vs blade hit/miss SFX (`punchHit`, `punchHeavy`, `punchMiss`, `swordMiss`), `land`, `fall`, `defeat`, `bossPhase`, music ducking, mute/independent volume clamps, silent fallback with zero errors.
+   - **Creator audio drop-in slots (NOT populated yet; zero copyrighted/paid audio included):** `assets/audio/music/{aven_peace,transit_mystery,combat_tension,boss_encounter,cliffhanger_end}.{ogg,mp3,wav}` and `assets/audio/voice/{en,hi}/{lineId}.{ogg,mp3,wav}`.
+
+**Verification results**
+
+| Check | Bundle | Result | Evidence |
+|---|---|---|---|
+| `npm.cmd run build` | `index-DjBmn3XC.js` (`514.11 kB`) | **PASS** | `tsc --noEmit && vite build` (`4.48 s`, `54` modules) |
+| `npm.cmd test` | `73ca9ed` | **93/93 PASS** | `48.53 s` (incl. `step1` `4/4`, `step2` `3/3`, `step3` `1/1`, `step4` `2/2`, `37` unique exterior house rooms / `39` total, `Standard` & `Challenge` routes, all `6` optional Aven commissions) |
+| `node tests/area.mjs` | `73ca9ed` | **PASS** | `aven 7,008,128`, `port 926,016`, **`neris 4,412,480` (`4.88×`)**, `thalos 1,025,792`, `veyra 968,704`, total **`14,341,120`** sq units |
+| `tests/step1_qa.mjs` | `index-DjBmn3XC.js` | **PASS · 0 errors** | Unarmed start, `Digit2–6`/`KeyJ` blocked, FPP gloved fists (`qa-output/step1-20261231/`) |
+| `tests/step2_qa.mjs` | `index-DjBmn3XC.js` | **PASS · 0 errors** | Neris free, Thalos `relay` forces & locks FPP across `KeyC`/`#camera`/`KeyV`/Settings/reload, Cosmic/Neon honestly *In Development* (`qa-output/step2-20261231/`) |
+| `tests/step3_qa.mjs` | `index-DjBmn3XC.js` | **PASS · 0 errors** | East Terminal, SW Shipwright, SE Freight Market, 6-bridge atlas map, Customs House interior w/ zero black voids (`qa-output/step3-20261231/`) |
+| `tests/play.mjs --story` | `index-DF9j6yTk.js` (`d06231a` Step 0) | **43/43 PASS · 0 errors** | `114/114` lines, `warden1..3` + `sentinel1..3`, `174` kills, `10` rescues, `3` retries, `score 37,140`, `45` mean FPS (`qa-output/step0-20261231/story.log`). **Rerun on `index-DjBmn3XC.js` (post Steps 1–4) pending.** |
+| `tests/phase2_qa.mjs` | `index-DjBmn3XC.js` | **PASS · 0 errors** | Updated line `105` from post-Thalos `return` to pre-Thalos `quay`; fresh lock, `dispatch` migration + FPP, Realistic Voxel + unlocked Reality panel all passed (`49 s`). |
+
+**Explicitly remaining / deferred (NOT implemented)**
+- Rerun full `43/43` `tests/play.mjs --story` on `index-DjBmn3XC.js` (verifying unarmed early game + forced Thalos FPP end-to-end) and legacy scripts (`tests/phase1_qa.mjs`, `tests/camera.mjs`, `tests/retro3d.mjs`, `tests/aven.mjs`).
+- **DeepSeek visual packs (`D:\Gaming\OG-AssetDesign\World3-4-VisualPack`):** untouched & unimported; Cosmic Anime (Thalos) & Neon Anime (Veyra) await separate creator approval.
+- **Thalos (`1.03M → ~5.13M`) & Veyra (`969k`) expansions** (coordinate after visual-pack approval), **~20 distinct enemy/robot variants**, **boss phase external cutscenes**, **non-voxel Ultra-realistic 3D**, **Living World**, **World Remembers**, **controllable spaceship travel**, **multi-character gameplay**, **character customization**, **creator-supplied EN/HI voiceover/music recordings**.
+- **Competition / release checks:** organizer confirmation of non-ChatGPT eligibility, creator approval, `08.10` pronoun check, human blind playthrough, and low-end/mobile GPU testing.
+
+---
+
+## Previous verified checkpoint — Phases 1–3 (`5817e74`, bundle `dist/assets/index-DF9j6yTk.js`)
 
 **Preserved untouched baselines & live previews**
 - **Current playable Phase 1–3 build (`index-DF9j6yTk.js` `501.05 kB`, CSS `index-CssEpTCM.css` `19.50 kB`):** `http://127.0.0.1:46202/` (PID `20504`, serves `dist/` live).

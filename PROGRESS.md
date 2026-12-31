@@ -1,6 +1,17 @@
 # OG · Development Progress
 
-31 December 2026 (IST) · **Active branch** `development/antigravity-phase1-20261231` (HEAD `5817e74`, tags `antigravity-phase1-20261231` → `antigravity-phase2-20261231` → `antigravity-phase3-20261231`) · [Handoff](HANDOFF.md) · [Expansion and renderer contract](docs/14-World-And-Rendering.md)
+31 December 2026 (IST) · **Active branch** `development/antigravity-step0-4-20261231` (source HEAD `73ca9ed`, tags `antigravity-step0-20261231` → `step4`) · [Handoff](HANDOFF.md) · [Expansion and renderer contract](docs/14-World-And-Rendering.md)
+
+## Steps 0–4 — Step 0 QA Gate, Unarmed Start, Thalos FPP Lock, Neris 4.88× & Audio Readiness · Antigravity (Gemini)
+
+Branched cleanly from `e926a0e`. Preserves Pass 4 C baseline (`7bb8eb4`, `http://127.0.0.1:46201/`), Phases 1–3 (`8a50455..5817e74`), and all 28+3+8 = `39` unique interiors. **Parallel DeepSeek workspace `D:\Gaming\OG-AssetDesign\World3-4-VisualPack` was NOT touched or imported.** Mixed-tool ancestry; non-ChatGPT contest eligibility remains unconfirmed.
+
+- **Step 0 (`d06231a`):** Full solo `tests/play.mjs --story` passed **`43/43` stages, `114/114` lines, `warden1..3` + `sentinel1..3`, `174` kills, `10` rescues, `3` retries, score `37,140`, `0` errors** (`qa-output/step0-20261231/story.log`, `index-DF9j6yTk.js`); updated staged view fixtures (`camera.mjs`, `retro3d.mjs`, `aven.mjs`).
+- **Step 1 (`2848d92`):** Peaceful Aven start strictly unarmed (**`Fists [1]`** only; blades & Envoy Sidearm locked with zero `Digit2–6`/`KeyJ`/mouse bypass); 3-punch combo, Dodge-Counter, Heavy Haymaker guard-break, Palm Breaker special, timed parry, kinetic arcs & dual FPP gloved fists. Earned unlocks: `dispatch → pulse`, `arena → sabre`, `quay → tonfa`, `extraction → sidearm`, `recording → pike`.
+- **Step 2 (`3925a7a`):** Deliberate **Thalos (`relay`) FPP lock** persisted in `run.reality.fppLocked` until `run.done` (`KeyC`/`#camera`/`KeyV`/Settings disabled; prior worlds stay free); dev-locked **`cosmic3d`** (Thalos Cosmic Anime FPP) & **`neon3d`** (Veyra Neon Anime FPP) slots + `src/realityShift.ts` hit-hook interface (`0.30–0.60 s`, anti-strobe `>= 0.36 s`).
+- **Step 3 (`7e0a94b`):** **Neris expanded `4.88×`** (`904,000 → 4,412,480` reachable outdoor sq units, total **`14,341,120`**) across 3 industrial harbor districts, 6 canal bridges, 8 new unique enterable buildings (`39` total rooms), 6 discoveries & 9 NPCs; NW harbor missions untouched.
+- **Step 4 (`73ca9ed`):** Material-aware footsteps (`stepStone`/`stepGrass`/`stepWood`/`stepMetal`/`sprintStep`), unarmed vs blade hit/miss SFX (`punchHit`/`punchHeavy`/`punchMiss`/`swordMiss`), `land`/`fall`/`defeat`/`bossPhase`, ducking & silent fallback (`src/audioCues.ts`).
+- **Verified on `dist/assets/index-DjBmn3XC.js` (`514.11 kB`, preview `http://127.0.0.1:46202/`):** `build` PASS (`4.48 s`), **`93/93` unit tests PASS** (`48.53 s`), `area.mjs` PASS, `step1_qa.mjs` PASS, `step2_qa.mjs` PASS, `step3_qa.mjs` PASS, `phase2_qa.mjs` PASS (`0` browser errors). Pending: full `43/43` `tests/play.mjs --story` rerun on `index-DjBmn3XC.js`, legacy `phase1_qa`/`camera`/`retro3d`/`aven` reruns, DeepSeek approval before Cosmic/Neon art integration, Thalos/Veyra 5× expansions, ~20 enemy variants, boss phase videos, Living World/World Remembers/spaceship/multi-char, EN/HI voice/music files, contest eligibility & human/mobile playtest.
 
 ## Phases 1–3 — Scrollable Settings, Sprint, Reality Unlocks, FPP & 3-Floor Command HQ · Antigravity (Gemini)
 
