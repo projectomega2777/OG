@@ -1,3 +1,4 @@
+import {fieldwork} from './districts.ts'
 import {cycleTime,fallDuration,type Remnant} from './combatMotion.ts'
 import type {Stage,Pt,XY} from './data.ts'
 import type {Run} from './save.ts'
@@ -52,7 +53,7 @@ export class Game{
     this.pending=this.roaming?[]:[...stage.pins||[]]
     this.m=run.room?interior(region,run.room):outside(region)
     // A v2 checkpoint may predate a new fence, stall or riverbank.
-    if(!run.room&&region==='aven'&&this.m.solid(this.p.x,this.p.y)){
+    if(!run.room&&['aven','thalos','veyra'].includes(region)&&this.m.solid(this.p.x,this.p.y)){
       search: for(let r=1;r<=120;r++){
         for(let i=0;i<32;i++){
           const x=this.p.x+Math.round(r*Math.cos(i*Math.PI/16))
@@ -284,6 +285,11 @@ export class Game{
       this.repath=0;this.fx(a.x,a.y-12,'#bf97ff',22)
       this.info(a.id+' · +3 max health')
     }else if(a.action==='npc'){
+      const job=fieldwork.find(f=>'work-'+f.name===a.id&&this.m.room===f.room)
+      if(job&&this.run.finds.includes(job.site)&&!this.run.supplies.includes(a.id)){
+        this.run.supplies.push(a.id);this.run.score+=125;this.energy=Math.min(100,this.energy+25)
+        this.sound('inspect')
+      }
       if(a.id)this.side=a.id
       else this.info('Local directions · '+this.stage.goal)
     }else if(this.pending.length){

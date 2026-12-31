@@ -39,7 +39,8 @@ export class ShipSession {
   speed=0;boost=false;energy=100;cooldown=0
   get portX(){return this.to==='neris'||this.to==='veyra'?51:-51}
   get portY(){return this.to==='thalos'||this.to==='veyra'?24:-24}
-  get aligned(){return Math.hypot(this.portX-this.sx,this.portY-this.sy)<23}
+  linedUp=false
+  get aligned(){return this.linedUp&&Math.hypot(this.portX-this.sx,this.portY-this.sy)<23}
   get leg(){
     if(this.phase==='bay')return 'deck'
     if(this.phase==='arrived')return 'docked'
@@ -70,7 +71,7 @@ export class ShipSession {
     this.from=from;this.to=to;this.phase='bay';this.view='rear'
     this.bx=200;this.by=162;this.bDir=-Math.PI/2;this.bayNote='';this.bayNoteT=0
     this.inspected.clear()
-    this.speed=this.cooldown=0;this.boost=false;this.energy=100
+    this.speed=this.cooldown=0;this.linedUp=false;this.boost=false;this.energy=100
     this.sx=0;this.sy=0;this.vx=0;this.vy=0;this.z=0
     this.shields=100;this.shieldWait=0;this.braceT=0;this.hurtT=0;this.hits=0;this.t=0;this.shake=0
     // Deterministic varied meteor field per route (non-overlapping corridor pockets)
@@ -149,6 +150,7 @@ export class ShipSession {
     this.sx=Math.max(-BOUND_X,Math.min(BOUND_X,this.sx+this.vx*dt))
     this.sy=Math.max(-BOUND_Y,Math.min(BOUND_Y,this.sy+this.vy*dt))
     this.z=Math.min(CORRIDOR_LEN,this.z+this.speed*dt)
+    if(this.z>=1400&&(mx||my))this.linedUp=true
     if(this.z>=1670&&(!this.aligned||!thrust)){
       this.z=Math.max(1670,this.z-dt*(this.speed+30));this.speed=0
     }

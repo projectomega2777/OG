@@ -1,3 +1,4 @@
+import {fieldwork,extendDistrict} from './districts.ts'
 import type {Region,XY,Pt} from './data.ts'
 import {rand} from './paint.ts'
 import {chapter} from './data.ts'
@@ -121,7 +122,8 @@ export function interior(region:Region,name:string){
     }
     return m
   }
-  const ops=operations(name)||name==='Watchtower'
+  const job=fieldwork.find(f=>f.room===name&&f.region===region)
+  const ops=operations(name)||name==='Watchtower'||!!job&&region==='thalos'
   // Keep side furniture cleanly framed inside cutaway walls and both camera views (no clipping!).
   for(const x of [118,458]){
     m.add('shelf',x,84,56,30)
@@ -129,7 +131,10 @@ export function interior(region:Region,name:string){
     m.add(ops?'pylon':'flower',x,242,32,24)
   }
   m.add(ops?'screen':'shelf',288,78,104,28)
-  if(name==='Command')m.npc('Ivara',290,120,'03.1')
+  if(job){
+    m.npcs.push({label:job.name,outfit:job.role,line:'work-'+job.name,x:232,y:147})
+    m.add(ops?'screen':'table',322,160,72,33)
+  }else if(name==='Command')m.npc('Ivara',290,120,'03.1')
   else if(name==='Observatory'){m.npc('Ivara',190,120);m.npc('Rook',380,135);m.npc('Lina',406,180)}
   else if(name==='Market Hall'){m.npc('Tala',236,135,'nb:tala');m.add('table',322,160,72,35)}
   else if(name==='Cliff Bakery'){m.npc('Bram',236,135,'nb:bram');m.add('table',322,160,72,35)}
@@ -396,17 +401,18 @@ export function lane(x:number,y:number,r:Road){
   }
   return Math.sqrt(best)-r.width/2
 }
-export function decorate(m:World,anchors:XY[],count:number){
+export function decorate(m:World,anchors:XY[],count:number,extension=false){
   const r=rand(1008+m.region.length*103)
   const industrial=['neris','port','thalos'].includes(m.region)
   for(let j=0,tries=count*(m.region==='aven'?6:5);j<tries;j++){
     const x=Math.round(30+r(m.w-60)),y=Math.round(42+r(m.h-75))
+    if(extension&&x<1470&&y<990)continue
     const roadClear=m.region==='aven'?32:24
     if(m.solid(x,y,22)||m.roads.some(road=>lane(x,y,road)<roadClear))continue
     if(m.rings.some(([a,b])=>Math.hypot(x-a,y-b)<(a>1200?184:127)))continue
     if([...anchors,...m.boxes].some(([a,b])=>Math.hypot(x-a,y-b)<79))continue
     if([...m.npcs,...m.finds].some(a=>Math.hypot(x-a.x,y-a.y)<46))continue
-    if(m.region==='aven'||m.region==='neris'){
+    if(extension||m.region==='aven'||m.region==='neris'){
       // Keep every doorway approach, stall front and bridge apron completely unobstructed.
       if(m.props.some(o=>o.kind==='house'&&Math.abs(x-o.x)<o.w/2+26&&y>o.y-o.h-18&&y<o.y+54))continue
       if(m.props.some(o=>o.kind==='stall'&&Math.abs(x-o.x)<o.w/2+24&&y>o.y-o.h-14&&y<o.y+48))continue
@@ -527,6 +533,16 @@ function district(region:Region){
   }
   m.boxes=m.roads.flatMap(a=>a.points).filter((p,i)=>i%4===1&&!m.solid(p[0],p[1]+28,15)).map(([x,y])=>[x,y+28])
   decorate(m,anchors,region==='neris'?280:149)
+  if(region==='thalos'||region==='veyra'){
+    // Keep original mission, crate and foliage coordinates. Add lanes beyond the old map.
+    const old=m.roads.length
+    extendDistrict(m)
+    for(const road of m.roads.slice(old))for(const [x,y] of road.points){
+      if(x<1440&&y<960)continue
+      if(!m.solid(x-43,y+39,15)&&!m.props.some(p=>p.kind==='lamp'&&Math.hypot(p.x-x,p.y-y)<70))m.add('lamp',x-43,y+39,9,8)
+    }
+    decorate(m,anchors,276,true)
+  }
   return m
 }
 export function outside(region:Region){

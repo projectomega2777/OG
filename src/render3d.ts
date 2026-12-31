@@ -1791,7 +1791,7 @@ export class Render3D {
     if(this.canvas.width!==targetW||this.canvas.height!==targetH){
       this.canvas.width=targetW;this.canvas.height=targetH
     }
-    const phase=timeOfDay(g.stage.region,g.stage.id,g.run.board)
+    const phase=timeOfDay(m.region,g.roaming?'brief':g.stage.id,g.run.board)
     const pal=getPalette(m.region,phase,cw.isRoom)
     if(cw.isRoom){
       const sky=getPalette(m.region,phase,false)

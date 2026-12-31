@@ -15,6 +15,7 @@ import {lines,type Line} from './dialogue.ts'
 import {neighborScenes,beatText,sceneTitle,type CinScene} from './cinematics.ts'
 import {read,write,defaults,checkpoint,fresh,actions,clock,preferences,type Action,type Run} from './save.ts'
 import {btn,guide,panel,title,settings,hud,journal,cap,key,armory,designLab,starMapUI,shipUI,hotbar,scenesPanel,observePanel,type SettingsTab} from './ui.ts'
+import {fieldwork,jobHint} from './districts.ts'
 import {ShipSession} from './spaceship.ts'
 import {Camera,views} from './camera.ts'
 import {hasTier,isFppLocked,unlockedViews,nextUnlockedView,nextLockedViewHint,viewTier,syncRealityUnlocks,migrateReality,tierLabel,tierDesc,tierHint,type RealityTier} from './reality.ts'
@@ -124,7 +125,7 @@ hotbarEl.onclick=e=>{
   if(mode!=='play')return
   const btnEl=(e.target as Element).closest('button')
   const slot=btnEl?.getAttribute('data-slot') as WeaponSlot|null
-  if(slot){sound.unlock();selectWeapon(slot);if(e.detail>0)(btnEl as HTMLButtonElement).blur()}
+  if(slot){clear();sound.unlock();selectWeapon(slot);if(e.detail>0)(btnEl as HTMLButtonElement).blur()}
 }
 minimapWrap.onmousedown=e=>{e.preventDefault();e.stopPropagation()}
 minimapWrap.onpointerdown=e=>{e.stopPropagation()}
@@ -938,11 +939,15 @@ function tick(now:number){
         input.moveVec={x:f*cs-s*sn,y:f*sn+s*cs}
       }else delete input.moveVec
     }else delete input.moveVec
-    const found=run.finds.length,waterCount=run.watered.length,parcelPrev=run.parcel,inspCount=run.inspected.length,roomPrev=g.m.room
+    const supplies=run.supplies.length,found=run.finds.length,waterCount=run.watered.length,parcelPrev=run.parcel,inspCount=run.inspected.length,roomPrev=g.m.room
     const hadBoss=g.foes.some(e=>e.boss),hadFoes=g.foes.length>0
     while(acc>=1/120){
       const frozen=Boolean(g.impact.active?.hitstop||g.bossShift)
       g.step(1/120,input)
+      if(g.m.room!==roomPrev&&input.press.has('act')){
+        clear()
+        Object.assign(g.p,{vx:0,vy:0,dashCoast:false,sprinting:false,run:0})
+      }
       if(!frozen)input.press.clear()
       acc-=1/120
     }
@@ -955,7 +960,7 @@ function tick(now:number){
     if(g.m.room!==roomPrev&&!g.foes.length&&!g.escort&&(g.m.room.startsWith('Command HQ')||roomPrev.startsWith('Command HQ'))){
       run.room=g.m.room;run.spawn=[Math.round(g.p.x),Math.round(g.p.y)];store()
     }
-    if(run.finds.length>found||run.watered.length!==waterCount||run.parcel!==parcelPrev||run.inspected.length!==inspCount)store()
+    if(run.supplies.length!==supplies||run.finds.length>found||run.watered.length!==waterCount||run.parcel!==parcelPrev||run.inspected.length!==inspCount)store()
     if(hadBoss!==g.foes.some(e=>e.boss)||hadFoes!==(g.foes.length>0))sound.setMusic(pickCue())
     if(g.p.hp&&!g.p.dodge&&Math.hypot(g.p.vx,g.p.vy)>28){
       const beat=Math.floor(g.p.run/Math.PI)
@@ -986,7 +991,9 @@ function tick(now:number){
         :key==='nb:nera'&&(run.watchtowerChecked||run.observed||run.inspected.includes('courier-board'))&&run.seenScenes.includes('nb:nera')?'Nera'
         :''
       const ctxReply=ctxName?contextualNpcReply(ctxName,run,opts.lang):null
-      if(ctxReply){
+      const job=fieldwork.find(f=>'work-'+f.name===key)
+      if(job)g.info(job.name+' · '+jobHint(job,run,opts.lang))
+      else if(ctxReply){
         dialogue=[{id:'ctx.'+ctxName,name:ctxName,words:ctxReply.replace(/^[^:]+:\s*/,''),expr:'warm'}]
         idx=0;after=()=>show('play');talk()
       }else if(key.startsWith('nb:'))startNeighborScene(key,'play')
@@ -1015,7 +1022,7 @@ function tick(now:number){
       cinematicLevel(render.r3d.effectivePack,!render.world3d.hidden,opts.impactFrames,opts.motion&&!reducedMotion.matches,opts.quality))
   }else{
     if(fxOverlay.dataset.dirty==='1'){fxOverlay.getContext('2d')?.clearRect(0,0,fxOverlay.width,fxOverlay.height);fxOverlay.dataset.dirty='0'}
-    if(!['starmap','ship','cinematic'].includes(mode))render.title(opts.motion?now/1000:0,opts.quality)
+    if(!['starmap','ship','cinematic'].includes(mode))render.title(opts.motion?now/1000:0,opts.quality,effectiveView()==='retro3d')
   }
   requestAnimationFrame(tick)
 }
@@ -1034,7 +1041,7 @@ if(location.search.includes('qa=1')){
     trailOn:g?.trailOn,minimap:{visible:!minimapWrap.hidden,on:opts.minimap,size:opts.minimapSize,zoom:opts.minimapZoom},
     autoFollow:{on:opts.autoFollow3d,smooth:opts.followSmooth,override:g?.cam.manualOverride||0},
     seenScenes:[...run.seenScenes],tasks:[...run.tasks],
-    tod:g?timeOfDay(g.stage.region,g.stage.id,run.board):'morning',
+    tod:g?timeOfDay(g.m.region,g.roaming?'brief':g.stage.id,run.board):'morning',
     daily:dailySummary(run),
     prereq:g&&stagePrereqs(g.stage.id,run,opts.lang),
     fracture:g&&{phase:g.fracture.phase,beat:g.fracture.beat,chain:g.fracture.chain,fx:g.fractureFx,d3:g.fracture3d},

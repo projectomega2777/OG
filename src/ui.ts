@@ -1,3 +1,4 @@
+import {jobHint,ordersFor} from './districts.ts'
 import {actions,labels,clock,type Action,type Settings,type Run,persistent,type Lang} from './save.ts'
 import {chapter,medals,records,names} from './data.ts'
 import {blades,bladeKeys,weaponSlots,weaponUnlocked,type WeaponSlot} from './equipment.ts'
@@ -164,9 +165,13 @@ export function armory(r:Run,o:Settings){
 
 export function journal(r:Run,g:Game,lang:Lang){
   const s=t(lang),st=locStage(lang,g.stage.id,g.stage),ds=dailySummary(r)
+  const jobs=ordersFor(g.m.region)
+  const work=jobs.map((f,i)=>'<li>'+ (r.supplies.includes('work-'+f.name)?'◆ ':i+1+'. ')+f.room+' · '+f.name+' · '+jobHint(f,r,lang)+'</li>').join('')
+  ds.supplies=ds.supplies.filter(k=>!k.startsWith('work-'))
   return panel((lang==='hi'?'आइरिस':'Iris')+'   /   '+s.log,st.title,`<p>${st.goal} · ${chapter.includes(g.stage)?s.checkpoint+' '+(chapter.indexOf(g.stage)+1)+' '+s.of+' '+chapter.length:s.fieldAssign}</p>
     <div class="grid"><div><h3>${s.evidence}</h3>${records.map((v,i)=>i<r.packets?'<li>'+(lang==='hi'?locRecord(lang,v):v)+'</li>':'<li class="dim">'+s.notRecovered+'</li>').join('')}</div>
     <div><h3>${s.achievements}</h3>${medals.map(m=>r.medals.includes(m)?'<li class="gold">◆ '+locMedal(lang,m)+'</li>':'<li class="dim">◇ '+locMedal(lang,m)+'</li>').join('')}</div></div>
+    ${work?'<h3>'+(lang==='hi'?'स्थानीय काम · मानचित्र':'Local work · numbered on map')+'</h3>'+work:''}
     <h3>${s.dailyTitle} (${ds.completed}/${ds.total})</h3>
     <div class="grid"><li class="${ds.gardenDone?'gold':'dim'}">${ds.gardenDone?'◆':'◇'} ${s.dailyGarden} (${ds.wateredCount}/${ds.totalPlots})</li>
     <li class="${ds.parcelDone?'gold':'dim'}">${ds.parcelDone?'◆':'◇'} ${s.dailyParcel}${ds.parcelDone?' ('+(ds.parcelState==='bram'?(lang==='hi'?'ब्राम':'Bram'):(lang==='hi'?'ताला':'Tala'))+')':''}</li>

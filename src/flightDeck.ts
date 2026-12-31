@@ -175,7 +175,7 @@ function pilot(c:C,s:ShipSession,motion:boolean){
   const dx=s.portX-s.sx,dy=s.portY-s.sy
   const dock=s.z>1390
   const hazard=s.meteors.find(m=>!m.hit&&m.z>s.z&&m.z-s.z<340&&Math.hypot(m.x-s.sx,m.y-s.sy)<m.r+19)
-  const msg=dock?(s.aligned?'ALIGNED   /   HOLD THRUST TO DOCK':'ALIGN   '+(Math.abs(dx)>11?(dx>0?'RIGHT ':'LEFT '):'')+(Math.abs(dy)>11?(dy>0?'DOWN':'UP'):'')):
+  const msg=dock?(s.aligned?'ALIGNED   /   HOLD THRUST TO DOCK':'STEER TO ALIGN   '+(Math.abs(dx)>11?(dx>0?'RIGHT ':'LEFT '):'')+(Math.abs(dy)>11?(dy>0?'DOWN':'UP'):'')):
     !s.speed?'HOLD THRUST OR BOOST TO FLY':hazard?'ROCK AHEAD   /   EVADE OR BRACE':s.boost?'BOOST   '+Math.round(s.energy)+'%':''
   if(msg){
     c.fillStyle='#10182ae5';c.fillRect(303,63,354,31)

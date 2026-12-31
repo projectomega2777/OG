@@ -180,7 +180,9 @@ export class Camera{
       const eyeY=(isRoom?27:31)+bob+sh*.4
       const fwdX=Math.cos(this.yaw),fwdZ=Math.sin(this.yaw)
       const cp=Math.cos(this.pitchFpp),sp=Math.sin(this.pitchFpp)
-      const eye:[number,number,number]=[this.cx+fwdX*3.2,eyeY,this.cy+fwdZ*3.2]
+      // A spring on the eye kept sliding for several tenths after a real stop.
+      // Leave rear follow and yaw smoothing independent of FPP foot position.
+      const eye:[number,number,number]=[p.x+fwdX*3.2,eyeY,p.y+fwdZ*3.2]
       const target:[number,number,number]=[eye[0]+fwdX*cp*80,eye[1]+sp*80,eye[2]+fwdZ*cp*80]
       const baseFov=clamp(this.fov3d,62,98)*Math.PI/180
       const fov=baseFov+(!this.comfort3d&&this.motion&&p.sprinting?0.07:0)

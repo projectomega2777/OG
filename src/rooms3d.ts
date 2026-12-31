@@ -52,6 +52,14 @@ export const rooms:Record<string,Plan>={
   'Harbor Canteen':plan(oak,rose,[288,170,248,136],'pantry','feast','tea','hearth','feast','pantry','oven','tea'),
   'Freight Exchange':plan(tile,gold,[288,168,260,136],'archive','desk','parcels','pantry','desk','lamps','archive','feast'),
   'Customs House':plan(iron,iris,[288,168,248,132],'archive','console','rack','desk','archive','lamps','console','parcels'),
+  'Polar Lab':plan(tile,blue,[288,150,212,180],'archive','console','lamps','herbs','bench','cot','orrery','console'),
+  'Relay Shop':plan(iron,gold,[288,167,149,134],'rack','press','parcels','desk','console','lamps','engine','bench'),
+  'Echo Annex':plan(iron,iris,[280,177,257,86],'archive','console','engine','archive','orrery','lamps','console','desk'),
+  'Rescue Hangar':plan(tile,jade,[281,190,206,79],'rack','cot','herbs','engine','bench','parcels','console','rack'),
+  'Orchard Store':plan(oak,jade,[288,190,199,120],'grain','herbs','flowers','pantry','parcels','grain','flowers','desk'),
+  'Lamp Works':plan(tile,gold,[288,155,211,129],'lamps','press','rack','lamps','bench','parcels','engine','lamps'),
+  'Water Depot':plan(iron,blue,[270,169,228,112],'engine','tea','parcels','rack','console','grain','lamps','console'),
+  'Lift Shed':plan(oak,rose,[277,141,165,101],'rack','press','lamps','parcels','engine','rack','bench','desk'),
   'Sea Watch':plan(iron,jade,[288,166,236,136],'rack','console','lamps','desk','bench','engine','orrery','console')
 }
 

@@ -52,7 +52,7 @@ test('Warden and Sentinel warning marks agree with the live strike footprint at 
     assert.deepEqual(marks,g.strikes.map(({x,y})=>({x,y})))
   }
 })
-test('All 37 exterior house rooms have a unique furniture arrangement and a clear threshold (28 prior + Command HQ + 8 Neris)',()=>{
+test('All 45 exterior house rooms have a unique furniture arrangement and a clear threshold (37 prior + 8 research and colony rooms)',()=>{
   const seen=new Set()
   for(const region of ['aven','neris','thalos','veyra','port']){
     for(const o of outside(region).props.filter(o=>o.kind==='house')){
@@ -66,7 +66,7 @@ test('All 37 exterior house rooms have a unique furniture arrangement and a clea
       for(let y=195;y<=286;y++)for(const x of [268,288,308])assert(!m.solid(x,y,7),o.label)
     }
   }
-  assert.equal(seen.size,37)
+  assert.equal(seen.size,45)
 })
 test('Both packs build a south-facing portal and orbit stays inside the frame',()=>{
   const m=interior('aven','Vale Estate')

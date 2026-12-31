@@ -15,6 +15,7 @@ import type {Game,SlashFx} from './game.ts'
 import type {Lang} from './save.ts'
 import {asset} from './assets.ts'
 import type {Frame,View} from './camera.ts'
+import {ordersFor} from './districts.ts'
 import {gardenPlots,parcelSpot,observatoryConsole,watchtowerConsole,localInspects,liveNpcPos} from './daily.ts'
 import {timeOfDay,lightGrades,lerpGrade} from './lighting.ts'
 import {renderFracture} from './fracture.ts'
@@ -192,6 +193,17 @@ export function chart(c:Pen,g:Game){
   for(const [x,y] of m.rings)ellipse(c,x,y,113,'#c27779',.76,6)
   for(const n of m.npcs)if(n.line.startsWith('nb:')&&!g.run.seenScenes.includes(n.line))disk(c,n.x,n.y,17,'#6ef0d8')
   for(const o of m.finds)if(!g.run.finds.includes(o.label))disk(c,o.x,o.y,17,'#d996ff')
+  if(!m.room){
+    c.save();c.font='bold 54px sans-serif';c.textAlign='center'
+    ordersFor(m.region).forEach((f,i)=>{
+      if(g.run.supplies.includes('work-'+f.name))return
+      c.fillStyle=cyan;c.fillText(String(i+1),f.x,f.y-94)
+      if(!g.run.finds.includes(f.site)){
+        c.fillStyle='#e9adff';c.fillText(String(i+1),f.sx,f.sy-34)
+      }
+    })
+    c.restore()
+  }
   for(const e of g.foes)disk(c,e.x,e.y,18,'#ff735c')
   c.beginPath();c.moveTo(g.p.x,g.p.y)
   for(const [x,y] of g.path)c.lineTo(x,y)
@@ -226,12 +238,22 @@ export class Render implements WorldRenderer{
   }
   private curGrade=lightGrades.morning
   private lastZone=''
-  title(t:number,q:number){
+  private titleGarden?:World
+  title(t:number,q:number,skipFullMap=false){
     this.use3d(false)
     const c=this.c
     this.curGrade=lightGrades.morning
     this.lastZone='title'
-    this.draw(outside('aven'),titleFrame,t,q)
+    const aven=outside('aven')
+    // Never bake the 8.9 MP overhead ground just to resume a 3D save.
+    // Keep the title garden's props and roads. Its private terrain cache ends beyond the crop.
+    if(skipFullMap&&!this.titleGarden){
+      this.titleGarden=Object.assign(Object.create(aven),{
+        w:768,h:540,waters:[],props:aven.queryProps(0,0,800,610),
+        finds:aven.finds.filter(f=>f.x<768&&f.y<540)
+      })
+    }
+    this.draw(skipFullMap?this.titleGarden!:aven,titleFrame,t,q)
     const cover=asset('ui/title')
     if(cover)c.drawImage(cover,0,0,576,324)
     const shade=c.createLinearGradient(0,0,415,0)
@@ -245,7 +267,7 @@ export class Render implements WorldRenderer{
       renderFracture(this.c,g,g.cam,lang,motion,asset)
       return
     }
-    const targetGrade=lightGrades[timeOfDay(g.stage.region,g.stage.id,g.run.board)]
+    const targetGrade=lightGrades[timeOfDay(g.m.region,g.roaming?'brief':g.stage.id,g.run.board)]
     const snap=!motion||this.lastZone!==g.stage.region
     this.curGrade=snap?targetGrade:lerpGrade(this.curGrade,targetGrade,0.04)
     this.lastZone=g.stage.region

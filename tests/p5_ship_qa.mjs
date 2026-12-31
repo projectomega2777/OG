@@ -6,6 +6,7 @@ const until=async predicate=>page.waitForFunction(predicate,null,{timeout:60000}
 const state=async()=> (await read()).ship
 async function align(){
   const held=new Set()
+  if(!(await state()).aligned)await hold('KeyD',60)
   for(let i=0;i<140;i++){
     const s=await state()
     if(s.aligned&&Math.hypot(s.x-s.portX,s.y-s.portY)<14)break

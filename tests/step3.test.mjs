@@ -38,5 +38,5 @@ test('Neris expands ~5x (~4.52M reachable) while preserving original NW harbor m
   for(const st of chapter.filter(s=>s.region==='neris')){
     assert.equal(m.solid(st.at[0],st.at[1],7),false,`Mission blocked: ${st.id}`)
   }
-  assert.equal(Object.keys(rooms).length,39,'28 prior + 3 HQ + 8 Neris = 39 total rooms')
+  assert.equal(Object.keys(rooms).length,47,'39 existing plans and 8 new stations')
 })
