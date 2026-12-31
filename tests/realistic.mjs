@@ -1,0 +1,103 @@
+import {chromium} from 'playwright-core'
+import {mkdirSync,writeFileSync} from 'node:fs'
+import assert from 'node:assert/strict'
+import {fresh,defaults} from '../src/save.ts'
+import {outside,exterior} from '../src/world.ts'
+const mode=process.argv[2]||'views',before=mode==='before'
+const root='qa-output/realistic-20261231'
+const out=root+'/'+mode
+mkdirSync(out,{recursive:true})
+const browser=await chromium.launch({channel:process.env.BROWSER||'chrome'})
+const page=await browser.newPage({viewport:{width:1280,height:720},reducedMotion:'no-preference'})
+const errors=[],key=page.keyboard,read=()=>page.evaluate(()=>window.ogRead)
+page.on('pageerror',e=>errors.push(e.message))
+page.on('console',m=>{if(m.type()==='error')errors.push(m.text())})
+const shot=name=>page.screenshot({path:out+'/'+name+'.png'})
+const wait=ms=>page.waitForTimeout(ms)
+const frames=(n=3)=>page.evaluate(n=>new Promise(done=>{
+  function tick(){if(--n>0)requestAnimationFrame(tick);else done()}
+  requestAnimationFrame(tick)
+}),n)
+async function start(stage,spawn,pack='realistic',settings={},run={}){
+  await page.evaluate(({settings,run})=>{
+    localStorage.setItem('og.district.2.settings',JSON.stringify(settings))
+    localStorage.setItem('og.district.2.run',JSON.stringify(run))
+  },{settings:{...defaults,muted:true,lang:'en',camera:'retro3d',texPack3d:pack,motion:false,...settings},
+    run:{...fresh(),stage,spawn,...run}})
+  await page.reload()
+  await page.locator('[data-do=start]').click()
+  await page.waitForFunction(()=>['play','talk'].includes(window.ogRead.mode))
+  if((await read()).mode==='talk')await key.press('KeyQ')
+  await page.waitForFunction(()=>window.ogRead.mode==='play'&&window.ogRead.t>.25)
+  const s=await read()
+  assert.equal(s.id,stage)
+  if(!settings.camera||settings.camera==='retro3d'){
+    assert(s.render3d.active);assert.equal(s.render3d.texPack,pack)
+  }
+}
+const turn=async n=>{
+  for(let i=0;i<Math.abs(n);i++)await key.press(n>0?'BracketRight':'BracketLeft')
+  await frames()
+}
+const doors=async()=>{
+  let visited=0
+  for(const [region,stage] of Object.entries({aven:'rook',neris:'witness',veyra:'festival'})){
+    for(const o of outside(region).props.filter(o=>o.kind==='house')){
+      const name=o.label
+      if(process.env.ONLY&&!name.match(process.env.ONLY))continue
+      await start(stage,exterior(o))
+      const interact=async room=>{
+        const s=await read()
+        assert.equal(s.focus?.action,room?'door':'exit',name+JSON.stringify(s.focus))
+        await key.press('KeyE')
+        await page.waitForFunction(room=>window.ogRead.room===room,room,{timeout:4500})
+        await frames()
+      }
+      await interact(name)
+      const slug=name.toLowerCase().replaceAll(' ','-')
+      if(!before)await shot(slug+'-room')
+      await turn(9)
+      const s=await read()
+      assert.equal(s.p.x,288);assert.equal(s.p.y,260)
+      assert(Math.abs(s.cam.view3d.yaw-1.58)<.02)
+      await shot(slug)
+      await interact('')
+      assert.deepEqual([(await read()).p.x,(await read()).p.y],exterior(o))
+      await interact(name)
+      await interact('')
+      console.log('PASS',++visited,region,name,JSON.stringify(s.cam.view3d),s.tod)
+    }
+  }
+  if(!process.env.ONLY)assert.equal(visited,28)
+}
+const scenes=[
+  ['estate','promise',402,337,0],['market','rook',730,450,-1],
+  ['river','dispatch',1080,428,2],['falls','rook',1064,269,2],
+  ['garden','promise',662,379,0],['night','alarm',412,334,0],
+  ['neris','witness',399,401,0],['thalos','relay',705,502,1],
+  ['veyra','festival',465,570,0],['port','apron',250,313,0]
+]
+async function views(){
+  for(const [name,stage,x,y,yaw] of scenes){
+    if(process.env.ONLY&&!name.match(process.env.ONLY))continue
+    let match
+    for(const pack of ['classic','realistic']){
+      await start(stage,[x,y],pack)
+      await turn(yaw)
+      const {cam,p,tod,zone}=await read(), pose=[cam.view3d,p.x,p.y,tod,zone]
+      if(match)assert.deepEqual(pose,match)
+      match=pose
+      await shot(name+'-'+pack)
+    }
+    console.log(name,JSON.stringify(match))
+  }
+}
+try{
+  await page.goto((process.env.URL||(before?'http://127.0.0.1:46201/':'http://127.0.0.1:46202/'))+'?qa=1')
+  console.log(mode,browser.version(),await page.locator('script[src]').first().getAttribute('src'))
+  if(before||mode==='doors')await doors()
+  else if(mode==='views'||mode==='baseline-scenes')await views()
+  else throw Error(mode)
+  assert.deepEqual(errors,[])
+  console.log('PASS',mode,'zero browser errors')
+}finally{await browser.close()}
