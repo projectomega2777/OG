@@ -1,8 +1,62 @@
 # OG · Development Handoff
 
-31 December 2026 (IST) · **Active branch** `development/codex-realistic-20261231` (Astra commits `6d5148c..4baf217` + Antigravity settled-capture audit/gallery/handoff commit; Pass 4 baseline `7bb8eb4` preserved) · Mixed-tool ancestry (**Codex/Astra** + **Antigravity (Gemini)**). Competition eligibility of non-ChatGPT modifications remains **unconfirmed**. Deadline: **31 December 2026, 11:59 PM IST**. No push, deployment, purchase, or submission.
+31 December 2026 (IST) · **Active branch** `development/antigravity-phase1-20261231` (HEAD `5817e74`, tags `antigravity-phase1-20261231` → `antigravity-phase2-20261231` → `antigravity-phase3-20261231`; branched from `a0b4a59`) · Mixed-tool ancestry (**Codex/Astra** + **Antigravity (Gemini)**). Competition eligibility of non-ChatGPT modifications remains **unconfirmed**. Deadline: **31 December 2026, 11:59 PM IST**. No push, deployment, purchase, or submission.
 
-## Latest verified checkpoint — Realistic 3D Enhancement, Shadows, Doors & Combat FX (`development/codex-realistic-20261231`)
+## Latest verified checkpoint — Phases 1–3 (`5817e74`, bundle `dist/assets/index-DF9j6yTk.js`)
+
+**Preserved untouched baselines & live previews**
+- **Current playable Phase 1–3 build (`index-DF9j6yTk.js` `501.05 kB`, CSS `index-CssEpTCM.css` `19.50 kB`):** `http://127.0.0.1:46202/` (PID `20504`, serves `dist/` live).
+- **Preserved Pass 4 C baseline (`7bb8eb4`, `index-BbuViL2Z.js`):** `http://127.0.0.1:46201/` (PID `10324`, serves `qa-output/realistic-20261231/baseline`).
+- **Untouched prior checkpoints:** `a0b4a59` (`development/codex-realistic-20261231`), `7bb8eb4`, `89eb1d7`, `8497755`, `eb2719b`, `b1eb72d`, `2d19de7`, `1338086`, `4ac58dd`, `7f85938`, `f5dfbae`.
+
+**Implemented & committed milestones on `development/antigravity-phase1-20261231`**
+1. **Phase 1 — `8a50455` (`tag: antigravity-phase1-20261231`, `10` files, `+262/-37`):**
+   - **Scrollable Settings UI inside `#game`:** constrained `.panel` (`max-height: 100%`, flex-column inside `.shade`), sticky `.panel-head` & `.panel-foot` (`Back` / `Restore defaults`), scrollable `.panel-scroll` with visible gold WebKit scrollbar (`scrollbar-gutter: stable`, `overscroll-behavior: contain`), preserved `scrollTop` + `[data-do]` focus (`preventScroll: true`), skipped `.fade` flicker on same-mode re-renders, `scrollIntoView({block:'nearest'})` on keyboard nav, mouse wheel scrolls panel without cycling weapons.
+   - **True independent Sprint (`ShiftLeft`/`ShiftRight`):** separate remappable `sprint` action (localized `'Sprint'` / `'दौड़ें'`), `Space` preserved strictly for Dodge/Dash, old-save migration safe. Smooth ramp to `158 u/s` (`~1.52×` walk `104 u/s`), stamina drain `18/s` (`staminaDelay = 0.35`, start `>= 8`, stop `<= 0.5`), shared `slide()` collision, `p.sprinting` dust + stride/bob across 2D/2.5D/3D (resting Classic poses unchanged).
+2. **Phase 2 — `71c28f9` (`tag: antigravity-phase2-20261231`, `11` files, `+596/-33`):**
+   - **Progressive Reality Evolution (`src/reality.ts`):** ordered canonical quest-gated ladder — `classic2d` (start) → `cinematic25d` (`rook`) → `voxel3d` + `FPP` (`dispatch`) → `realistic3d` (`quay`) → `ultra3d` (honestly marked *In Development*, dev-locked). Versioned `run.reality` migrated safely in `checkpoint()`, non-blocking skippable `#reality-toast` (never forces switch mid-fight), Settings shows all 5 tiers + milestones and locks un-earned `3D view` / `3D texture pack` cleanly without destroying saved preferences.
+   - **First-Person Perspective (`FPP`, `KeyV`):** unlocked with `voxel3d`, works in both Classic Voxel & Realistic Voxel; eye camera (`eyeY = 31` / `27`, `near = 2.5`), pitch clamp `[-0.52, 0.52]`, skips hero head/torso/cape (zero near-plane clipping), draws held weapon + cyan Iris wrist prism, `#fpp-reticle`, FOV (`62–98`), look sensitivity (`0.4–2.0`), `comfort3d` motion-comfort option, sprint FOV kick, safe ray-miss forward fallback.
+3. **Phase 3 — `5817e74` (`tag: antigravity-phase3-20261231`, `14` files, `+540/-29`):**
+   - **3-Floor Aven Command Headquarters (`(2290, 1410)`, `380×126 = 47,880` sq units ≈ `5.8×` avg ordinary house):** twin 3-story slate-roofed wings, central pillared portico with double arched doors, soaring teal-domed observatory rotunda & glowing cyan beacon spire, civic forecourt roads connecting west/east avenues, zero house/water overlap, random trees cleared in `decorate()`, dedicated 2D/2.5D (`src/avenArt.ts`) & 3D (`src/mesh3d.ts`) facades, gold-outlined minimap landmark, and fade clearance (`obscures()` height `252`).
+   - **3 connected unique interiors (all 28 prior unique rooms & south doorway fix preserved = `31` total unique interiors):**
+     - `'Command HQ'` (F1 — Reception, Briefing Hall & Mission Board; `Guard`, `Scholar`, East stair up to F2).
+     - `'Command HQ F2'` (F2 — Operations, Strategic Planning, Armory & Training; `Carpenter`, `Guard`, West stair down to F1, East stair up to F3).
+     - `'Command HQ F3'` (F3 — Research, Observatory Wing & Executive Command w/ Four-World Star Orrery; `Scholar`, `Ivara` w/ non-spoilery `IvaraHQ` greeting, West stair down to F2).
+   - **Stair navigation & persistence:** `World.stairs`, `exitDoorName()` (exiting F1/F2/F3 lands safely on HQ plaza `(2290, 1433)`), inward-facing 3D voxel ascending/descending staircases (`drawStairs()` in `src/rooms3d.ts`), 2D/2.5D stepped pads, minimap cyan/gold stair markers, EN/HI labels (`src/i18n.ts`), and `run.room` persistence across safe HQ transitions in `src/main.ts`.
+   - **Title-screen returning-save fix (`src/main.ts:41`):** `run` now initializes to `save ? structuredClone(save) : fresh()` so returning players opening Settings *before* clicking Resume immediately see their earned unlocked modes instead of disabled buttons (fresh players stay strictly locked to `2D Classic`).
+
+**Actual verification results**
+
+| Check | Bundle | Result | Key evidence |
+|---|---|---|---|
+| `npm.cmd run build` | `index-DF9j6yTk.js` (`501.05 kB`) | **PASS** | `tsc --noEmit && vite build` clean (`5.08 s`; CSS `19.50 kB`) |
+| `npm.cmd test` | `5817e74` (`main.ts` not imported by unit tests) | **83/83 PASS** | `81/81` prior (incl. `29` exterior house rooms unique = `28 prior + Command HQ`, `phase1.test.mjs` `3/3`, `phase2.test.mjs` `3/3`) + `2/2` `tests/phase3.test.mjs` |
+| `node tests/area.mjs` | `5817e74` | **PASS** | `aven 7,008,128` (`-53,632` exact Command HQ + lamp delta from `7,061,760`), `port 926,016`, `neris 904,000`, `thalos 1,025,792`, `veyra 968,704`, total **`10,832,640`** sq units (other 4 regions untouched) |
+| `tests/phase1_qa.mjs` | `index-DF9j6yTk.js` | **PASS · 0 errors** | Settings scroll/sticky header/footer/focus/wheel checked at `en 1280×720`, `hi 1280×720`, `en 844×390`, `hi 960×900`, `en 1920×1080` (`texPack3d` toggled, no weapon cycling); Sprint vs Walk **`1.52×`** (`103.3–104.0 → 156.9–158.0 u/s`) in `exploration`, `cinematic`, `retro3d` (`qa-output/phase1-20261231/sprint-3d.png`) |
+| `tests/phase2_qa.mjs` | `index-DF9j6yTk.js` | **PASS · 0 errors** | Fresh save strictly locked across `KeyC`, `#camera`, `KeyV`, Settings `camera`/`persp3d`/`texPack3d`; `dispatch` migration → 3D Classic + FPP walk/sprint/swing/turn/toggle; Realistic Voxel + FPP outdoors & unlocked Reality Settings panel (`qa-output/phase2-20261231/`) |
+| `tests/phase3_qa.mjs` | `index-zOXQCjI2.js` (identical world/room/mesh prior to 1-line `main.ts:41` fix) | **PASS · 0 errors** | HQ exterior (`2D`, `2.5D`, `3D Classic`, `3D Realistic`, `FPP`, dome shot), F1–F3 interiors (Classic + Realistic + FPP + ascending/descending stairs + south door with zero black voids), live climb `F1 → F2 → F3`, live `localStorage` room persistence, reload on F3, exit straight to HQ plaza `2290, 1433` (`qa-output/phase3-20261231/`) |
+| `tests/play.mjs --story` | `index-DF9j6yTk.js` | **PARTIAL (`34/43`, NOT claimed 43/43)** | Completed `promise → vault → awakening` (mandatory Aven **`237.85 s` wall / `226.75 s` game clock**, **`0` deaths**, **`0` browser errors**), timed out at `tests/play.mjs:47` (`4500 ms` dialogue-wait during `awakening` outro under background host load; `qa-output/phase3-20261231/story.log`). Direct Chrome probe verified `07.10` renders exact canon `"New ability acquired. Visual anomaly detected."`. Full `43/43` rerun on `index-DF9j6yTk.js` remains **pending** (prior full `43/43` pass stands at `a0b4a59` / `index-BUWCV8vd.js`). |
+
+**Visual inspection notes (all Phase 3 shots reviewed)**
+- `qa-output/phase3-20261231/hq-ext-{2d,25d,3d-classic,3d-realistic,fpp,dome-realistic}.png`: twin slate-roofed 3-story wings, leaded glowing windows, portico columns, double oak doors, banners, lanterns, planters, gold-highlighted minimap landmark, zero FPP clipping.
+- `qa-output/phase3-20261231/hq-f1-{2d,3d,door-3d,stairs-up-realistic}.png`, `hq-f2-3d{-realistic}.png`, `hq-f3-3d{-realistic,fpp}.png`: `0` black south-wall voids, clear west/east stairs in 2D & 3D (both ascending timber/brass and descending stairwell), distinct rugs/floors/stations (incl. Four-World Star Orrery on F3), Scholar/Guard/Carpenter/Ivara readable and unobstructed.
+- `qa-output/phase1-20261231/sprint-3d.png`: clean daylight sprint beside Command HQ & Market Hall avenue.
+
+**Explicitly deferred roadmap (Phases 4–8 — NOT implemented yet)**
+- **Phase 4 — Non-voxel Ultra-realistic 3D mode:** human-proportioned articulated characters/buildings/nature/LOD/lighting prototype. Honestly marked *In Development* (`ultra3d` dev-locked in `src/reality.ts`).
+- **Phase 5 — Combat/Boss expansion:** ~20 distinct enemy/robot variants & 4 external boss-phase cutscene prompt slots (existing Phase 1–3 weapon chains, balanced Pike, coherent Warden Phase 3 & Sentinel forms, Realistic impact strokes & reduced-motion remain intact).
+- **Phase 6 — World scale & playtime:** Neris (`904k → ~4.52M`, 5×), Thalos (`1.03M → ~5.13M`, 5×), Veyra expansion toward `5–6×` total, longer ~60 min human playtime, 15–20 min story-gated interplanetary travel.
+- **Phase 7 — Four technical advancements:** Living World (independent NPC routines), World Remembers (persistent choice consequences), seamless controllable interplanetary spaceship travel, multi-character gameplay (NICRIS/Lina/Rook/Ivara; Iris stays wrist AI).
+- **Phase 8 — Customization, audio & media:** outfit/hair/accessory customization, creator-supplied bilingual EN/HI voiceover/SFX/music pack & external `C01–C12` video clips.
+- **Still pending before any submission:** full `43/43` `tests/play.mjs --story` rerun on `index-DF9j6yTk.js` without background load, updating staged legacy browser fixtures (`tests/camera.mjs`, `tests/retro3d.mjs`, `tests/features.mjs`, `tests/aven.mjs`) to pass `reality: allPlayableReality()` where they assume unlocked views on `promise`, `tests/phase3_qa.mjs` rerun if desired on `index-DF9j6yTk.js`, organizer confirmation of non-ChatGPT contest eligibility, creator approval, `08.10` pronoun check, human blind playthrough, and low-end/mobile GPU testing.
+
+**Manual test instructions**
+- Open `http://127.0.0.1:46202/` (latest `5817e74` build). For a **fresh run** (starts strictly in `2D Classic`), click `New game` and verify `C`/`V` & Settings show locked future tiers with quest hints; press `Shift` to sprint independently of `Space` dodge and scroll Settings. To inspect **all unlocked views + FPP + Command HQ**, load a save past `quay` (or check `qa-output/phase3-20261231/`), press `V` for FPP, visit `(2290, 1433)` east of Market Hall / south of Cliff Bakery, enter **Command HQ**, and climb `F1 → F2 → F3`.
+- Compare against preserved Pass 4 C baseline at `http://127.0.0.1:46201/` (`index-BbuViL2Z.js`).
+
+---
+
+## Previous verified checkpoint — Realistic 3D Enhancement, Shadows, Doors & Combat FX (`development/codex-realistic-20261231`)
 
 **Preserved baselines & authorship**
 - Branched from Pass 4 C (`7bb8eb4`, tag `antigravity-pass4-c-20261230`, still served untouched at `http://127.0.0.1:46201/` from `qa-output/realistic-20261231/baseline`, bundle `index-BbuViL2Z.js`).
