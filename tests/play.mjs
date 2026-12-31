@@ -106,7 +106,19 @@ try{
     const [x,y]=s.path.find(([x,y])=>Math.hypot(p.x-x,p.y-y)>13)||[target.x,target.y]
     const meleeDist=s.activeWeapon==='fists'?36:47
     const dx=x-p.x,dy=y-p.y,move=!foes.length||dist>(s.activeWeapon==='fists'?28:42)
-    await keys(foes.length&&s.sidearmUnlocked&&'KeyJ',move&&Math.abs(dx)>3&&(dx>0?'KeyD':'KeyA'),move&&Math.abs(dy)>3&&(dy>0?'KeyS':'KeyW'))
+    let kX='',kY=''
+    if(move){
+      if(s.cam?.mode==='retro3d'&&s.render3d?.active){
+        const cs=Math.cos(s.cam.yaw),sn=Math.sin(s.cam.yaw)
+        const fwd=dx*cs+dy*sn,rgt=-dx*sn+dy*cs
+        kY=Math.abs(fwd)>3?(fwd>0?'KeyW':'KeyS'):''
+        kX=Math.abs(rgt)>3?(rgt>0?'KeyD':'KeyA'):''
+      }else{
+        kX=Math.abs(dx)>3?(dx>0?'KeyD':'KeyA'):''
+        kY=Math.abs(dy)>3?(dy>0?'KeyS':'KeyW'):''
+      }
+    }
+    await keys(foes.length&&s.sidearmUnlocked&&'KeyJ',kX,kY)
     if(foes.length){
       if(!p.swing&&(s.id==='mirror'?s.bolts.some(b=>!b.good&&Math.hypot(b.x-p.x,b.y-p.y)<47):dist<meleeDist)){
         if(boss&&p.stamina>=44&&!p.specialCd)await key.press('KeyU')

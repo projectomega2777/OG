@@ -1,6 +1,17 @@
 # OG · Development Progress
 
-31 December 2026 (IST) · **Active branch** `development/antigravity-step0-4-20261231` (source HEAD `73ca9ed`, tags `antigravity-step0-20261231` → `step4`) · [Handoff](HANDOFF.md) · [Expansion and renderer contract](docs/14-World-And-Rendering.md)
+31 December 2026 (IST) · **Active branch** `development/antigravity-polish-20261231` (source HEAD `d42e969`, tags `antigravity-p1-perf-20261231` → `p2-travel` → `p3-wheel` → `p4-menus` → `p5-ship`) · [Handoff](HANDOFF.md) · [Expansion and renderer contract](docs/14-World-And-Rendering.md)
+
+## Priorities 1–5 — Movement Lag Fix, Planet Travel, Radial Weapon Wheel, 5-Tab Settings & Manual Spaceship · Antigravity (Gemini)
+
+Branched cleanly from `647321f` (`development/antigravity-step0-4-20261231`). Preserves Pass 4 C baseline (`7bb8eb4`, `http://127.0.0.1:46201/`), Phases 1–3, Steps 0–4, and all `39` unique interiors. **Parallel DeepSeek workspace `D:\Gaming\OG-AssetDesign\World3-4-VisualPack` was NOT touched or imported.** Mixed-tool ancestry; non-ChatGPT contest eligibility remains unconfirmed.
+
+- **Priority 1 (`55ccd39`, `antigravity-p1-perf-20261231`):** Pooled stamped weighted A* min-heap (`src/physics.ts`, Aven `route()` `9.36 → 0.76 ms`), relaxed peaceful repath (`0.42 s`), cached WebGL `uLoc`/`aLocs` & reused `vpBuf`/`visChunks` (`src/render3d.ts`). `neris-3d-real` improved **`50.7 → 60.0 FPS`**, max **`416.5 → 17.4 ms`**, `inputLatencyMs` **`233 → 50 ms`** (`perf-after.json`, `60.0 FPS` all 7 probes).
+- **Priority 2 (`d553fea`, `antigravity-p2-travel-20261231`):** Persistent `run.location`, `activePlanet()`, `isRoaming()`, central `canTravelTo()`, zoomed-out 4-planet Star Map, revisit/resume without rewinding `run.stage` or duplicating rewards, preserves Thalos `fppLocked`, fixed non-motion warp re-render, roaming `stage.intro` replay, `#camera` `3D First-Person` label, and roaming HUD/audio cues (`tests/p2_travel_qa.mjs` PASS).
+- **Priority 3 (`5475c43`, `antigravity-p3-wheel-20261231`):** Circular radial weapon wheel (`id="hotbar"`, `.wheel-ring`/`.wheel-hub`/6 orbital `.wheel-slot` buttons, scroll expand/collapse, locked-item & overlay guards) + immediate distinct weapon silhouettes (`fists`, `pulse`, `sabre`, twin `tonfa`, `pike`, `sidearm`) across FPP, TPP, 2D & 2.5D (`tests/p3_wheel_qa.mjs` PASS).
+- **Priority 4 (`cfaba8a`, `antigravity-p4-menus-20261231`):** 5-tab categorized Settings (`Gameplay`, `Graphics`, `Camera`, `Controls`, `Audio`), Low/Medium/High presets, Reality Evolution list, expandable `Advanced (Experimental)` drawer, isolated `Reset tab`, confirm-twice `Restore defaults`, `.stack` height fix & EN/HI desktop/compact verification (`tests/p4_menus_qa.mjs` PASS).
+- **Priority 5 (`d42e969`, `antigravity-p5-ship-20261231`):** Isolated playable monochrome retro 3D shuttle module (`src/spaceship.ts`, Star Map `Pilot ship ›` alongside `Quick travel`): walkable bay, bounded 3D `Aven ↔ Neris` corridor, 22 meteors, `Shift` boost, `Space` brace, `V` rear/cockpit view, auto-stabilizer, shared-state landing (`tests/p5_ship.test.mjs` & `tests/p5_ship_qa.mjs` PASS).
+- **Verified final bundle `dist/assets/index-CeILnsDz.js` (`539.99 kB`, `http://127.0.0.1:46202/`):** `build` PASS (`704 ms`), **`96/96` unit tests PASS** (`31.4 s`), `area.mjs` (`14,340,864` total), `perf-final.json` (`p50 16.7 ms` all 7; transient `aven-fpp-realistic 39.4 FPS / 417 ms`), and **solo `tests/play.mjs --story` `43/43` PASS (`114/114` lines, `warden1..3` + `sentinel1..3`, `0` deaths, `174` kills, `10` rescues, `score 36,835`, `55` mean FPS, `598.06 s` wall, `0` errors)**.
 
 ## Steps 0–4 — Step 0 QA Gate, Unarmed Start, Thalos FPP Lock, Neris 4.88× & Audio Readiness · Antigravity (Gemini)
 

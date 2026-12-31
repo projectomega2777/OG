@@ -1,8 +1,58 @@
 # OG · Development Handoff
 
-31 December 2026 (IST) · **Active branch** `development/antigravity-step0-4-20261231` (source HEAD `73ca9ed`, tags `antigravity-step0-20261231` → `step1` → `step2` → `step3` → `step4`; branched from `e926a0e`) · Mixed-tool ancestry (**Codex/Astra** + **Antigravity (Gemini)**). Competition eligibility of non-ChatGPT modifications remains **unconfirmed**. Deadline: **31 December 2026, 11:59 PM IST**. No push, deployment, purchase, or submission. **Parallel DeepSeek workspace `D:\Gaming\OG-AssetDesign\World3-4-VisualPack` was NOT touched or imported.**
+31 December 2026 (IST) · **Active branch** `development/antigravity-polish-20261231` (source HEAD `d42e969`, tags `antigravity-p1-perf-20261231` → `p2-travel` → `p3-wheel` → `p4-menus` → `p5-ship`; branched from `647321f`) · Mixed-tool ancestry (**Codex/Astra** + **Antigravity (Gemini)**). Competition eligibility of non-ChatGPT modifications remains **unconfirmed**. Deadline: **31 December 2026, 11:59 PM IST**. No push, deployment, purchase, or submission. **Parallel DeepSeek workspace `D:\Gaming\OG-AssetDesign\World3-4-VisualPack` was NOT touched or imported.**
 
-## Latest verified checkpoint — Steps 0–4 (`73ca9ed`, bundle `dist/assets/index-DjBmn3XC.js`)
+## Latest verified checkpoint — Priorities 1–5 (`d42e969`, bundle `dist/assets/index-CeILnsDz.js`)
+
+**Preserved untouched baselines & live previews**
+- **Current playable Priorities 1–5 build (`index-CeILnsDz.js` `539.99 kB`, CSS `index-BuxkUrIC.css` `22.33 kB`):** `http://127.0.0.1:46202/` (PID `20504`, serves `dist/` live).
+- **Preserved Pass 4 C baseline (`7bb8eb4`, `index-BbuViL2Z.js`):** `http://127.0.0.1:46201/` (PID `10324`).
+- **Untouched prior checkpoints:** `647321f`, `73ca9ed`, `7e0a94b`, `3925a7a`, `2848d92`, `d06231a`, `e926a0e`, `5817e74`, `71c28f9`, `8a50455`, `a0b4a59`, `7bb8eb4`, `89eb1d7`, `8497755`, `eb2719b`, `b1eb72d`, `2d19de7`, `1338086`, `4ac58dd`, `7f85938`, `f5dfbae`.
+
+**Milestones committed on `development/antigravity-polish-20261231`**
+1. **Priority 1 — Movement Lag Fix (`55ccd39`, `tag: antigravity-p1-perf-20261231`, `4` files):**
+   - Root causes measured with `tests/perf_lag.mjs` + Node microbenchmark: full `62,014`-cell allocating BFS `route()` ran every `0.22 s` (`9.36 ms` Aven / `9.13 ms` Neris) + per-frame WebGL uniform/attribute lookups and chunk array allocations.
+   - Fixed with pooled stamped weighted A* min-heap (`src/physics.ts`, weight `1.15`, Aven `9.36 → 0.76 ms` = `12.3×` faster; Neris `9.13 → 8.24 ms`), relaxed peaceful exploration repath (`0.22 → 0.42 s` when `!foes && !escort`), and cached WebGL `uLoc`/`aLocs` `WeakMap` + reused `vpBuf`/`visChunks` (`src/render3d.ts`). Zero visual downgrades.
+   - **`perf-before.json` (`index-DjBmn3XC.js`) → `perf-after.json` (`index-BtfmlSup.js`):** `neris-3d-real` jumped **`50.7 → 60.0 FPS`**, max frame **`416.5 → 17.4 ms`**, `over33` **`2 → 0`**, `inputLatencyMs` **`233 → 50 ms`**; `aven-3d-classic` **`58.9 → 60.0 FPS`**, max **`50.0 → 17.5 ms`**; all 7 probes hit **`60.0 FPS`, `over33: 0`** (`aven-fpp-realistic` transient `inputLatencyMs: 122` on first post-switch key press).
+2. **Priority 2 — Planet Travel Fix & Optional Quick Travel (`d553fea`, `tag: antigravity-p2-travel-20261231`, `8` files):**
+   - Added persistent `run.location` (`src/save.ts`), `activePlanet()`, `isRoaming()`, `dockSpawn`, central **`canTravelTo()`**, and zoomed-out 4-planet `StarMapView.reset()` (`0.28` once `transitUnlocked(run)`) in `src/starmap.ts`.
+   - Any legitimately unlocked/visited planet can now be revisited freely (`roaming = true`, zero enemies/hazards/duplicate rewards, **`run.stage` never rewinds**, **Thalos `fppLocked` stays enforced**, reload while roaming stays on roaming world without replaying `stage.intro`), and returning resumes canonical progress cleanly.
+   - Fixed three real bugs found during QA: non-motion warp overwritten by `renderStarMapUI()`, `stage.intro` replaying on revisit/reload while roaming, and `#camera` label displaying `3D Third-Person` when FPP was active/locked (now `3D First-Person`). Also suppressed unrelated combat tip and used `g.m.region` for footsteps/time-of-day while roaming.
+3. **Priority 3 — Circular Radial Weapon Wheel & Weapon Meshes (`5475c43`, `tag: antigravity-p3-wheel-20261231`, `7` files):**
+   - Replaced rectangular `#hotbar` with a circular radial dial (`wheel-ring`, `wheel-hub`, 6 orbital `wheel-slot` buttons with unlock badges, tooltips, scroll-expand animation `.expanded`, and hover/focus collapse). Preserves `id="hotbar"` & `data-slot` attributes; blocks locked equips and ignores scroll inside overlays/maps.
+   - Fixed immediate weapon silhouette switching in **FPP, TPP, 2D, and 2.5D** (`src/render3d.ts`, `src/costume.ts`, `src/render.ts`): distinct `fists` (raised FPP gloved fists + sleek cyan wrist prism), `pulse` (straight cyber-steel + cyan channel), `sabre` (swept violet blade + gold knuckle guard), **twin `tonfa`** (both hands, cyan/amber caps), `pike` (wood shaft + gold collar + amber spearhead), and `sidearm` (only when unlocked & selected). Visible at idle/walk/sprint as well as combat.
+4. **Priority 4 — 5-Tab Categorized Settings Menu (`cfaba8a`, `tag: antigravity-p4-menus-20261231`, `5` files):**
+   - Reorganized Settings into **`Gameplay`**, **`Graphics`**, **`Camera`**, **`Controls`**, and **`Audio`** tabs (`role="tablist"`), with scrollable `.panel-scroll`, sticky header/tabs/Back footer, Low/Medium/High quality presets, Reality Evolution progress list, expandable `<details>` **Advanced (Experimental)** drawer (`Alt Fracture`, `Fracture 3D`), **per-tab `Reset tab`**, and **confirm-twice `Restore defaults`**. Fixed `.stack { align-content: start }` button stretching and tab-specific footer hints.
+5. **Priority 5 — Playable Manual Interplanetary Travel (`d42e969`, `tag: antigravity-p5-ship-20261231`, `7` files):**
+   - Added isolated retro monochrome (dark grey / black / white) **`src/spaceship.ts`** accessible via Star Map **`Pilot ship ›`** alongside optional **`Quick travel` / `Jump to destination`**: walkable shuttle bay interior (`WASD`, `[E]` inspect Shields/Cargo or Pilot Seat to launch), bounded navigable 3D space corridor (`Aven ↔ Neris`, 22 deterministic rotating meteors, `Shift` boost, `Space` shield brace, `V` rear/cockpit camera toggle, auto-stabilizer prevents softlocks), and seamless arrival delegating to `travelToPlanet(ship.to)` (zero duplicated rewards or state forks). Fixed rear shuttle elevation (`shipY = H - 102`), `.ship-stage canvas { object-fit: contain }`, and removed `.fade` blink on same-mode UI updates.
+
+**Verification results (exact bundle recorded per check)**
+
+| Check | Bundle | Result | Key evidence |
+|---|---|---|---|
+| `npm.cmd run build` | `index-CeILnsDz.js` (`539.99 kB`) | **PASS** | `tsc --noEmit && vite build` clean (`704 ms`, `55` modules; CSS `22.33 kB`) |
+| `npm.cmd test` | `d42e969` | **96/96 PASS** | `31.4 s` (incl. `p2_travel` `2/2`, `p5_ship` `1/1`, `step1–4`, `37` unique exterior houses / `39` total rooms, `Standard` & `Challenge`, `6` commissions) |
+| `node tests/area.mjs` | `d42e969` | **PASS** | `aven 7,008,128`, `port 926,016`, `neris 4,412,224`, `thalos 1,025,792`, `veyra 968,704`, total **`14,340,864`** sq units (delta `-256` = 1 tile on Neris vs prior `4,412,480`) |
+| `tests/perf_lag.mjs` (`TAG=final`) | `index-CeILnsDz.js` | **PASS · 0 errors** | `p50: 16.7 ms` all 7 probes; `aven-25d 60.0`, `aven-3d-classic 60.0`, `aven-hq-f1-real 60.0`, `aven-2d 58.4 (max 50)`, `aven-3d-realistic 56.3 (max 83.3)`, `neris-3d-real 56.1 (max 133.6, lat 48)`, **`aven-fpp-realistic 39.4 (p95 34.8, max 417, over33: 18, lat 268)`** transient shader/host spike (`qa-output/polish-20261231/perf-final.json`) |
+| `tests/play.mjs --story` (solo) | `index-CeILnsDz.js` | **43/43 PASS · 0 errors** | **`114/114` lines**, `warden1..3` + `sentinel1..3`, **`0` deaths**, `174` kills, `10` rescues, `3/3` packets, `4/4` medals, `score 36,835`, **`55` mean FPS**, **`598.06 s` wall / `581.38 s` game clock** (`~9m58s`, down from `948.71 s` / `45` FPS in Step 0); Thalos FPP lock active & cleared cleanly at chapter end (`qa-output/polish-20261231/story-final.log`). Updated `tests/play.mjs` with exact inverse camera-relative steering when `cam.mode === 'retro3d'`. |
+| `tests/p2_travel_qa.mjs` | `index-D5jTHcz9.js` (`d553fea` pre-1-line `#camera` label tweak) | **PASS · 0 errors** | Direct 4-planet Star Map, `Neris → Aven` roam & reload, `Thalos → Aven` keeping `fppLocked: true`, locked Veyra & Boundary 01 `NO RECORD` (`qa-output/p2-travel-20261231/`) |
+| `tests/p3_wheel_qa.mjs` | `index-_1xm0mCG.js` (`5475c43`) | **PASS · 0 errors** | Circular dial, locked sidearm guard, wheel scroll expand/cycle, overlay scroll guard, all 5 weapon silhouettes in TPP + FPP + 2.5D (`qa-output/p3-wheel-20261231/`) |
+| `tests/p4_menus_qa.mjs` | `index-TA6YMP-_.js` (`cfaba8a`) | **PASS · 0 errors** | All 5 tabs EN/HI, Low preset, expandable Advanced drawer, isolated `reset-tab`, confirm-twice `defaults`, `844×390` & `960×900` sticky header/Back, fresh locked state (`qa-output/p4-menus-20261231/`) |
+| `tests/p5_ship_qa.mjs` | `index-CeILnsDz.js` (`d42e969`) | **PASS · 0 errors** | Star Map `Pilot ship` + `Quick travel`, interior bay, rear chase & cockpit flight, steering/boost/shield hit/brace, orbit arrival, landing on Neris (`stage: 'quay'`, `score: 1200` unchanged; `qa-output/p5-ship-20261231/`) |
+
+**Honest limitations & deferred backlog**
+- `aven-fpp-realistic` showed a transient `39.4 FPS` / `417 ms` max spike in `perf-final.json` (while `perf-after.json` hit `60.0 FPS` / `18.5 ms` and `p50` stayed `16.7 ms` across all 7 probes); worth profiling cold Realistic FPP shader/shadow upload on low-end GPUs.
+- Legacy browser scripts (`tests/phase1_qa.mjs`, `tests/phase2_qa.mjs`, `tests/step2_qa.mjs`, `tests/camera.mjs`, `tests/retro3d.mjs`, `tests/aven.mjs`) need tab-click updates if rerun against the new 5-tab Settings menu.
+- **Deferred (NOT implemented):** **DeepSeek visual packs** (`D:\Gaming\OG-AssetDesign\World3-4-VisualPack`, untouched & unimported; Cosmic Anime Thalos & Neon Anime Veyra await creator approval), **Thalos (`1.03M → ~5.13M`) & Veyra expansions**, **~20 distinct enemy/robot variants**, **4 external boss-phase transformation videos**, **non-voxel Ultra-realistic 3D**, **Living World**, **World Remembers**, **multi-character gameplay**, **character customization**, **creator-supplied EN/HI voiceover/music pack**.
+- **Competition / release checks:** organizer confirmation of non-ChatGPT eligibility, creator approval, `08.10` pronoun check, human blind playthrough, low-end/mobile GPU testing. Deadline: **31 December 2026, 11:59 PM IST**.
+
+**Manual test instructions**
+- Latest build: **`http://127.0.0.1:46202/`** (`index-CeILnsDz.js`). Preserved Pass 4 C baseline: **`http://127.0.0.1:46201/`** (`index-BbuViL2Z.js`).
+- Test **Settings** (`Gameplay / Graphics / Camera / Controls / Audio` tabs, presets, `Advanced (Experimental)`, `Reset tab`), **Radial Weapon Wheel** (hover/scroll/click `1–6`, verify fists/swords visibly switch in 2D/2.5D/TPP/FPP), **Planet Travel** (`[G]` Star Map shows all 4 planets immediately; revisit Aven/Neris cleanly with `Quick travel` or board **`Pilot ship ›`** for manual shuttle bay → 3D corridor flight → landing).
+
+---
+
+## Previous verified checkpoint — Steps 0–4 (`73ca9ed`, bundle `dist/assets/index-DjBmn3XC.js`)
 
 **Preserved untouched baselines & live previews**
 - **Current playable Steps 0–4 build (`index-DjBmn3XC.js` `514.11 kB`, CSS `index-CssEpTCM.css` `19.50 kB`):** `http://127.0.0.1:46202/` (PID `20504`, serves `dist/` live).
